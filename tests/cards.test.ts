@@ -45,7 +45,7 @@ test("Runde wiederholt nicht gewusste Karten, bewertet aber nur einmal", () => {
 });
 
 test("Fortschritt übersteht Speichern und Laden", () => {
-  const progress: CardProgress = { a: { back: review(undefined, true, now) } };
+  const progress = { cards: { a: { back: review(undefined, true, now) } }, days: {} };
   assert.deepEqual(parseProgress(formatProgress(progress)), progress);
   assert.equal(parseProgress("{"), null);
   assert.equal(parseProgress('{"format":"amky-fortschritt-v1","cards":{"a":{"front":{}}}}'), null);
@@ -55,6 +55,7 @@ test("beim Zusammenführen gilt die letzte Bewertung", () => {
   const old = review(undefined, true, now);
   const recent = review(old, false, later(5));
   const other = review(undefined, true, now);
-  const merged = mergeProgress([{ a: { front: recent } }, { a: { front: old, back: other } }]);
-  assert.deepEqual(merged, { a: { front: recent, back: other } });
+  const devices = [{ a: { front: recent } }, { a: { front: old, back: other } }];
+  const merged = mergeProgress(devices.map((cards) => ({ cards, days: {} })));
+  assert.deepEqual(merged.cards, { a: { front: recent, back: other } });
 });

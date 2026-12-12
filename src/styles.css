@@ -172,3 +172,20 @@ pre code {
 .auswertung p {
   margin: 0.5rem 0 0.25rem;
 }
+
+.statistik {
+  width: 100%;
+  margin: 1rem 0;
+  border-collapse: collapse;
+}
+
+.statistik th,
+.statistik td {
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--linie);
+  text-align: right;
+}
+
+.statistik th:first-child {
+  text-align: left;
+}

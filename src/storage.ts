@@ -2,6 +2,8 @@
 import type { Chapter } from "./format.ts";
 import type { StoredFile } from "./library.ts";
 
+export type { StoredFile };
+
 type Invoke = <T>(command: string, args?: Record<string, unknown>) => Promise<T>;
 
 function call<T>(command: string, args?: Record<string, unknown>): Promise<T> {
@@ -23,9 +25,9 @@ export const listChapters = () => call<StoredFile[]>("list_chapters");
 export const loadChapter = (chapter: Chapter) =>
   call<string | null>("load_chapter", place(chapter));
 
-/** Eigene Fortschrittsdatei (null = noch keine) und alle Fortschrittsdateien im Ordner. */
+/** Eigene Fortschrittsdatei (null = noch keine) und die der anderen Geräte. */
 export const loadProgress = () =>
-  call<[own: string | null, files: StoredFile[]]>("load_progress");
+  call<[own: string | null, others: StoredFile[]]>("load_progress");
 
 /** Schreibt die Fortschrittsdatei dieses Geräts. */
 export const saveProgress = (json: string) => call<void>("save_progress", { json });
