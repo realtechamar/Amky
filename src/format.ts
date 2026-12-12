@@ -30,6 +30,8 @@ export interface Chapter {
   chapter: string;
   cards: Card[];
   quiz: QuizQuestion[];
+  /** Relativer Pfad zu einer MP3-Datei im Datenordner */
+  audio?: string;
 }
 
 export type ParseResult =

@@ -3,6 +3,7 @@
   --text: light-dark(#1c1c1e, #f2f2f2);
   --flaeche: light-dark(#ffffff, #1c1c1e);
   --fehler: light-dark(#b3261e, #ff8a80);
+  --linie: light-dark(#d8d8dc, #3a3a3c);
   font-family: system-ui, sans-serif;
   color: var(--text);
   background: var(--flaeche);
@@ -39,4 +40,42 @@ label {
 
 button + button {
   margin-left: 0.5rem;
+}
+
+#verwaltung {
+  margin-top: 3rem;
+}
+
+.ordnerliste {
+  list-style: none;
+  padding: 0;
+}
+
+.ordnerliste li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--linie);
+}
+
+.name {
+  font-size: 1.1rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.link {
+  border: none;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration: underline;
 }

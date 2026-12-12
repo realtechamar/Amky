@@ -1,96 +1,39 @@
-import { resolveConflict, type ConflictDecision } from "./conflict.ts";
-import { parseChapter, type Chapter } from "./format.ts";
-import { getDataDir, loadChapter, saveChapter, setDataDir } from "./storage.ts";
+import { button, element } from "./dom.ts";
+import { homeView, type Method } from "./home.ts";
+import { setupImport } from "./import.ts";
+import { buildLibrary, formatPath, type Folder, type Library } from "./library.ts";
+import { getDataDir, listChapters, setDataDir } from "./storage.ts";
 
-const input = document.querySelector<HTMLInputElement>("#datei")!;
-const output = document.querySelector<HTMLElement>("#ergebnis")!;
+const view = document.querySelector<HTMLElement>("#ansicht")!;
+const admin = document.querySelector<HTMLElement>("#verwaltung")!;
 const folderForm = document.querySelector<HTMLFormElement>("#ordner-form")!;
 const folderInput = document.querySelector<HTMLInputElement>("#ordner")!;
 const folderStatus = document.querySelector<HTMLElement>("#ordner-status")!;
 
-// textContent statt innerHTML: Importdateien dürfen kein HTML einschleusen.
-function element(tag: string, text: string, className = ""): HTMLElement {
-  const node = document.createElement(tag);
-  node.textContent = text;
-  node.className = className;
-  return node;
+let library: Library = { chapters: [], problems: [] };
+
+function showHome(path: string[]): void {
+  admin.hidden = path.length > 0;
+  view.replaceChildren(...homeView(library, path, { open: showHome, start }));
 }
 
-function button(text: string, onClick: () => void): HTMLElement {
-  const node = element("button", text);
-  node.addEventListener("click", onClick);
-  return node;
-}
-
-function showErrors(title: string, errors: string[]): void {
-  const list = document.createElement("ul");
-  list.append(...errors.map((error) => element("li", error)));
-  output.replaceChildren(element("h2", title, "fehler"), list);
-}
-
-function showChapter(chapter: Chapter, ...message: HTMLElement[]): void {
-  output.replaceChildren(
-    element("h2", `${chapter.topic} › ${chapter.subtopic} › ${chapter.chapter}`),
-    element("p", `Karten: ${chapter.cards.length}, Quizfragen: ${chapter.quiz.length}`),
-    ...message,
+function start(_method: Method, folder: Folder): void {
+  admin.hidden = true;
+  view.replaceChildren(
+    element("h2", formatPath(folder.path)),
+    element("p", "Diese Lernmethode ist noch nicht verfügbar."),
+    button("Zurück", () => showHome(folder.path.slice(0, -1))),
   );
 }
 
-async function save(chapter: Chapter, json: string, replace: boolean): Promise<void> {
+async function reload(): Promise<void> {
   try {
-    const path = await saveChapter(chapter, json, replace);
-    showChapter(chapter, element("p", `Gespeichert: ${path}`));
+    library = buildLibrary(await listChapters());
+    showHome([]);
   } catch (error) {
-    showErrors("Speichern fehlgeschlagen", [String(error)]);
+    view.replaceChildren(element("p", String(error), "fehler"));
   }
 }
-
-async function importFile(file: File): Promise<void> {
-  const json = await file.text();
-  const result = parseChapter(json);
-  if (!result.ok) {
-    showErrors("Datei ist ungültig", result.errors);
-    return;
-  }
-  const { chapter } = result;
-
-  const saved = await loadChapter(chapter);
-  if (saved === null) {
-    await save(chapter, json, false);
-    return;
-  }
-
-  // Ist die gespeicherte Datei beschädigt, entscheidet immer der Nutzer.
-  const existing = parseChapter(saved);
-  const decision: ConflictDecision = existing.ok
-    ? resolveConflict(existing.chapter, chapter)
-    : "ask";
-  const kept = () => showChapter(chapter, element("p", "Gespeicherte Fassung bleibt unverändert."));
-
-  if (decision === "replace") {
-    await save(chapter, json, true);
-  } else if (decision === "keep") {
-    kept();
-  } else {
-    showChapter(
-      chapter,
-      element("p", "Dieses Kapitel ist schon gespeichert. Ersetzen?"),
-      button("Ersetzen", () => void save(chapter, json, true)),
-      button("Behalten", kept),
-    );
-  }
-}
-
-input.addEventListener("change", async () => {
-  const file = input.files?.[0];
-  if (!file) return;
-  try {
-    await importFile(file);
-  } catch (error) {
-    showErrors("Import fehlgeschlagen", [String(error)]);
-  }
-  input.value = ""; // damit dieselbe Datei erneut gewählt werden kann
-});
 
 async function updateFolder(action: () => Promise<string>, message: string): Promise<void> {
   try {
@@ -100,7 +43,9 @@ async function updateFolder(action: () => Promise<string>, message: string): Pro
   } catch (error) {
     folderStatus.textContent = String(error);
     folderStatus.className = "fehler";
+    return;
   }
+  await reload();
 }
 
 folderForm.addEventListener("submit", (event) => {
@@ -111,4 +56,9 @@ folderForm.addEventListener("submit", (event) => {
   );
 });
 
+setupImport(
+  document.querySelector<HTMLInputElement>("#datei")!,
+  document.querySelector<HTMLElement>("#ergebnis")!,
+  reload,
+);
 void updateFolder(getDataDir, "");

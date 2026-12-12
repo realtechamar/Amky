@@ -1,5 +1,6 @@
 // Verbindung zu den Rust-Commands in src-tauri/src/storage.rs
 import type { Chapter } from "./format.ts";
+import type { StoredFile } from "./library.ts";
 
 type Invoke = <T>(command: string, args?: Record<string, unknown>) => Promise<T>;
 
@@ -14,6 +15,9 @@ const place = ({ topic, subtopic, chapter }: Chapter) => ({ topic, subtopic, cha
 export const getDataDir = () => call<string>("get_data_dir");
 
 export const setDataDir = (path: string) => call<string>("set_data_dir", { path });
+
+/** Alle gespeicherten Kapiteldateien. */
+export const listChapters = () => call<StoredFile[]>("list_chapters");
 
 /** Inhalt der gespeicherten Datei oder null, wenn es das Kapitel noch nicht gibt. */
 export const loadChapter = (chapter: Chapter) =>
