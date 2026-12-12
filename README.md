@@ -15,4 +15,5 @@ npm install          # Abhängigkeiten installieren
 npm run tauri dev    # Desktop-App starten
 npm test             # Tests mit der Datei aus testdaten/
 npm run tauri build  # Installationspaket bauen
+npm run tauri build -- --bundles nsis  # nur den Windows-Installer (liegt in src-tauri/target/release/bundle/nsis/)
 ```

@@ -59,15 +59,20 @@ Stand: 12.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 - **Thema erstellen** (`src/create-view.ts`): Karten, Tippfragen und Auswahlfragen von Hand, gespeichert als
   `lernapp-v1`. Bearbeiten von vorhandenen Themen fehlt noch (Vision, Punkt 6).
 
+### Windows-Installer
+- `npm run tauri build -- --bundles nsis` erstellt `src-tauri/target/release/bundle/nsis/Amky_<Version>_x64-setup.exe`
+  (2.6 MB, deutsch, nur für den angemeldeten Benutzer, ohne Administratorrechte).
+- Noch nicht ausprobiert: Installation und Deinstallation selbst.
+
 ## Läuft gerade
 
-### 1. Windows-Installer
+Nichts. Wartet darauf, dass Amar den Installer ausprobiert.
 
 ## Als Nächstes
 
 Reihenfolge von Amar, 12.12.2026:
 
-1. **Windows-Installer** bauen.
+1. **Windows-Installer** bauen (gebaut, siehe oben).
 2. **Fortschritt zurücksetzen**, pro Thema und komplett, immer mit Bestätigung.
 3. **Vorinstallierte Lektionen** einbauen. Die Inhalte kommen von Claude (Chat), Amar prüft sie fachlich.
 4. **Schritt 8: Syncthing und iPhone-PWA**, zusammen mit Amar:
@@ -141,6 +146,9 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
 
 ## Offene Punkte
 
+- Der Installer ist nicht signiert. Windows SmartScreen warnt darum vermutlich beim Öffnen.
+- Beim Deinstallieren gibt es das Kästchen „Lösche die Anwendungsdaten“. Es löscht nur die Einstellungen der App
+  (Gerätename, Pfad zum Datenordner, Hell/Dunkel), nicht den Ordner `LernApp`.
 - MP3-Dateien muss man von Hand in den Ordner `audio/` legen, die App importiert nur JSON.
   Fehlt die Datei, meldet das erst die Audio-Ansicht.
 - Google AI Studio liefert vermutlich WAV statt MP3 (nicht geprüft). Dann braucht es einen Zwischenschritt.
