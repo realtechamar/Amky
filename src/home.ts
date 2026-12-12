@@ -96,7 +96,7 @@ function statsPanel(openStats: () => void): HTMLElement {
   readProgress().then(({ progress: { days } }) => {
     const today = new Date();
     const total = summarize(days, today);
-    if (total.seconds === 0) return;
+    if (Object.keys(days).length === 0) return;
     show(
       String(summarize(days, today, 1).points),
       formatRate(total.quizRate),

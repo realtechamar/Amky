@@ -221,6 +221,12 @@ button:disabled {
   color: var(--fehler);
 }
 
+.gefahr {
+  border-color: #b3261e;
+  background: #b3261e;
+  color: #ffffff;
+}
+
 /* Tastenkürzel auf dem Knopf, nur wo es eine Maus und damit wohl eine Tastatur gibt */
 @media (hover: hover) {
   [data-hint]::after {
@@ -470,6 +476,14 @@ footer {
 
 .hervorgehoben .wahl:first-child span:last-child {
   color: inherit;
+}
+
+.zuruecksetzen {
+  margin-top: 2.25rem;
+}
+
+.bereich .zuruecksetzen {
+  margin-top: 1rem;
 }
 
 .teile {
@@ -770,8 +784,11 @@ textarea.feld {
   background: var(--weich);
 }
 
-.umrandet {
+.audio .umrandet {
   margin-left: auto;
+}
+
+.umrandet {
   border-color: var(--ring);
   background: none;
   color: var(--ring);
@@ -857,7 +874,7 @@ pre code {
     min-height: 7.5rem;
   }
 
-  .umrandet {
+  .audio .umrandet {
     margin-left: 0;
   }
 }
