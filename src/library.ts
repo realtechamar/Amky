@@ -97,8 +97,15 @@ export function countContent({ chapters }: Folder): string[] {
 /** In der App erstellte Karten und Fragen erkennt man an ihrer id, damit das Format gleich bleibt. */
 export const OWN_ID_PREFIX = "eigen-";
 
-export const isOwnTopic = ({ chapters }: Folder) =>
-  chapters.flatMap(allIds).every((id) => id.startsWith(OWN_ID_PREFIX));
+/** Anfang der `id`s in den vorinstallierten Lektionen */
+const LESSON_ID_PREFIX = "amky-";
+
+/** Herkunft eines Themas. Sobald etwas Importiertes dabei ist, gilt es als importiert. */
+export function topicOrigin({ chapters }: Folder): "Selbst erstellt" | "Vorinstalliert" | "Importiert" {
+  const ids = chapters.flatMap(allIds);
+  if (ids.every((id) => id.startsWith(OWN_ID_PREFIX))) return "Selbst erstellt";
+  return ids.every((id) => id.startsWith(LESSON_ID_PREFIX)) ? "Vorinstalliert" : "Importiert";
+}
 
 /** Die Ordner direkt unterhalb eines Pfads. */
 export function foldersIn(chapters: Chapter[], path: string[]): Folder[] {

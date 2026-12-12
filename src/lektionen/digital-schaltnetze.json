@@ -1,0 +1,31 @@
+{
+  "format": "lernapp-v1",
+  "topic": "Digitaltechnik-Theorie",
+  "subtopic": "Schaltnetze",
+  "chapter": "Addierer, Multiplexer und Decoder",
+  "cards": [
+    {"id": "amky-digital-schaltnetze-001", "front": "Was addiert ein Halbaddierer?", "back": "Zwei einzelne Bit"},
+    {"id": "amky-digital-schaltnetze-002", "front": "Was addiert ein Volladdierer?", "back": "Zwei einzelne Bit und den Übertrag (Carry) der vorherigen Stelle"},
+    {"id": "amky-digital-schaltnetze-003", "front": "Summe $S$ des Halbaddierers", "back": "$A \\oplus B$"},
+    {"id": "amky-digital-schaltnetze-004", "front": "Übertrag $C$ des Halbaddierers", "back": "$A \\land B$"},
+    {"id": "amky-digital-schaltnetze-005", "front": "Summe $S$ des Volladdierers", "back": "$A \\oplus B \\oplus C_{in}$"},
+    {"id": "amky-digital-schaltnetze-006", "front": "Übertrag $C_{out}$ des Volladdierers", "back": "$(A \\land B) \\lor (C_{in} \\land (A \\oplus B))$"},
+    {"id": "amky-digital-schaltnetze-007", "front": "Woraus lässt sich ein Volladdierer aufbauen?", "back": "Aus zwei Halbaddierern und einem ODER-Gatter"},
+    {"id": "amky-digital-schaltnetze-008", "front": "Warum ist ein Ripple-Carry-Addierer langsam?", "back": "Der Übertrag läuft nacheinander durch alle Stellen"},
+    {"id": "amky-digital-schaltnetze-009", "front": "Was macht ein Multiplexer?", "back": "Schaltet einen von mehreren Eingängen auf den Ausgang"},
+    {"id": "amky-digital-schaltnetze-010", "front": "Was macht ein Demultiplexer?", "back": "Schaltet einen Eingang auf einen von mehreren Ausgängen"},
+    {"id": "amky-digital-schaltnetze-011", "front": "Wie viele Dateneingänge kann ein Multiplexer mit $n$ Steuereingängen wählen?", "back": "$2^n$"},
+    {"id": "amky-digital-schaltnetze-012", "front": "Ausgang eines 2:1-Multiplexers ($S = 0$ wählt $A$, $S = 1$ wählt $B$)", "back": "$(\\overline{S} \\land A) \\lor (S \\land B)$"},
+    {"id": "amky-digital-schaltnetze-013", "front": "Wie viele Ausgänge hat ein vollständiger Decoder mit $n$ Eingängen?", "back": "$2^n$"},
+    {"id": "amky-digital-schaltnetze-014", "front": "Was macht ein Komparator in der Digitaltechnik?", "back": "Vergleicht zwei Binärzahlen"},
+    {"id": "amky-digital-schaltnetze-015", "front": "Was bedeutet ALU?", "back": "Arithmetic Logic Unit"}
+  ],
+  "quiz": [
+    {"id": "amky-digital-schaltnetze-q001", "type": "typing", "question": "Wie viele Steuereingänge braucht ein 8:1-Multiplexer?", "answer": "3"},
+    {"id": "amky-digital-schaltnetze-q002", "type": "typing", "question": "Wie viele Ausgänge hat ein vollständiger Decoder mit 4 Eingängen?", "answer": "16"},
+    {"id": "amky-digital-schaltnetze-q003", "type": "typing", "question": "Halbaddierer mit $A = 1$ und $B = 1$: Wie gross ist die Summe $S$?", "answer": "0"},
+    {"id": "amky-digital-schaltnetze-q004", "type": "typing", "question": "Halbaddierer mit $A = 1$ und $B = 1$: Wie gross ist der Übertrag $C$?", "answer": "1"},
+    {"id": "amky-digital-schaltnetze-q005", "type": "choice", "question": "Volladdierer mit $A = 1$, $B = 1$ und $C_{in} = 1$: Was liegt am Ausgang?", "options": ["$S = 0$, $C_{out} = 1$", "$S = 1$, $C_{out} = 0$", "$S = 0$, $C_{out} = 0$", "$S = 1$, $C_{out} = 1$"], "correct": [3]},
+    {"id": "amky-digital-schaltnetze-q006", "type": "choice", "question": "Welche Schaltungen sind Schaltnetze (ohne Speicher)?", "options": ["Volladdierer", "Zähler", "Flipflop", "Multiplexer"], "correct": [0, 3]}
+  ]
+}

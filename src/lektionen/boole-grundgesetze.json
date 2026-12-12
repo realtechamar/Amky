@@ -1,0 +1,30 @@
+{
+  "format": "lernapp-v1",
+  "topic": "Boolesche Algebra",
+  "subtopic": "Gesetze",
+  "chapter": "Grundgesetze",
+  "cards": [
+    {"id": "amky-boole-grundgesetze-001", "front": "Kommutativgesetz für UND", "back": "$A \\land B = B \\land A$"},
+    {"id": "amky-boole-grundgesetze-002", "front": "Kommutativgesetz für ODER", "back": "$A \\lor B = B \\lor A$"},
+    {"id": "amky-boole-grundgesetze-003", "front": "Assoziativgesetz für UND", "back": "$(A \\land B) \\land C = A \\land (B \\land C)$"},
+    {"id": "amky-boole-grundgesetze-004", "front": "Assoziativgesetz für ODER", "back": "$(A \\lor B) \\lor C = A \\lor (B \\lor C)$"},
+    {"id": "amky-boole-grundgesetze-005", "front": "Distributivgesetz: $A \\land (B \\lor C)$", "back": "$(A \\land B) \\lor (A \\land C)$"},
+    {"id": "amky-boole-grundgesetze-006", "front": "Distributivgesetz: $A \\lor (B \\land C)$", "back": "$(A \\lor B) \\land (A \\lor C)$"},
+    {"id": "amky-boole-grundgesetze-007", "front": "Neutralitätsgesetz: $A \\land 1$", "back": "$A$"},
+    {"id": "amky-boole-grundgesetze-008", "front": "Neutralitätsgesetz: $A \\lor 0$", "back": "$A$"},
+    {"id": "amky-boole-grundgesetze-009", "front": "Extremalgesetz: $A \\land 0$", "back": "$0$"},
+    {"id": "amky-boole-grundgesetze-010", "front": "Extremalgesetz: $A \\lor 1$", "back": "$1$"},
+    {"id": "amky-boole-grundgesetze-011", "front": "Idempotenzgesetz: $A \\land A$", "back": "$A$"},
+    {"id": "amky-boole-grundgesetze-012", "front": "Idempotenzgesetz: $A \\lor A$", "back": "$A$"},
+    {"id": "amky-boole-grundgesetze-013", "front": "Komplementärgesetz: $A \\land \\overline{A}$", "back": "$0$"},
+    {"id": "amky-boole-grundgesetze-014", "front": "Komplementärgesetz: $A \\lor \\overline{A}$", "back": "$1$"},
+    {"id": "amky-boole-grundgesetze-015", "front": "Doppelte Negation: $\\overline{\\overline{A}}$", "back": "$A$"}
+  ],
+  "quiz": [
+    {"id": "amky-boole-grundgesetze-q001", "type": "typing", "question": "Wie gross ist $A \\lor 1$?", "answer": "1"},
+    {"id": "amky-boole-grundgesetze-q002", "type": "typing", "question": "Wie gross ist $A \\land \\overline{A}$?", "answer": "0"},
+    {"id": "amky-boole-grundgesetze-q003", "type": "choice", "question": "Welche Terme sind immer gleich $A$?", "options": ["$A \\land 1$", "$A \\land 0$", "$A \\lor 1$", "$A \\lor A$"], "correct": [0, 3]},
+    {"id": "amky-boole-grundgesetze-q004", "type": "choice", "question": "Welcher Term ist gleich $A \\lor (B \\land C)$?", "options": ["$A \\land B \\land C$", "$(A \\lor B) \\land C$", "$(A \\lor B) \\land (A \\lor C)$", "$(A \\land B) \\lor (A \\land C)$"], "correct": [2]},
+    {"id": "amky-boole-grundgesetze-q005", "type": "choice", "question": "Wie heisst das Gesetz $A \\land A = A$?", "options": ["Absorptionsgesetz", "Kommutativgesetz", "Idempotenzgesetz", "Neutralitätsgesetz"], "correct": [2]}
+  ]
+}

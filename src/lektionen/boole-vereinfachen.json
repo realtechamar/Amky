@@ -1,0 +1,27 @@
+{
+  "format": "lernapp-v1",
+  "topic": "Boolesche Algebra",
+  "subtopic": "Gesetze",
+  "chapter": "De Morgan und Vereinfachen",
+  "cards": [
+    {"id": "amky-boole-vereinfachen-001", "front": "De Morgan: $\\overline{A \\land B}$", "back": "$\\overline{A} \\lor \\overline{B}$"},
+    {"id": "amky-boole-vereinfachen-002", "front": "De Morgan: $\\overline{A \\lor B}$", "back": "$\\overline{A} \\land \\overline{B}$"},
+    {"id": "amky-boole-vereinfachen-003", "front": "De Morgan mit drei Variablen: $\\overline{A \\land B \\land C}$", "back": "$\\overline{A} \\lor \\overline{B} \\lor \\overline{C}$"},
+    {"id": "amky-boole-vereinfachen-004", "front": "Absorptionsgesetz: $A \\lor (A \\land B)$", "back": "$A$"},
+    {"id": "amky-boole-vereinfachen-005", "front": "Absorptionsgesetz: $A \\land (A \\lor B)$", "back": "$A$"},
+    {"id": "amky-boole-vereinfachen-006", "front": "Vereinfache $A \\lor (\\overline{A} \\land B)$", "back": "$A \\lor B$"},
+    {"id": "amky-boole-vereinfachen-007", "front": "Vereinfache $A \\land (\\overline{A} \\lor B)$", "back": "$A \\land B$"},
+    {"id": "amky-boole-vereinfachen-008", "front": "Vereinfache $(A \\land B) \\lor (A \\land \\overline{B})$", "back": "$A$"},
+    {"id": "amky-boole-vereinfachen-009", "front": "Vereinfache $(A \\lor B) \\land (A \\lor \\overline{B})$", "back": "$A$"},
+    {"id": "amky-boole-vereinfachen-010", "front": "$\\overline{A}$ nur mit NAND", "back": "$\\overline{A \\land A}$"},
+    {"id": "amky-boole-vereinfachen-011", "front": "$A \\land B$ nur mit NAND", "back": "$\\overline{\\overline{A \\land B} \\land \\overline{A \\land B}}$"},
+    {"id": "amky-boole-vereinfachen-012", "front": "$A \\lor B$ nur mit NAND", "back": "$\\overline{\\overline{A \\land A} \\land \\overline{B \\land B}}$"}
+  ],
+  "quiz": [
+    {"id": "amky-boole-vereinfachen-q001", "type": "choice", "question": "Was ergibt $\\overline{\\overline{A} \\lor B}$?", "options": ["$A \\land B$", "$A \\land \\overline{B}$", "$\\overline{A} \\land B$", "$A \\lor \\overline{B}$"], "correct": [1]},
+    {"id": "amky-boole-vereinfachen-q002", "type": "choice", "question": "Welche Terme sind gleich $\\overline{A \\land B}$?", "options": ["$\\overline{A} \\land \\overline{B}$", "$A$ NAND $B$", "$A$ NOR $B$", "$\\overline{A} \\lor \\overline{B}$"], "correct": [1, 3]},
+    {"id": "amky-boole-vereinfachen-q003", "type": "choice", "question": "Was ergibt $A \\land (A \\lor B)$?", "options": ["$A \\land B$", "$B$", "$A \\lor B$", "$A$"], "correct": [3]},
+    {"id": "amky-boole-vereinfachen-q004", "type": "choice", "question": "Mit welchen Gattern allein lässt sich jede Schaltfunktion bauen?", "options": ["ODER", "NOR", "NAND", "UND"], "correct": [1, 2]},
+    {"id": "amky-boole-vereinfachen-q005", "type": "choice", "question": "Was ergibt $(A \\land B) \\lor (\\overline{A} \\land B)$?", "options": ["$B$", "$1$", "$A$", "$A \\lor B$"], "correct": [0]}
+  ]
+}

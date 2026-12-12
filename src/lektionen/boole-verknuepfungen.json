@@ -1,0 +1,28 @@
+{
+  "format": "lernapp-v1",
+  "topic": "Boolesche Algebra",
+  "subtopic": "Grundlagen",
+  "chapter": "Verknüpfungen",
+  "cards": [
+    {"id": "amky-boole-verknuepfungen-001", "front": "Welche zwei Werte kennt die Boolesche Algebra in der Digitaltechnik?", "back": "0 und 1"},
+    {"id": "amky-boole-verknuepfungen-002", "front": "Zeichen für UND (Konjunktion)", "back": "$\\land$"},
+    {"id": "amky-boole-verknuepfungen-003", "front": "Zeichen für ODER (Disjunktion)", "back": "$\\lor$"},
+    {"id": "amky-boole-verknuepfungen-004", "front": "Wann ist $A \\land B = 1$?", "back": "Nur wenn $A = 1$ und $B = 1$"},
+    {"id": "amky-boole-verknuepfungen-005", "front": "Wann ist $A \\lor B = 0$?", "back": "Nur wenn $A = 0$ und $B = 0$"},
+    {"id": "amky-boole-verknuepfungen-006", "front": "Wann ist $A \\oplus B = 1$ (XOR)?", "back": "Wenn $A$ und $B$ verschieden sind"},
+    {"id": "amky-boole-verknuepfungen-007", "front": "NAND als Formel", "back": "$\\overline{A \\land B}$"},
+    {"id": "amky-boole-verknuepfungen-008", "front": "NOR als Formel", "back": "$\\overline{A \\lor B}$"},
+    {"id": "amky-boole-verknuepfungen-009", "front": "XOR nur mit UND, ODER und NICHT", "back": "$(A \\land \\overline{B}) \\lor (\\overline{A} \\land B)$"},
+    {"id": "amky-boole-verknuepfungen-010", "front": "XNOR (Äquivalenz) nur mit UND, ODER und NICHT", "back": "$(A \\land B) \\lor (\\overline{A} \\land \\overline{B})$"},
+    {"id": "amky-boole-verknuepfungen-011", "front": "Wie viele Zeilen hat die Wahrheitstabelle bei $n$ Variablen?", "back": "$2^n$"},
+    {"id": "amky-boole-verknuepfungen-012", "front": "Welche Verknüpfung bindet üblicherweise stärker: UND oder ODER?", "back": "UND"}
+  ],
+  "quiz": [
+    {"id": "amky-boole-verknuepfungen-q001", "type": "typing", "question": "Wie viele Zeilen hat eine Wahrheitstabelle mit 3 Variablen?", "answer": "8"},
+    {"id": "amky-boole-verknuepfungen-q002", "type": "typing", "question": "$A = 1$, $B = 0$: Wie gross ist $A \\land B$?", "answer": "0"},
+    {"id": "amky-boole-verknuepfungen-q003", "type": "typing", "question": "$A = 1$, $B = 1$: Wie gross ist $A \\oplus B$?", "answer": "0"},
+    {"id": "amky-boole-verknuepfungen-q004", "type": "typing", "question": "$A = 0$, $B = 0$: Wie gross ist $\\overline{A \\lor B}$?", "answer": "1"},
+    {"id": "amky-boole-verknuepfungen-q005", "type": "choice", "question": "Bei welchen Eingängen liefert NAND eine 1?", "options": ["$A = 1$, $B = 0$", "$A = 0$, $B = 0$", "$A = 0$, $B = 1$", "$A = 1$, $B = 1$"], "correct": [0, 1, 2]},
+    {"id": "amky-boole-verknuepfungen-q006", "type": "choice", "question": "Welche Verknüpfung liefert nur dann 1, wenn beide Eingänge 0 sind?", "options": ["NAND", "XOR", "NOR", "UND"], "correct": [2]}
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "format": "lernapp-v1",
+  "topic": "Regeln der Mathematik",
+  "subtopic": "Grundrechnen",
+  "chapter": "Brüche",
+  "cards": [
+    {"id": "amky-mathe-brueche-001", "front": "Wie heisst die Zahl über dem Bruchstrich?", "back": "Zähler"},
+    {"id": "amky-mathe-brueche-002", "front": "Wie heisst die Zahl unter dem Bruchstrich?", "back": "Nenner"},
+    {"id": "amky-mathe-brueche-003", "front": "Welcher Nenner ist nie erlaubt?", "back": "$0$"},
+    {"id": "amky-mathe-brueche-004", "front": "Erweitern von $\\frac{a}{b}$ mit $c \\neq 0$", "back": "$\\frac{a \\cdot c}{b \\cdot c}$"},
+    {"id": "amky-mathe-brueche-005", "front": "Gleicher Nenner: $\\frac{a}{c} + \\frac{b}{c}$", "back": "$\\frac{a + b}{c}$"},
+    {"id": "amky-mathe-brueche-006", "front": "Verschiedene Nenner: $\\frac{a}{b} + \\frac{c}{d}$", "back": "$\\frac{a \\cdot d + c \\cdot b}{b \\cdot d}$"},
+    {"id": "amky-mathe-brueche-007", "front": "Multiplizieren: $\\frac{a}{b} \\cdot \\frac{c}{d}$", "back": "$\\frac{a \\cdot c}{b \\cdot d}$"},
+    {"id": "amky-mathe-brueche-008", "front": "Dividieren: $\\frac{a}{b} : \\frac{c}{d}$", "back": "$\\frac{a}{b} \\cdot \\frac{d}{c}$"},
+    {"id": "amky-mathe-brueche-009", "front": "Kehrwert von $\\frac{a}{b}$ für $a, b \\neq 0$", "back": "$\\frac{b}{a}$"},
+    {"id": "amky-mathe-brueche-010", "front": "Minus im Nenner: $\\frac{a}{-b}$", "back": "$-\\frac{a}{b}$"},
+    {"id": "amky-mathe-brueche-011", "front": "1 % als Bruch", "back": "$\\frac{1}{100}$"}
+  ],
+  "quiz": [
+    {"id": "amky-mathe-brueche-q001", "type": "typing", "question": "Kürze $\\frac{6}{8}$ vollständig (Schreibweise: a/b)", "answer": "3/4"},
+    {"id": "amky-mathe-brueche-q002", "type": "typing", "question": "Berechne $\\frac{1}{2} + \\frac{1}{4}$ (Schreibweise: a/b)", "answer": "3/4"},
+    {"id": "amky-mathe-brueche-q003", "type": "typing", "question": "Berechne $\\frac{2}{3} \\cdot \\frac{3}{5}$, vollständig gekürzt (Schreibweise: a/b)", "answer": "2/5"},
+    {"id": "amky-mathe-brueche-q004", "type": "typing", "question": "Berechne $\\frac{1}{2} : \\frac{1}{4}$", "answer": "2"},
+    {"id": "amky-mathe-brueche-q005", "type": "typing", "question": "Berechne 20 % von 50", "answer": "10"},
+    {"id": "amky-mathe-brueche-q006", "type": "choice", "question": "Welche Brüche sind gleich $\\frac{1}{2}$?", "options": ["$\\frac{2}{4}$", "$\\frac{2}{3}$", "$\\frac{5}{10}$", "$\\frac{3}{5}$"], "correct": [0, 2]},
+    {"id": "amky-mathe-brueche-q007", "type": "choice", "question": "Was ergibt $\\frac{1}{a} + \\frac{1}{b}$?", "options": ["$\\frac{2}{a + b}$", "$\\frac{a + b}{a \\cdot b}$", "$\\frac{2}{a \\cdot b}$", "$\\frac{1}{a + b}$"], "correct": [1]}
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "format": "lernapp-v1",
+  "topic": "Digitaltechnik-Theorie",
+  "subtopic": "Zahlen und Codes",
+  "chapter": "Zahlensysteme",
+  "cards": [
+    {"id": "amky-digital-zahlensysteme-001", "front": "Basis des Dualsystems (Binärsystem)", "back": "2"},
+    {"id": "amky-digital-zahlensysteme-002", "front": "Basis des Oktalsystems", "back": "8"},
+    {"id": "amky-digital-zahlensysteme-003", "front": "Basis des Hexadezimalsystems", "back": "16"},
+    {"id": "amky-digital-zahlensysteme-004", "front": "Hexadezimalziffer A als Dezimalzahl", "back": "10"},
+    {"id": "amky-digital-zahlensysteme-005", "front": "Hexadezimalziffer F als Dezimalzahl", "back": "15"},
+    {"id": "amky-digital-zahlensysteme-006", "front": "Wie viele Bit entsprechen einer Hexadezimalziffer?", "back": "4"},
+    {"id": "amky-digital-zahlensysteme-007", "front": "Wie viele Bit entsprechen einer Oktalziffer?", "back": "3"},
+    {"id": "amky-digital-zahlensysteme-008", "front": "Wie viele Bit hat ein Byte?", "back": "8"},
+    {"id": "amky-digital-zahlensysteme-009", "front": "Wie viele Bit hat ein Nibble?", "back": "4"},
+    {"id": "amky-digital-zahlensysteme-010", "front": "Was bedeutet LSB?", "back": "Least Significant Bit, das Bit mit dem kleinsten Stellenwert"},
+    {"id": "amky-digital-zahlensysteme-011", "front": "Was bedeutet MSB?", "back": "Most Significant Bit, das Bit mit dem grössten Stellenwert"},
+    {"id": "amky-digital-zahlensysteme-012", "front": "Stellenwert von Bit $n$ im Dualsystem (Zählung ab 0)", "back": "$2^n$"},
+    {"id": "amky-digital-zahlensysteme-013", "front": "Wie viele verschiedene Werte lassen sich mit $n$ Bit darstellen?", "back": "$2^n$"},
+    {"id": "amky-digital-zahlensysteme-014", "front": "Grösste Zahl ohne Vorzeichen mit $n$ Bit", "back": "$2^n - 1$"},
+    {"id": "amky-digital-zahlensysteme-015", "front": "Wie viele Byte hat ein KiB (Kibibyte)?", "back": "1024"}
+  ],
+  "quiz": [
+    {"id": "amky-digital-zahlensysteme-q001", "type": "typing", "question": "Rechne dual 1010 in eine Dezimalzahl um", "answer": "10"},
+    {"id": "amky-digital-zahlensysteme-q002", "type": "typing", "question": "Rechne dezimal 13 in eine Dualzahl um (ohne führende Nullen)", "answer": "1101"},
+    {"id": "amky-digital-zahlensysteme-q003", "type": "typing", "question": "Rechne hexadezimal FF in eine Dezimalzahl um", "answer": "255"},
+    {"id": "amky-digital-zahlensysteme-q004", "type": "typing", "question": "Rechne dual 11010110 in eine Hexadezimalzahl um (Grossbuchstaben)", "answer": "D6"},
+    {"id": "amky-digital-zahlensysteme-q005", "type": "typing", "question": "Rechne hexadezimal 2A in eine Dezimalzahl um", "answer": "42"},
+    {"id": "amky-digital-zahlensysteme-q006", "type": "choice", "question": "Was ist die grösste Zahl ohne Vorzeichen mit 8 Bit?", "options": ["127", "255", "256", "128"], "correct": [1]},
+    {"id": "amky-digital-zahlensysteme-q007", "type": "choice", "question": "Welche Zahlen sind gleich dezimal 16?", "options": ["dual 10000", "hexadezimal 10", "dual 1111", "oktal 20"], "correct": [0, 1, 3]}
+  ]
+}
