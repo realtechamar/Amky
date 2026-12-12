@@ -723,6 +723,23 @@ textarea.feld {
   font-size: 1.1rem;
 }
 
+.erstellen .zuruecksetzen {
+  margin-top: 0;
+}
+
+.erstellen .zuruecksetzen > p:empty {
+  display: none;
+}
+
+/* Bleibt sichtbar, auch bei einem Kapitel mit vielen Karten */
+.speicherleiste {
+  position: sticky;
+  bottom: 0;
+  margin-top: 1rem;
+  padding: 0.75rem 0;
+  background: var(--grund);
+}
+
 .antwortzeile {
   display: flex;
   align-items: center;

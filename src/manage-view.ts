@@ -1,9 +1,9 @@
-// Kapitel und Unterthemen verschieben, umbenennen und löschen.
+// Themen, Unterthemen und Kapitel verschieben, umbenennen und löschen. Kapitel ändert der Editor.
 // Beim Verschieben und Umbenennen bleiben die ids, also auch der Fortschritt.
 import { element, pageTitle, plural } from "./dom.ts";
 import { createFolderPicker } from "./folder-picker.ts";
 import {
-  chaptersIn, CHAPTER_DEPTH, formatPath, foldersIn, mediaPaths, sameName, samePlace, titles, type Folder,
+  chaptersIn, CHAPTER_DEPTH, formatPath, foldersIn, sameName, samePlace, titles, unusedMedia, type Folder,
 } from "./library.ts";
 import { confirmControl } from "./reset.ts";
 import { showPage } from "./shell.ts";
@@ -109,6 +109,7 @@ export function showMove(
   );
 }
 
+/** Ein Thema oder Unterthema hat nur einen Namen. */
 export function showRename(
   place: Place,
   folder: Folder,
@@ -122,11 +123,11 @@ export function showRename(
   input.value = folder.name;
   const parent = folder.path.slice(0, -1);
   showForm(
-    pageTitle(formatPath(folder.path), isChapter(folder) ? "Kapitel umbenennen" : "Unterthema umbenennen",
-      "Dein Fortschritt bleibt erhalten."),
-    "Neuer Name",
+    pageTitle(formatPath(folder.path), folder.path.length === 1 ? "Thema bearbeiten" : "Unterthema bearbeiten",
+      "Karten und Fragen bearbeitest du im Kapitel. Dein Fortschritt bleibt erhalten."),
+    "Name",
     element("label", ["Name", input]),
-    "Umbenennen",
+    "Speichern",
     async () => {
       const name = input.value.trim();
       if (!name) throw "Gib einen Namen ein.";
@@ -134,7 +135,7 @@ export function showRename(
       if (name === folder.name) return path;
       const taken = foldersIn(place.library().chapters, parent)
         .some((other) => other.name !== folder.name && sameName(other.name, name));
-      if (taken) throw `„${name}“ gibt es in „${formatPath(parent)}“ schon. Wähle einen anderen Namen.`;
+      if (taken) throw `„${name}“ gibt es ${parent.length > 0 ? `in „${formatPath(parent)}“ ` : ""}schon. Wähle einen anderen Namen.`;
       await relocate(place, folder, path);
       return path;
     },
@@ -146,7 +147,9 @@ export function showRename(
 
 /** Knopf „Löschen“ mit Bestätigung. Danach geht es in den Ordner darüber, falls es ihn noch gibt. */
 export function deleteControl(place: Place, folder: Folder, back: () => void): HTMLElement {
-  const media = unusedMedia(place, folder);
+  const { chapters } = place.library();
+  const media = unusedMedia(place.library(), folder.chapters,
+    chapters.filter((chapter) => !folder.chapters.includes(chapter)));
   const count = (key: "cards" | "quiz") => folder.chapters.reduce((sum, chapter) => sum + chapter[key].length, 0);
   const content = [
     ...(isChapter(folder) ? [] : [plural(folder.chapters.length, "Kapitel", "Kapitel")]),
@@ -172,13 +175,4 @@ export function deleteControl(place: Place, folder: Folder, back: () => void): H
     },
     { confirm: "Ja, löschen", done: "", failed: "Nicht vollständig gelöscht" },
   );
-}
-
-/** Audios und Bilder, die nur dieser Ordner braucht */
-function unusedMedia(place: Place, folder: Folder): string[] {
-  const { chapters, problems } = place.library();
-  // Eine Datei, die sich nicht laden liess, könnte sie auch brauchen.
-  if (problems.length > 0) return [];
-  const others = [...mediaPaths(chapters.filter((chapter) => !folder.chapters.includes(chapter)))];
-  return [...mediaPaths(folder.chapters)].filter((path) => !others.some((other) => sameName(other, path)));
 }

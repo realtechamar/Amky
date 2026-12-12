@@ -57,11 +57,11 @@ Stand: 12.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 - **Ordnerseiten** (`src/topic.ts`): Thema → Unterthema → Kapitel, auf jeder Ebene „Hier lernen“ für alles darunter.
 - **Pomodoro-Technik:** `src/pomodoro.ts` (Phasen und Uhr), `src/pomodoro-view.ts` (Timer gross oder als Leiste).
 - **Audio** (`src/audio-view.ts`): eine Karte pro Audio.
-- **Thema erstellen** (`src/create-view.ts`): Karten, Tippfragen und Auswahlfragen von Hand, gespeichert als
-  `lernapp-v1`. Zuerst wählt man den Ordner (`src/folder-picker.ts`). Bearbeiten von vorhandenen Themen fehlt noch
-  (Vision, Punkt 6).
-- **Verschieben, Umbenennen, Löschen** (`src/manage-view.ts`): für jedes Kapitel und Unterthema, auch importierte. Beim
-  Verschieben und Umbenennen bleibt der Fortschritt. Gelöscht wird erst nach einer Bestätigung.
+- **Thema erstellen und Kapitel bearbeiten** (`src/editor-view.ts`, ein Editor für beides): Ordner
+  (`src/folder-picker.ts`), Name, Audio, Karten, Tippfragen und Auswahlfragen, gespeichert als `lernapp-v1`. Beim
+  Bearbeiten bleiben alle `id`s, also auch der Fortschritt.
+- **Bearbeiten, Verschieben, Löschen** (`src/manage-view.ts`): Themen und Unterthemen umbenennen, Unterthemen und Kapitel
+  verschieben, alles löschen, auch Importiertes und Vorinstalliertes. Gelöscht wird erst nach einer Bestätigung.
 - **Import mit „Wohin?“** (`src/import.ts`): Pro Lerndatei wählt man Thema und Unterthema, vorausgewählt ist, was in der
   Datei steht.
 
@@ -133,7 +133,7 @@ Dinge, die nur du machen kannst:
   Programm, Verknüpfung und Fenster das neue Icon enthalten, installiert habe ich Amky auf deinem PC nicht.
 - **Die 17 alten Lektionen entfernen:** Sie liegen von deinem Test noch in deinem Datenordner. Neue Versionen bringen
   sie nicht mehr mit, löschen aber auch nichts, sie tragen jetzt das Etikett „Importiert“. Wenn du sie nicht willst:
-  Thema öffnen, dann jedes Unterthema öffnen und „Löschen“ wählen.
+  Thema öffnen und „Löschen“ wählen.
 - **Eigene Lerninhalte** in `lerninhalte/` legen, siehe `lerninhalte/ANLEITUNG.md`, dann neu bauen.
 - **Android-Schlüssel anlegen, bevor du ernsthaft auf dem Handy lernst.** Ohne eigenen Schlüssel ist jedes APK anders
   signiert. Ein Update geht dann nur nach dem Deinstallieren, und das löscht deine Daten auf dem Handy.
@@ -231,8 +231,8 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
   umbenennen.
 - **Mitgelieferte Inhalte auf mehreren Geräten:** Wer ein Kapitel löscht und danach Amky auf einem neuen Gerät startet, bekommt sie
   wieder, weil sich jedes Gerät nur merkt, was es selbst kopiert hat.
-- **Etikett „Vorinstalliert“** erkennt die App an den `id`s der mitgelieferten Dateien. Kommt Eigenes ins selbe Thema,
-  steht „Importiert“.
+- **Etikett „Vorinstalliert“** erkennt die App an den `id`s der mitgelieferten Dateien. Selbst ergänzte
+  Karten ändern daran nichts, anderes Importiertes im selben Thema schon.
 - **`lerninhalte/` wird streng geprüft:** Eine fehlerhafte Lerndatei oder eine MP3 ohne Lerndatei bricht den Bau ab. Ein
   Audio, das in der Lerndatei steht, aber fehlt, ist nur eine Warnung. Ohne `audio` gilt die MP3 mit demselben Namen.
 
@@ -247,8 +247,14 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
   „Verschieben“. Klappt ein Schritt nicht, kommt alles an den alten Platz zurück.
 - **Löschen** entfernt auch Audios und Bilder, die kein anderes Kapitel braucht. Der Lernstand der Karten bleibt in der
   Fortschrittsdatei: Wer die Datei wieder importiert, macht dort weiter.
-- **Ganze Themen** haben weder „Umbenennen“ noch „Löschen“, weil du nur Kapitel und Unterthemen genannt hast. Ein Thema
-  verschwindet, sobald sein letztes Unterthema gelöscht ist.
+- **„Bearbeiten“** heisst bei Themen und Unterthemen: umbenennen. Beim Kapitel öffnet es den Editor, dort stehen auch
+  Name und Ordner. Einzeln Gelöschtes verschwindet erst mit „Speichern“.
+- **Ungespeicherte Änderungen** bleiben, bis man die App schliesst. Beim nächsten „Bearbeiten“ sind sie wieder da und
+  lassen sich verwerfen.
+- **Ersetztes Audio** bekommt einen neuen Dateinamen. So bleibt das alte erhalten, wenn es ein anderes Kapitel braucht,
+  und eine neue App-Version überschreibt deines nicht.
+- **Erneuter Import** fragt jetzt immer nach, wenn sich gespeicherte Karten, Fragen oder Audios ändern würden. Vorher
+  wurden sie still ersetzt. Nur reine Ergänzungen kommen ohne Frage dazu.
 - **Neuer Ordner „bash“,** wenn es „Bash“ schon gibt: Es gilt der bestehende, weil Windows beide gleich behandelt.
 - **Xubuntu** meldet sich selbst als „Ubuntu“. Die App erkennt es an der Arbeitsumgebung XFCE. Ein Ubuntu mit
   nachinstalliertem XFCE heisst darum auch „Xubuntu“.
@@ -269,7 +275,6 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
 - Fehlt eine MP3-Datei, meldet das erst die Audio-Ansicht.
 - Google AI Studio liefert vermutlich WAV statt MP3 (nicht geprüft). Dann braucht es einen Zwischenschritt.
 - Der Speichern-Dialog für Audios ist am Computer nur unter Windows getestet.
-- Beim stillen Ersetzen gehen Korrekturen verloren, die von Hand in der gespeicherten Datei gemacht wurden.
 - Pomodoro und „Thema erstellen“ sind unter Linux und Android nicht eigens getestet, nur in Windows und im Browser.
 - **RAM** im Release-Build unter Windows, 12.12.2026, privater Arbeitsspeicher aller Prozesse der App
   (nicht „zugesicherter“ Speicher, der liegt rund 60 MB höher):

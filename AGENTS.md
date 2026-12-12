@@ -55,7 +55,10 @@ Ein Nutzer, kein Login. Oberfläche auf Deutsch, Fachbegriffe auf Englisch.
   Gewählt wird immer der ganze Inhalt unterhalb dieser Ebene (z. B. „Bash" = alle Bash-Kapitel).
 - „Thema erstellen“ fragt zuerst nach dem Ordner: bestehendes Thema und Unterthema oder neuer Ordner.
   Beim Import fragt „Wohin?“ dasselbe, vorausgewählt ist, was in der Datei steht.
-- Jedes Kapitel und Unterthema lässt sich verschieben, umbenennen (die `id`s bleiben) und löschen (mit Bestätigung).
+- Jedes Thema, Unterthema und Kapitel hat „Bearbeiten“ und „Löschen“ (immer mit Bestätigung), auch importierte und
+  vorinstallierte. Unterthemen und Kapitel lassen sich zudem verschieben. Die `id`s bleiben dabei gleich.
+- Ein Kapitel bearbeitet man im selben Editor wie bei „Thema erstellen“: Karten und Quizfragen ändern, hinzufügen und
+  löschen, Audio ersetzen oder entfernen.
 - Methoden ohne Inhalt (z. B. kein Audio vorhanden) werden ausgegraut, nicht versteckt.
 
 ## Verhalten der App

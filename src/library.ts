@@ -99,6 +99,14 @@ export function mediaPaths(chapters: Chapter[]): Set<string> {
   return paths;
 }
 
+/** Audios und Bilder aus `removed`, die kein Kapitel aus `remaining` mehr braucht */
+export function unusedMedia({ problems }: Library, removed: Chapter[], remaining: Chapter[]): string[] {
+  // Eine Datei, die sich nicht laden liess, könnte sie auch brauchen.
+  if (problems.length > 0) return [];
+  const used = [...mediaPaths(remaining)];
+  return [...mediaPaths(removed)].filter((path) => !used.some((other) => sameName(other, path)));
+}
+
 /** Wohin eine importierte Datei gehört: die Pfade in den Kapiteln, die auf ihren Namen enden */
 export function mediaPathsFor(fileName: string, chapters: Chapter[]): string[] {
   const normal = (name: string) => name.normalize("NFC").toLowerCase();
@@ -137,8 +145,10 @@ export function topicOrigin(
   lessonIds: ReadonlySet<string>,
 ): "Selbst erstellt" | "Vorinstalliert" | "Importiert" {
   const ids = chapters.flatMap(allIds);
-  if (ids.length > 0 && ids.every((id) => lessonIds.has(id))) return "Vorinstalliert";
-  return ids.every((id) => id.startsWith(OWN_ID_PREFIX)) ? "Selbst erstellt" : "Importiert";
+  // Selbst ergänzte Karten ändern nichts daran, woher der Rest kommt.
+  const others = ids.filter((id) => !id.startsWith(OWN_ID_PREFIX));
+  if (others.length === 0) return "Selbst erstellt";
+  return others.every((id) => lessonIds.has(id)) ? "Vorinstalliert" : "Importiert";
 }
 
 /** Die Ordner direkt unterhalb eines Pfads. */
