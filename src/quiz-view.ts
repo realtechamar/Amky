@@ -1,0 +1,134 @@
+// Ansicht des Quiz: Länge wählen, Fragen beantworten, Auswertung am Ende
+import { button, element } from "./dom.ts";
+import type { ChoiceQuestion, QuizQuestion } from "./format.ts";
+import { formatPath, type Folder } from "./library.ts";
+import { countPoints, isCorrect, QUIZ_LENGTHS, type Answer } from "./quiz.ts";
+import { richText } from "./render.ts";
+
+export function showQuiz(view: HTMLElement, folder: Folder, exit: () => void): void {
+  const title = element("h2", formatPath(folder.path));
+  const all = folder.chapters.flatMap((chapter) => chapter.quiz);
+
+  function showSetup(): void {
+    const lengths = QUIZ_LENGTHS.map((length) => {
+      const node = button(`${length} Fragen`, () => run(all.slice(0, length)));
+      node.disabled = all.length < length;
+      return node;
+    });
+    const startAll = button(`Alle (${all.length})`, () => run(all));
+    view.replaceChildren(
+      title,
+      element("p", "Wie viele Fragen?"),
+      element("div", [...lengths, startAll, button("Zurück", exit)], "knoepfe"),
+    );
+    startAll.focus();
+  }
+
+  function run(questions: QuizQuestion[]): void {
+    const answers: Answer[] = [];
+
+    const showQuestion = () => {
+      const question = questions[answers.length];
+      if (!question) {
+        showResult(questions, answers);
+        return;
+      }
+      const next = (answer: Answer) => {
+        answers.push(answer);
+        showQuestion();
+      };
+      const { fields, read } = question.type === "typing" ? typingField() : choiceFields(question);
+      const submit = element("button", "Antworten");
+      const form = element("form", [
+        ...fields,
+        element("div", [submit, button("Weiss ich nicht", () => next(null))], "knoepfe"),
+      ]);
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        // Leere Antworten nicht annehmen: Ein zweites Enter soll keine Frage überspringen.
+        const answer = read();
+        if (answer.length > 0) next(answer);
+      });
+      view.replaceChildren(
+        title,
+        element("p", `Frage ${answers.length + 1} von ${questions.length}`),
+        element("div", [richText(question.question)], "karte"),
+        form,
+        button("Abbrechen", showSetup),
+      );
+      form.querySelector("input")!.focus();
+    };
+    showQuestion();
+  }
+
+  function showResult(questions: QuizQuestion[], answers: Answer[]): void {
+    const points = countPoints(questions, answers);
+    const percent = Math.round((points / questions.length) * 100);
+    const again = button("Nochmals", () => run(questions));
+    view.replaceChildren(
+      title,
+      element("p", [element("strong", `${points} von ${questions.length} Punkten (${percent} %)`)]),
+      element("div", [again, button("Andere Länge", showSetup), button("Zurück", exit)], "knoepfe"),
+      element("ol", questions.map((question, i) => resultRow(question, answers[i])), "auswertung"),
+    );
+    again.focus();
+    window.scrollTo(0, 0);
+  }
+
+  showSetup();
+}
+
+interface Fields {
+  fields: Node[];
+  read: () => string | number[];
+}
+
+function typingField(): Fields {
+  const input = element("input", "", "antwort");
+  input.type = "text";
+  input.ariaLabel = "Antwort";
+  // Die Antwort zählt 1:1, darum darf nichts automatisch korrigiert werden.
+  input.autocomplete = "off";
+  input.spellcheck = false;
+  input.setAttribute("autocapitalize", "off");
+  input.setAttribute("autocorrect", "off");
+  return { fields: [input], read: () => input.value.trim() };
+}
+
+function choiceFields(question: ChoiceQuestion): Fields {
+  const boxes = question.options.map(() => {
+    const box = element("input");
+    box.type = "checkbox";
+    return box;
+  });
+  return {
+    fields: [
+      element("p", "Eine oder mehrere Antworten sind richtig."),
+      ...question.options.map((option, i) =>
+        element("label", [boxes[i], richText(option)], "option"),
+      ),
+    ],
+    read: () => boxes.flatMap((box, i) => (box.checked ? [i] : [])),
+  };
+}
+
+function resultRow(question: QuizQuestion, answer: Answer): HTMLElement {
+  const correct = isCorrect(question, answer);
+  const row = element("li", [
+    richText(question.question),
+    element("p", correct ? "✓ Richtig" : "✗ Falsch", correct ? "richtig" : "fehler"),
+  ]);
+  if (!correct) {
+    const given = answer === null ? [element("span", "keine")] : answerNodes(question, answer);
+    row.append(element("p", "Deine Antwort:"), ...given);
+  }
+  const solution = question.type === "typing" ? question.answer : question.correct;
+  row.append(element("p", "Richtige Antwort:"), ...answerNodes(question, solution));
+  return row;
+}
+
+function answerNodes(question: QuizQuestion, answer: string | number[]): Node[] {
+  // Tippantworten unverändert zeigen, weil jedes Zeichen zählt.
+  if (question.type === "typing") return [element("code", String(answer), "inhalt")];
+  return (answer as number[]).map((index) => richText(question.options[index]));
+}

@@ -5,6 +5,7 @@
   --text: light-dark(#1c1c1e, #f2f2f2);
   --flaeche: light-dark(#ffffff, #1c1c1e);
   --fehler: light-dark(#b3261e, #ff8a80);
+  --richtig: light-dark(#1b6e2c, #8fd19e);
   --linie: light-dark(#d8d8dc, #3a3a3c);
   --code: light-dark(#f0f0f3, #2c2c2e);
   font-family: system-ui, sans-serif;
@@ -143,4 +144,31 @@ pre code {
 .hljs-number,
 .hljs-variable {
   color: light-dark(#1a5fb4, #99c1f1);
+}
+
+.antwort {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 1rem;
+  padding: 0.5rem;
+  font: 1.1rem ui-monospace, monospace;
+}
+
+.option {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.richtig {
+  color: var(--richtig);
+}
+
+.auswertung li {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--linie);
+}
+
+.auswertung p {
+  margin: 0.5rem 0 0.25rem;
 }
