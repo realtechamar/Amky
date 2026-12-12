@@ -136,6 +136,8 @@ export function createImportPanel(
     if (files.length === 0) return;
     const results: Report[] = [];
     for (const file of files) {
+      // Grosse Audios brauchen einige Sekunden.
+      output.replaceChildren(element("p", `${file.name} wird importiert …`));
       try {
         results.push(await (isChapter(file) ? importChapter(file) : importMedia(file)));
       } catch (error) {
