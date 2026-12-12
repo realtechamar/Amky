@@ -41,9 +41,11 @@ Stand: 12.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 - `audio` wird beim Import geprüft: Pfad in `audio/`, Endung `.mp3`.
 
 ### Schritt 7: Design und Tastenkürzel
-- `src/styles.css`: hell und dunkel nach System, Akzentfarbe Pfauenblau, auch für schmale Fenster.
+- `src/styles.css`: hell und dunkel nach System, Akzentfarbe Grün, auch für schmale Fenster.
 - `src/shortcuts.ts`: Leertaste = umdrehen (bei Audio Play/Pause), 1 = nicht gewusst, 2 = gewusst.
   Enter = absenden macht das Formular selbst. Die Kürzel stehen auf den Knöpfen.
+- Lernkarten sehen aus wie echte Karten und drehen sich in 300 ms um (nur CSS). Bei
+  `prefers-reduced-motion` wechselt die Seite ohne Bewegung.
 
 ## Läuft gerade
 
@@ -97,7 +99,8 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
 - **Audio im Speicher:** Die laufende MP3-Datei liegt ganz im RAM, immer nur eine. Das geht auf allen Systemen
   gleich, braucht aber während der Wiedergabe so viel RAM, wie die Datei gross ist.
 - **Anhören zählt als Lernzeit** und für die Serie.
-- **Farbe:** Pfauenblau als Akzent, passend zum geplanten Logo.
+- **Rückseite der Karte** zeigt die Frage klein über der Antwort, damit man sich bewerten kann.
+- **Richtig und „gewusst“** haben dasselbe Grün wie die Hauptfarbe.
 - **Leertaste bei Audio** (Play/Pause) steht nicht in AGENTS.md und ist dazugekommen.
 - **Leertaste auf einem Knopf** löst diesen Knopf aus, wie in jedem Programm.
 

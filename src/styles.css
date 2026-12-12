@@ -1,18 +1,18 @@
 @import "katex/dist/katex.min.css";
 
-/* Farben: hell und dunkel folgen dem System. Akzent: Pfauenblau. */
+/* Farben: hell und dunkel folgen dem System. Akzent: Grün. */
 :root {
   color-scheme: light dark;
-  --text: light-dark(#1b2226, #ecf1f2);
-  --leise: light-dark(#566268, #a3b0b5);
-  --grund: light-dark(#f4f7f7, #14191b);
-  --flaeche: light-dark(#ffffff, #1e2528);
-  --linie: light-dark(#d5dddf, #354045);
-  --code: light-dark(#e9eff0, #2a3337);
-  --akzent: light-dark(#0b6572, #63cbd6);
-  --auf-akzent: light-dark(#ffffff, #0d2226);
+  --text: light-dark(#19231d, #ebf2ed);
+  --leise: light-dark(#54635a, #a2b3a8);
+  --grund: light-dark(#eef4f0, #121a15);
+  --flaeche: light-dark(#ffffff, #1e2922);
+  --linie: light-dark(#cfdcd3, #36463c);
+  --code: light-dark(#e6efe9, #2b3a31);
+  --akzent: light-dark(#0c6b40, #6bcf98);
+  --auf-akzent: light-dark(#ffffff, #0b2416);
   --fehler: light-dark(#b3261e, #ff8a80);
-  --richtig: light-dark(#1b6e2c, #8fd19e);
+  --richtig: var(--akzent);
   --radius: 0.5rem;
   accent-color: var(--akzent);
   font-family: system-ui, sans-serif;
@@ -129,6 +129,10 @@ button:disabled {
   button {
     transition: border-color 0.15s;
   }
+
+  .blatt {
+    transition: transform 0.3s ease-in-out;
+  }
 }
 
 .link {
@@ -220,6 +224,63 @@ button:disabled {
   margin-bottom: 0.5rem;
 }
 
+/* Lernkarten: zwei Seiten übereinander, beim Umdrehen dreht sich das ganze Blatt */
+
+.runde {
+  max-width: 30rem;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.runde .knoepfe {
+  justify-content: center;
+}
+
+.lernkarte {
+  perspective: 160rem;
+}
+
+.blatt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  aspect-ratio: 8 / 5; /* längere Texte machen die Karte höher */
+  transform-style: preserve-3d;
+}
+
+.umgedreht,
+.rueckseite {
+  transform: rotateY(180deg);
+}
+
+.seite {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  padding: 1.5rem;
+  border: 1px solid var(--linie);
+  border-radius: 0.9rem;
+  background: var(--flaeche);
+  box-shadow:
+    0 1px 2px light-dark(rgb(12 50 30 / 0.12), rgb(0 0 0 / 0.4)),
+    0 8px 20px light-dark(rgb(12 50 30 / 0.12), rgb(0 0 0 / 0.35));
+  font-size: 1.35rem;
+  backface-visibility: hidden;
+}
+
+.seite pre {
+  text-align: left;
+}
+
+/* Die Frage bleibt auf der Rückseite klein sichtbar, damit man sich bewerten kann. */
+.seite .frage {
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--linie);
+  color: var(--leise);
+  font-size: 1rem;
+}
+
 /* Lernkarten und Quiz */
 
 fieldset {
@@ -234,12 +295,6 @@ fieldset {
   border-radius: var(--radius);
   background: var(--flaeche);
   font-size: 1.2rem;
-}
-
-.karte hr {
-  margin: 1.25rem 0;
-  border: none;
-  border-top: 1px solid var(--linie);
 }
 
 .inhalt {
