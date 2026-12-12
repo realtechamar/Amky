@@ -1,8 +1,9 @@
 import { showCards } from "./cards-view.ts";
-import { button, element } from "./dom.ts";
+import { element } from "./dom.ts";
 import { homeView, type Method } from "./home.ts";
 import { setupImport } from "./import.ts";
-import { buildLibrary, formatPath, type Folder, type Library } from "./library.ts";
+import { buildLibrary, type Folder, type Library } from "./library.ts";
+import { showQuiz } from "./quiz-view.ts";
 import { getDataDir, listChapters, setDataDir } from "./storage.ts";
 
 const view = document.querySelector<HTMLElement>("#ansicht")!;
@@ -21,15 +22,8 @@ function showHome(path: string[]): void {
 function start(method: Method, folder: Folder): void {
   admin.hidden = true;
   const exit = () => showHome(folder.path.slice(0, -1));
-  if (method === "cards") {
-    void showCards(view, folder, exit);
-    return;
-  }
-  view.replaceChildren(
-    element("h2", formatPath(folder.path)),
-    element("p", "Diese Lernmethode ist noch nicht verfügbar."),
-    button("Zurück", exit),
-  );
+  if (method === "cards") void showCards(view, folder, exit);
+  else if (method === "quiz") showQuiz(view, folder, exit);
 }
 
 async function reload(): Promise<void> {

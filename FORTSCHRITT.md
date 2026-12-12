@@ -25,13 +25,19 @@ Stand: 12.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 - `src/cards-view.ts`: Auswahl der Richtung, Runde, Ergebnis.
 - `src/text.ts` und `src/render.ts`: Code, Formeln (KaTeX) und Bilder in Kartentexten.
 
+### Schritt 4: Quiz
+- `src/quiz.ts`: Bewertung (Tippantwort 1:1, Auswahl nur mit genau den richtigen Optionen) und Punkte.
+- `src/quiz-view.ts`: Länge wählen (10, 20, alle), Fragen der Reihe nach, Auswertung am Ende.
+
 ## Läuft gerade
 
-Schritt 4: Quiz.
+Nichts.
 
 ## Als Nächstes
 
-Schritt 5: Punkte und Statistiken.
+### Schritt 5: Punkte und Statistiken
+- Quizergebnisse und Lernzeit speichern (bisher werden sie nur angezeigt, nicht gespeichert).
+- Trefferquote, Lernzeit und Serie anzeigen.
 
 ## Zu prüfen
 
@@ -56,12 +62,22 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
 - **„Alle lernen“** gibt es zusätzlich zu „Fällige lernen“. Auch diese Bewertungen zählen für FSRS.
 - **Neue Karten** sind nicht begrenzt: Alle neuen Karten gelten sofort als fällig.
 - **Bilder** gehen als `![Text](bilder/x.png)` oder als blosser Pfad `bilder/x.png` ohne Leerzeichen.
+- **Quizlänge 10 oder 20** nimmt immer die ersten Fragen, weil die Reihenfolge nicht gemischt wird.
+  Spätere Fragen kommen also nur mit „Alle“ dran. Alternative: beim nächsten Quiz dort weitermachen.
+  Längen, für die es zu wenig Fragen gibt, sind ausgegraut.
+- **Leere Antworten** werden nicht angenommen, damit ein doppeltes Enter keine Frage überspringt.
+  Dafür gibt es „Weiss ich nicht“ (zählt als falsch).
+- **Auswahlfragen** zeigen immer Kästchen und den Hinweis, dass mehrere Antworten richtig sein können.
+  Teilweise richtig zählt als falsch.
 
 ## Offene Punkte
 
 - Das Feld `audio` wird noch nicht geprüft, sondern nur mitgespeichert (Schritt 6).
 - Beim stillen Ersetzen gehen Korrekturen verloren, die von Hand in der gespeicherten Datei gemacht wurden.
-- Der RAM-Verbrauch ist noch nicht gemessen (Ziel: unter 150 MB).
+- RAM knapp über dem Ziel von 150 MB: 159 MB privater Arbeitsspeicher, einmal gemessen im Release-Build
+  nach Karten und Quiz, mit eingeschaltetem Debug-Port. Fast alles davon braucht WebView2.
+- Die Tasten 1 und 2 bei den Karten fehlen noch (Schritt 7). Leertaste und Enter gehen,
+  solange der Knopf oder das Feld den Fokus hat.
 - Speichern geht bisher nur in der Desktop-App, nicht im Browser (PWA: Schritt 8).
 
 ## Prüfen
