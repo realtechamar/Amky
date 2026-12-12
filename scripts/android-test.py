@@ -49,20 +49,20 @@ def wait(what, check, seconds=40):
 
 
 def find(text):
-    """Mitte des ersten sichtbaren Elements mit diesem Text"""
+    """Mitte des sichtbaren Elements mit diesem Text. Knöpfe zuerst, dann genaue Treffer."""
     shell("rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml")
     try:
         root = ET.fromstring(shell("cat /sdcard/ui.xml"))
     except ET.ParseError:
         return None
-    for exact in (True, False):
-        for node in root.iter("node"):
-            for value in (node.get("text", ""), node.get("content-desc", "")):
-                if value == text or (not exact and text in value):
-                    x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
-                    if x2 > x1 and y2 > y1:
-                        return (x1 + x2) // 2, (y1 + y2) // 2
-    return None
+    found = []
+    for node in root.iter("node"):
+        for value in (node.get("text", ""), node.get("content-desc", "")):
+            x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
+            if text in value and x2 > x1 and y2 > y1:
+                rank = (node.get("clickable") != "true", value != text)
+                found.append((rank, ((x1 + x2) // 2, (y1 + y2) // 2)))
+    return min(found)[1] if found else None
 
 
 def tap(text):
@@ -103,6 +103,8 @@ tap("Gewusst")
 saved = lambda: shell(f"cat {DATA}/fortschritt/Handy-Android.json")
 wait("Fortschritt gespeichert", lambda: '"amky-mathe-' in saved())
 
+back()
+see("Welche Seite zuerst?")
 back()
 see("Lernkarten oder Quiz?")
 back()
@@ -150,7 +152,7 @@ shell(f"input tap {save[0]} {save[1]}")
 see("Gespeichert: ton.mp3")
 wait("MP3 heruntergeladen", lambda: str(size) in shell("stat -c %s /sdcard/Download/ton*"))
 
-tap("Amky")
+tap("Amky, zur Startseite")
 back()
 wait("Zurück auf der Startseite schliesst die App", lambda: APP not in shell("dumpsys activity activities | grep -i resumedactivity"))
 shell(f"am start -W -n {APP}/.MainActivity")
