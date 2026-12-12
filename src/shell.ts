@@ -1,8 +1,11 @@
-// Rahmen jeder Seite: Kopfzeile mit Logo, Umschalter (Startseite) oder „Zurück“ (Unterseiten)
+// Rahmen jeder Seite: Kopfzeile mit Logo, Umschalter (Startseite) oder „Zurück“ (Unterseiten),
+// darunter die Leiste mit dem Pomodoro-Timer
+import { timerPanel } from "./pomodoro-view.ts";
 
 const find = <T extends HTMLElement>(id: string) => document.querySelector<T>(`#${id}`)!;
 
 const view = find("ansicht");
+const timerBar = find("timer");
 const brand = find<HTMLButtonElement>("marke");
 const themeSwitch = find("umschalter");
 const backButton = find<HTMLButtonElement>("zurueck");
@@ -26,6 +29,8 @@ export function showPage(content: Node[], back: (() => void) | null, leave = () 
   themeSwitch.hidden = back !== null;
   backButton.hidden = back === null;
   document.body.classList.toggle("unterseite", back !== null);
+  // Enthält die Seite den Timer selbst, hat sie ihn hier schon übernommen.
+  if (!content.some((node) => node.contains(timerPanel))) timerBar.append(timerPanel);
   view.replaceChildren(...content);
   window.scrollTo(0, 0);
 }
