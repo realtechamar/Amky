@@ -1,7 +1,7 @@
 # AGENTS.md – Regeln für alle KI-Agenten (Claude Code, Gemini Antigravity)
 
 ## Projekt
-Name: **Amky** (Logo: ein Pfau, folgt später).
+Name: **Amky**. Logo: ein Pfau in 2D (flach, SVG).
 Offline-Lern-App (Demo): Lernkarten, Quiz und Audio aus importierten Dateien.
 Ein Nutzer, kein Login. Oberfläche auf Deutsch, Fachbegriffe auf Englisch.
 
@@ -64,7 +64,11 @@ Ein Nutzer, kein Login. Oberfläche auf Deutsch, Fachbegriffe auf Englisch.
 - Auswertung erst am Ende, ohne Erklärungen, ohne Zeitlimit, Reihenfolge nicht gemischt.
 - Quizlänge wählbar: 10, 20, alle.
 - Punkte: 1 Punkt pro richtige Antwort. Statistiken: Trefferquote, Lernzeit, Serie.
-- Design: hell und dunkel (folgt System), schlicht, wenige Animationen.
+- Design: hell und dunkel (folgt System), schlicht. **Hauptfarbe Grün** (ersetzt Pfauenblau).
+- Animationen: dezent und sparsam, RAM hat Vorrang. Nur CSS (transform/opacity), keine Animations-Bibliothek.
+  `prefers-reduced-motion` respektieren.
+- Lernkarten sehen aus wie echte Karten (Kartenform, leichter Schatten). Umdrehen mit kurzer, minimaler
+  3D-Drehung (ca. 300 ms).
 - Tastenkürzel: Leertaste = umdrehen, 1 = nicht gewusst, 2 = gewusst, Enter = absenden.
 
 ## Namen
@@ -91,7 +95,18 @@ Amar nennt die Beteiligten so:
 1. Import und Speichern (fertig) · 2. Navigation mit Ordnern · 3. Lernkarten mit FSRS ·
 4. Quiz · 5. Punkte und Statistiken · 6. Audio · 7. Design und Tastenkürzel · 8. Syncthing und iPhone-PWA
 
+## Vision (Phase 2, nach Schritt 8)
+1. **Lerntechniken:** z. B. Pomodoro-Timer (Lernen/Pause), weitere Techniken später.
+2. **Drei vorinstallierte Lektionen:** Regeln der Mathematik, Boolesche Algebra (Regeln der Digitaltechnik),
+   Digitaltechnik-Theorie. Inhalte erstellen Claude oder Gemini im Format lernapp-v1, Amar prüft sie fachlich.
+   Sie werden mit der App ausgeliefert und beim ersten Start in den Datenordner kopiert.
+3. **Logo:** Pfau in 2D, auch als App-Icon.
+4. **Fortschritt:** vollständig verfolgbar. Zurücksetzen pro Thema oder komplett, immer mit Bestätigung.
+5. **Farben:** Grün als Hauptfarbe.
+6. **Eigene Themen:** zwei Wege: importieren (von KI erstellt) oder in der App von Hand erstellen und bearbeiten
+   (Karten und Quizfragen). Von Hand Erstelltes wird ebenfalls als lernapp-v1 gespeichert.
+
 ## Arbeitsweise
 - Kleine, nachvollziehbare Commits mit klarer Beschreibung.
 - Vor dem Commit: App starten und prüfen, dass Import, Karten und Quiz funktionieren.
-- Nicht in der Demo: Minispiele, Tipptraining, Erinnerungen, Tags, Karten in der App bearbeiten.
+- Nicht in der Demo: Minispiele, Tipptraining, Erinnerungen, Tags.
