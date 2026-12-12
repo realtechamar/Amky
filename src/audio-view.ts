@@ -169,8 +169,12 @@ export function showAudio(folder: Folder, back: () => void): void {
   }
   // WebKitGTK (Linux) meldet bei MP3 ohne Längenangabe zuerst 0 und danach still die richtige Dauer.
   audio.addEventListener("loadedmetadata", () => {
-    if (audio.duration === 0) setTimeout(updateControls, 500);
+    if (audio.duration === 0) awaitDuration();
   });
+  const awaitDuration = (attempts = 40) => setTimeout(() => {
+    updateControls();
+    if (audio.duration === 0 && attempts > 1) awaitDuration(attempts - 1);
+  }, 500);
   audio.addEventListener("timeupdate", () => {
     updateControls();
     if (listening && Date.now() - listening.since > SAVE_INTERVAL_MS) saveListening();
