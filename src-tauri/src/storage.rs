@@ -5,7 +5,8 @@ use std::io::{self, ErrorKind};
 use std::path::{Component, Path, PathBuf};
 
 use tauri::ipc::Response;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, WebviewWindow};
+use tauri_plugin_dialog::DialogExt;
 
 const SUBFOLDERS: [&str; 5] = ["inhalte", "bilder", "audio", "fortschritt", "import"];
 
@@ -104,18 +105,56 @@ pub fn save_progress(app: AppHandle, json: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn read_image(app: AppHandle, path: String) -> Result<Response, String> {
-    if !is_image_path(&path) {
-        return Err(format!("{path}: kein Pfad in bilder/"));
-    }
-    let file = configured_dir(&app)?.join(&path);
+pub async fn read_media(app: AppHandle, path: String) -> Result<Response, String> {
+    let file = media_file(&app, &path)?;
     fs::read(&file).map(Response::new).map_err(|e| describe(&file, e))
 }
 
-/// Verhindert, dass Lerndateien auf Dateien ausserhalb von `bilder/` zeigen.
-fn is_image_path(path: &str) -> bool {
+/// Fragt nach dem Speicherort und kopiert das Audio dorthin. `None` heisst abgebrochen.
+/// `async`, weil der Dialog den Hauptthread nicht blockieren darf.
+#[tauri::command]
+pub async fn save_audio(
+    app: AppHandle,
+    window: WebviewWindow,
+    path: String,
+) -> Result<Option<String>, String> {
+    let source = media_file(&app, &path)?;
+    fs::metadata(&source).map_err(|e| describe(&source, e))?;
+    let name = source.file_name().unwrap_or_default().to_string_lossy();
+    let choice = app
+        .dialog()
+        .file()
+        .set_parent(&window)
+        .set_title("Audio speichern")
+        .set_file_name(name)
+        .add_filter("MP3", &["mp3"])
+        .blocking_save_file();
+    let Some(choice) = choice else { return Ok(None) };
+    let target = choice.into_path().map_err(|e| e.to_string())?;
+    copy(&source, &target).map_err(|e| describe(&target, e))?;
+    Ok(Some(target.display().to_string()))
+}
+
+/// Kopiert eine Datei. Auf sich selbst kopiert würde sie sonst geleert.
+fn copy(source: &Path, target: &Path) -> io::Result<()> {
+    if target.exists() && fs::canonicalize(source)? == fs::canonicalize(target)? {
+        return Ok(());
+    }
+    fs::copy(source, target).map(|_| ())
+}
+
+fn media_file(app: &AppHandle, path: &str) -> Result<PathBuf, String> {
+    if !is_media_path(path) {
+        return Err(format!("{path}: kein Pfad in bilder/ oder audio/"));
+    }
+    Ok(configured_dir(app)?.join(path))
+}
+
+/// Verhindert, dass Lerndateien auf Dateien ausserhalb von `bilder/` und `audio/` zeigen.
+fn is_media_path(path: &str) -> bool {
     let mut parts = Path::new(path).components();
-    parts.next() == Some(Component::Normal("bilder".as_ref()))
+    let folder = parts.next();
+    ["bilder", "audio"].iter().any(|name| folder == Some(Component::Normal(name.as_ref())))
         && parts.all(|part| matches!(part, Component::Normal(_)))
 }
 
@@ -251,13 +290,27 @@ mod tests {
     }
 
     #[test]
-    fn images_stay_in_their_folder() {
-        assert!(is_image_path("bilder/a.png"));
-        assert!(is_image_path("bilder/netz/a.png"));
-        assert!(!is_image_path("bilder/../fortschritt/a.json"));
-        assert!(!is_image_path("inhalte/a.png"));
-        assert!(!is_image_path("/bilder/a.png"));
-        assert!(!is_image_path(""));
+    fn media_stays_in_its_folders() {
+        assert!(is_media_path("bilder/a.png"));
+        assert!(is_media_path("bilder/netz/a.png"));
+        assert!(is_media_path("audio/bash/a.mp3"));
+        assert!(!is_media_path("bilder/../fortschritt/a.json"));
+        assert!(!is_media_path("inhalte/a.png"));
+        assert!(!is_media_path("/bilder/a.png"));
+        assert!(!is_media_path(""));
+    }
+
+    #[test]
+    fn copying_onto_itself_keeps_the_file() {
+        let dir = std::env::temp_dir().join(format!("amky-copy-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let (a, b) = (dir.join("a.mp3"), dir.join("b.mp3"));
+        fs::write(&a, "ton").unwrap();
+        copy(&a, &a).unwrap();
+        copy(&a, &b).unwrap();
+        assert_eq!(fs::read_to_string(&a).unwrap(), "ton");
+        assert_eq!(fs::read_to_string(&b).unwrap(), "ton");
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { addActivity, formatProgress, mergeProgress, parseProgress, type Days } from "../src/progress.ts";
-import { dayKey, formatDuration, streak, summarize } from "../src/stats.ts";
+import { dayKey, formatDuration, formatTime, streak, summarize } from "../src/stats.ts";
 
 const today = new Date(2026, 2, 2, 0, 30); // kurz nach Mitternacht, nach einem Monatswechsel
 const activity = (correct: number, total: number, seconds = 60) => ({ correct, total, seconds });
@@ -45,5 +45,6 @@ test("alte Dateien ohne Tage bleiben lesbar, kaputte Tage nicht", () => {
 });
 
 test("Lernzeit ist lesbar", () => {
+  assert.deepEqual([0, 7.9, 187, 3727].map(formatTime), ["0:00", "0:07", "3:07", "1:02:07"]);
   assert.deepEqual([0, 20, 60, 3700].map(formatDuration), ["0 min", "< 1 min", "1 min", "1 h 1 min"]);
 });

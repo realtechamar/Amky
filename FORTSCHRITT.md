@@ -34,13 +34,21 @@ Stand: 12.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 - `src/stats.ts`: Punkte, Trefferquote, Lernzeit und Serie aus den gespeicherten Tagen.
 - `src/stats-view.ts`: Tabelle für heute, 7 Tage und gesamt, erreichbar über „Statistik“ auf der Startseite.
 
+### Schritt 6: Audio
+- `src/audio-view.ts`: Play/Pause, 10 Sekunden vor und zurück, Fortschrittsbalken, Kapitel der Reihe nach.
+- „Herunterladen“ fragt mit dem Tauri-Plugin dialog nach dem Speicherort.
+- Link zu Google AI Studio (TTS), öffnet sich im Standardbrowser.
+- `audio` wird beim Import geprüft: Pfad in `audio/`, Endung `.mp3`.
+
 ## Läuft gerade
 
-Schritt 6: Audio.
+Schritt 7: Design und Tastenkürzel.
 
 ## Als Nächstes
 
-Schritt 7: Design und Tastenkürzel.
+### Schritt 8: Syncthing und iPhone-PWA (zusammen mit Amar)
+- Gerätenamen klären, siehe „Zu prüfen“.
+- „In Safari öffnen“ und Herunterladen über „Teilen“ auf dem iPhone.
 
 ## Zu prüfen
 
@@ -51,7 +59,6 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
   Folge: Wer ein Kapitel umbenennt, muss zuerst die alte Datei im Datenordner löschen.
 - **Ordnernamen** kommen aus der JSON-Datei, nicht aus den Ordnern auf der Festplatte.
 - **Sortierung** alphabetisch, Zahlen natürlich (Kapitel 2 vor Kapitel 10).
-- **Audio** bleibt bis Schritt 6 ausgegraut, auch wenn ein Kapitel Audio hat.
 - **Fortschrittsdatei:** Eigenes Format `amky-fortschritt-v1` mit dem FSRS-Zustand pro Karte und Richtung.
   Haben zwei Geräte dieselbe Karte bewertet, gilt die letzte Bewertung.
 - **Gerätename** ist der Computername. Zwei Geräte (auch zwei Systeme auf demselben PC) mit gleichem Namen
@@ -80,10 +87,18 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
 - **Abgebrochenes Quiz** zählt nicht, weder Punkte noch Lernzeit. Bei Karten zählt jede Bewertung sofort.
 - **Serie:** Tage in Folge mit mindestens einer Bewertung oder einem fertigen Quiz, über alle Geräte.
   Sie reisst erst, wenn ein ganzer Tag ohne Lernen vorbei ist.
+- **Ungültiger Audio-Pfad:** Die ganze Lerndatei wird abgelehnt, wie bei anderen Fehlern.
+- **Audio startet nicht von selbst.** Danach läuft automatisch das nächste Kapitel mit Audio.
+- **Audio im Speicher:** Die laufende MP3-Datei liegt ganz im RAM, immer nur eine. Das geht auf allen Systemen
+  gleich, braucht aber während der Wiedergabe so viel RAM, wie die Datei gross ist.
+- **Anhören zählt als Lernzeit** und für die Serie.
 
 ## Offene Punkte
 
-- Das Feld `audio` wird noch nicht geprüft, sondern nur mitgespeichert (Schritt 6).
+- MP3-Dateien muss man von Hand in den Ordner `audio/` legen, die App importiert nur JSON.
+  Fehlt die Datei, meldet das erst die Audio-Ansicht.
+- Google AI Studio liefert vermutlich WAV statt MP3 (nicht geprüft). Dann braucht es einen Zwischenschritt.
+- Audio und der Speichern-Dialog sind nur unter Windows getestet, nicht unter Ubuntu und Kali.
 - Beim stillen Ersetzen gehen Korrekturen verloren, die von Hand in der gespeicherten Datei gemacht wurden.
 - RAM knapp über dem Ziel von 150 MB: 159 MB privater Arbeitsspeicher, einmal gemessen im Release-Build
   nach Karten und Quiz, mit eingeschaltetem Debug-Port. Fast alles davon braucht WebView2.

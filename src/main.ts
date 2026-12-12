@@ -1,3 +1,4 @@
+import { showAudio } from "./audio-view.ts";
 import { showCards } from "./cards-view.ts";
 import { element } from "./dom.ts";
 import { homeView } from "./home.ts";
@@ -31,6 +32,7 @@ function start(method: Method, folder: Folder): void {
   const exit = () => showHome(folder.path.slice(0, -1));
   if (method === "cards") void showCards(view, folder, exit);
   else if (method === "quiz") showQuiz(view, folder, exit);
+  else showAudio(view, folder, exit);
 }
 
 async function reload(): Promise<void> {
