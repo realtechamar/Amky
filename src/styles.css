@@ -1,36 +1,91 @@
+@import "./schrift/ubuntu.css";
 @import "katex/dist/katex.min.css";
 
-/* Farben: hell und dunkel folgen dem System. Akzent: Grün. */
+/* Farben aus design/README.md. light-dark() folgt color-scheme, das src/theme.ts setzt. */
 :root {
   color-scheme: light dark;
-  --text: light-dark(#19231d, #ebf2ed);
-  --leise: light-dark(#54635a, #a2b3a8);
-  --grund: light-dark(#eef4f0, #121a15);
-  --flaeche: light-dark(#ffffff, #1e2922);
-  --linie: light-dark(#cfdcd3, #36463c);
-  --code: light-dark(#e6efe9, #2b3a31);
-  --akzent: light-dark(#0c6b40, #6bcf98);
-  --auf-akzent: light-dark(#ffffff, #0b2416);
+  --grund: light-dark(#ffffff, #160407);
+  --flaeche: light-dark(#faf6f7, #220a10);
+  --weich: light-dark(#f4e6ea, #3a1019);
+  --linie: light-dark(#ead9dd, #4a1c27);
+  --strich: light-dark(#d9bcc3, #6b3442);
+  --text: light-dark(#1f1416, #f7eef0);
+  --leise: light-dark(#57474b, #c9b2b8);
+  --akzent: #7a1f33;
+  --auf-akzent: #ffffff;
+  --ring: light-dark(#7a1f33, #e07a91);
   --fehler: light-dark(#b3261e, #ff8a80);
-  --richtig: var(--akzent);
-  --radius: 0.5rem;
-  accent-color: var(--akzent);
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
+  --richtig: light-dark(#1b6e2c, #8fd19e);
+  --code: var(--weich);
+  --radius: 0.75rem;
+  accent-color: var(--ring);
+  font: 500 0.9375rem/1.5 Ubuntu, system-ui, sans-serif;
   color: var(--text);
   background: var(--grund);
 }
 
-main {
-  max-width: 44rem;
+body {
+  box-sizing: border-box;
+  max-width: 70rem;
   margin: 0 auto;
-  padding: 1.5rem 1rem 3rem;
+  padding: 2rem 2rem 3rem;
 }
 
-h1 {
-  margin: 0 0 1.5rem;
-  font-size: 1.6rem;
-  color: var(--akzent);
+/* Kopfzeile */
+
+#kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+#marke {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ring);
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+}
+
+#marke svg {
+  width: 4rem;
+  height: 4rem;
+}
+
+.schnabel {
+  fill: light-dark(#7a1f33, #f4e6ea);
+}
+
+#umschalter {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--linie);
+  border-radius: 0.9rem;
+  background: var(--flaeche);
+}
+
+#umschalter button {
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border: none;
+  border-radius: 0.6rem;
+  background: none;
+  color: var(--leise);
+}
+
+#umschalter button[aria-pressed="true"] {
+  background: var(--akzent);
+  color: var(--auf-akzent);
 }
 
 h2 {
@@ -75,12 +130,13 @@ button,
 
 button,
 ::file-selector-button {
+  font-weight: 700;
   cursor: pointer;
 }
 
 button:hover:enabled,
 ::file-selector-button:hover {
-  border-color: var(--akzent);
+  border-color: var(--ring);
 }
 
 button:disabled {
@@ -89,7 +145,7 @@ button:disabled {
 }
 
 :focus-visible {
-  outline: 2px solid var(--akzent);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 
@@ -164,7 +220,7 @@ button:disabled {
 }
 
 .pfad .link {
-  color: var(--akzent);
+  color: var(--ring);
 }
 
 .ordnerliste {
@@ -187,7 +243,7 @@ button:disabled {
 }
 
 .ordnerliste li[aria-current="true"] {
-  border-color: var(--akzent);
+  border-color: var(--ring);
 }
 
 .ordnerliste button {
@@ -262,8 +318,8 @@ button:disabled {
   border-radius: 0.9rem;
   background: var(--flaeche);
   box-shadow:
-    0 1px 2px light-dark(rgb(12 50 30 / 0.12), rgb(0 0 0 / 0.4)),
-    0 8px 20px light-dark(rgb(12 50 30 / 0.12), rgb(0 0 0 / 0.35));
+    0 1px 2px light-dark(rgb(60 10 22 / 0.12), rgb(0 0 0 / 0.4)),
+    0 8px 20px light-dark(rgb(60 10 22 / 0.12), rgb(0 0 0 / 0.35));
   font-size: 1.35rem;
   backface-visibility: hidden;
 }
@@ -323,7 +379,7 @@ fieldset {
 }
 
 .option:has(:checked) {
-  border-color: var(--akzent);
+  border-color: var(--ring);
 }
 
 .option .inhalt {
