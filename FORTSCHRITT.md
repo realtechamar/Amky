@@ -18,13 +18,20 @@ Stand: 12.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 - `src/home.ts`: Startseite mit Ordnern, Pfad zum Zurückgehen und drei Lernmethoden pro Zeile.
 - `src/import.ts`: der Import, vorher in `main.ts`. `src/main.ts` wechselt nur noch die Ansichten.
 
+### Schritt 3: Lernkarten mit FSRS
+- `src/cards.ts`: Wiederholungsplan mit ts-fsrs, fällige Karten, Ablauf einer Runde.
+- `src/progress.ts`: Fortschrittsdateien prüfen und zusammenführen.
+  Jedes Gerät schreibt nur `fortschritt/<Gerätename>.json`, gespeichert wird nach jeder Bewertung.
+- `src/cards-view.ts`: Auswahl der Richtung, Runde, Ergebnis.
+- `src/text.ts` und `src/render.ts`: Code, Formeln (KaTeX) und Bilder in Kartentexten.
+
 ## Läuft gerade
 
-Schritt 3: Lernkarten mit FSRS.
+Schritt 4: Quiz.
 
 ## Als Nächstes
 
-Schritt 4: Quiz.
+Schritt 5: Punkte und Statistiken.
 
 ## Zu prüfen
 
@@ -36,6 +43,19 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
 - **Ordnernamen** kommen aus der JSON-Datei, nicht aus den Ordnern auf der Festplatte.
 - **Sortierung** alphabetisch, Zahlen natürlich (Kapitel 2 vor Kapitel 10).
 - **Audio** bleibt bis Schritt 6 ausgegraut, auch wenn ein Kapitel Audio hat.
+- **Fortschrittsdatei:** Eigenes Format `amky-fortschritt-v1` mit dem FSRS-Zustand pro Karte und Richtung.
+  Haben zwei Geräte dieselbe Karte bewertet, gilt die letzte Bewertung.
+- **Gerätename** ist der Computername. Zwei Geräte (auch zwei Systeme auf demselben PC) mit gleichem Namen
+  würden dieselbe Datei schreiben. Vor Schritt 8 prüfen.
+- **Beschädigte eigene Fortschrittsdatei:** Lernkarten starten dann nicht, damit nichts überschrieben wird.
+- **Richtungen** haben getrennte Wiederholungspläne. Vor jeder Runde wählt man, welche Seite zuerst kommt.
+- **FSRS-6 in ganzen Tagen**, ohne Lernschritte im Minutenbereich. ts-fsrs 6 bietet auch FSRS-7, das aber
+  in Minuten und Stunden plant. Fällig ist eine Karte ab Mitternacht des geplanten Tages.
+- **Nicht gewusste Karten** kommen am Ende der Runde erneut, bis sie gewusst sind.
+  Für FSRS zählt nur die erste Bewertung pro Runde.
+- **„Alle lernen“** gibt es zusätzlich zu „Fällige lernen“. Auch diese Bewertungen zählen für FSRS.
+- **Neue Karten** sind nicht begrenzt: Alle neuen Karten gelten sofort als fällig.
+- **Bilder** gehen als `![Text](bilder/x.png)` oder als blosser Pfad `bilder/x.png` ohne Leerzeichen.
 
 ## Offene Punkte
 

@@ -1,9 +1,12 @@
+@import "katex/dist/katex.min.css";
+
 :root {
   color-scheme: light dark;
   --text: light-dark(#1c1c1e, #f2f2f2);
   --flaeche: light-dark(#ffffff, #1c1c1e);
   --fehler: light-dark(#b3261e, #ff8a80);
   --linie: light-dark(#d8d8dc, #3a3a3c);
+  --code: light-dark(#f0f0f3, #2c2c2e);
   font-family: system-ui, sans-serif;
   color: var(--text);
   background: var(--flaeche);
@@ -78,4 +81,66 @@ button + button {
 
 .link:hover {
   text-decoration: underline;
+}
+
+.knoepfe {
+  margin: 1rem 0;
+}
+
+fieldset {
+  border: 1px solid var(--linie);
+}
+
+.karte {
+  padding: 1.5rem;
+  border: 1px solid var(--linie);
+  border-radius: 0.5rem;
+  font-size: 1.2rem;
+}
+
+.inhalt {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.inhalt img {
+  max-width: 100%;
+}
+
+code {
+  padding: 0.1em 0.3em;
+  border-radius: 0.2rem;
+  background: var(--code);
+}
+
+pre {
+  margin: 0.5rem 0;
+  padding: 0.75rem;
+  border-radius: 0.3rem;
+  background: var(--code);
+  font-size: 1rem;
+  overflow-x: auto;
+}
+
+pre code {
+  padding: 0;
+  background: none;
+}
+
+.hljs-comment {
+  color: light-dark(#5f6368, #9aa0a6);
+}
+
+.hljs-keyword,
+.hljs-built_in {
+  color: light-dark(#a0217c, #f29bd4);
+}
+
+.hljs-string {
+  color: light-dark(#1b6e2c, #8fd19e);
+}
+
+.hljs-number,
+.hljs-variable {
+  color: light-dark(#1a5fb4, #99c1f1);
 }

@@ -8,6 +8,9 @@ pub fn run() {
             storage::list_chapters,
             storage::load_chapter,
             storage::save_chapter,
+            storage::load_progress,
+            storage::save_progress,
+            storage::read_image,
         ])
         .run(tauri::generate_context!())
         .expect("Amky konnte nicht gestartet werden");

@@ -2,8 +2,9 @@
 
 use std::fs;
 use std::io::{self, ErrorKind};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
+use tauri::ipc::Response;
 use tauri::{AppHandle, Manager};
 
 const SUBFOLDERS: [&str; 5] = ["inhalte", "bilder", "audio", "fortschritt", "import"];
@@ -34,7 +35,7 @@ pub fn set_data_dir(app: AppHandle, path: String) -> Result<String, String> {
     Ok(dir.display().to_string())
 }
 
-/// Pfad (relativ zu `inhalte`) und Inhalt; `None`, wenn die Datei nicht lesbar ist.
+/// Pfad (relativ zum durchsuchten Ordner) und Inhalt; `None`, wenn die Datei nicht lesbar ist.
 type StoredFile = (String, Option<String>);
 
 #[tauri::command]
@@ -74,6 +75,60 @@ pub fn save_chapter(
     let file = chapter_file(&dir, &topic, &subtopic, &chapter);
     save(&file, &json, replace).map_err(|e| describe(&file, e))?;
     Ok(file.display().to_string())
+}
+
+/// Eigene Fortschrittsdatei und alle Fortschrittsdateien, auch die der anderen Geräte.
+#[tauri::command]
+pub fn load_progress(app: AppHandle) -> Result<(Option<String>, Vec<StoredFile>), String> {
+    let dir = configured_dir(&app)?;
+    prepare(&dir)?;
+    let own = progress_file(&dir);
+    let own_text = match fs::read_to_string(&own) {
+        Ok(text) => Some(text),
+        Err(e) if e.kind() == ErrorKind::NotFound => None,
+        Err(e) => return Err(describe(&own, e)),
+    };
+    let root = dir.join("fortschritt");
+    let mut files = Vec::new();
+    collect_json(&root, &root, &mut files).map_err(|e| describe(&root, e))?;
+    Ok((own_text, files))
+}
+
+#[tauri::command]
+pub fn save_progress(app: AppHandle, json: String) -> Result<(), String> {
+    let dir = configured_dir(&app)?;
+    prepare(&dir)?;
+    let file = progress_file(&dir);
+    write_atomic(&file, &json).map_err(|e| describe(&file, e))
+}
+
+#[tauri::command]
+pub fn read_image(app: AppHandle, path: String) -> Result<Response, String> {
+    if !is_image_path(&path) {
+        return Err(format!("{path}: kein Pfad in bilder/"));
+    }
+    let file = configured_dir(&app)?.join(&path);
+    fs::read(&file).map(Response::new).map_err(|e| describe(&file, e))
+}
+
+/// Verhindert, dass Lerndateien auf Dateien ausserhalb von `bilder/` zeigen.
+fn is_image_path(path: &str) -> bool {
+    let mut parts = Path::new(path).components();
+    parts.next() == Some(Component::Normal("bilder".as_ref()))
+        && parts.all(|part| matches!(part, Component::Normal(_)))
+}
+
+fn progress_file(dir: &Path) -> PathBuf {
+    dir.join("fortschritt").join(format!("{}.json", safe_name(&device_name())))
+}
+
+fn device_name() -> String {
+    std::env::var("COMPUTERNAME") // Windows
+        .or_else(|_| fs::read_to_string("/etc/hostname")) // Linux
+        .map(|name| name.trim().to_string())
+        .ok()
+        .filter(|name| !name.is_empty())
+        .unwrap_or_else(|| "geraet".into())
 }
 
 fn configured_dir(app: &AppHandle) -> Result<PathBuf, String> {
@@ -186,6 +241,16 @@ mod tests {
         assert_eq!(safe_name("con"), "_con");
         assert_eq!(safe_name("Com1.alt"), "_Com1.alt");
         assert_eq!(safe_name("Comic"), "Comic");
+    }
+
+    #[test]
+    fn images_stay_in_their_folder() {
+        assert!(is_image_path("bilder/a.png"));
+        assert!(is_image_path("bilder/netz/a.png"));
+        assert!(!is_image_path("bilder/../fortschritt/a.json"));
+        assert!(!is_image_path("inhalte/a.png"));
+        assert!(!is_image_path("/bilder/a.png"));
+        assert!(!is_image_path(""));
     }
 
     #[test]

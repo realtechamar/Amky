@@ -3,7 +3,7 @@
 
 export function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
-  content: string | Node[] = [],
+  content: string | (string | Node)[] = [],
   className = "",
 ): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
