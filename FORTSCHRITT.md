@@ -61,15 +61,20 @@ Stand: 12.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 
 ## Läuft gerade
 
-### Schritt 8: Syncthing und iPhone-PWA
-- Gerätename fertig: `src/device.ts` fragt beim ersten Start danach, änderbar unter „Einstellungen“.
-  Er steht pro Gerät in `geraetename.txt` im Einstellungsordner der App.
+### 1. Windows-Installer
 
 ## Als Nächstes
 
-### Schritt 8: Syncthing und iPhone-PWA (zusammen mit Amar)
-- Syncthing auf den Geräten einrichten und mit zwei Geräten testen.
-- „In Safari öffnen“ und Herunterladen über „Teilen“ auf dem iPhone.
+Reihenfolge von Amar, 12.12.2026:
+
+1. **Windows-Installer** bauen.
+2. **Fortschritt zurücksetzen**, pro Thema und komplett, immer mit Bestätigung.
+3. **Vorinstallierte Lektionen** einbauen. Die Inhalte kommen von Claude (Chat), Amar prüft sie fachlich.
+4. **Schritt 8: Syncthing und iPhone-PWA**, zusammen mit Amar:
+   - Syncthing auf den Geräten einrichten und mit zwei Geräten testen.
+   - „In Safari öffnen“ und Herunterladen über „Teilen“ auf dem iPhone.
+   - Schon fertig: der Gerätename. `src/device.ts` fragt beim ersten Start danach, änderbar unter
+     „Einstellungen“. Er steht pro Gerät in `geraetename.txt` im Einstellungsordner der App.
 
 ## Zu prüfen
 
@@ -158,6 +163,9 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
   wird nach dem Start erreicht, bei Benutzung nicht. Den grössten Teil braucht der Grafikprozess von WebView2
   (80 bis 141 MB). Ohne Grafikbeschleunigung wären es 81 bis 104 MB, dafür mehr CPU.
   **Entscheid von Amar: Die Grafikbeschleunigung bleibt an.**
+- **Audio streamen (später):** Heute liegt die ganze MP3-Datei im RAM. Vorschlag: das Asset-Protokoll von Tauri
+  (`protocol-asset`), freigegeben nur für `audio/` im Datenordner, dann lädt der Player Stücke von höchstens 1 MB.
+  Lohnt sich bei langen Audios. Unter Linux braucht es das GStreamer-Modul, das Tauri ab 2.13.0 beim Bauen lädt.
 - Speichern geht bisher nur in der Desktop-App, nicht im Browser (PWA: Schritt 8).
 
 ## Prüfen
