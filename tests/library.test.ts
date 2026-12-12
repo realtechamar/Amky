@@ -1,0 +1,57 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { Chapter } from "../src/format.ts";
+import { buildLibrary, chaptersIn, findIdClash, foldersIn, type StoredFile } from "../src/library.ts";
+
+function chapter(topic: string, subtopic: string, name: string): Chapter {
+  return {
+    format: "lernapp-v1",
+    topic,
+    subtopic,
+    chapter: name,
+    cards: [{ id: `${topic}-${subtopic}-${name}`, front: "a", back: "b" }],
+    quiz: [],
+  };
+}
+const file = (c: Chapter, path = `${c.topic}/${c.chapter}.json`): StoredFile => [path, JSON.stringify(c)];
+
+test("Ordner sind auf jeder Ebene gruppiert und natürlich sortiert", () => {
+  const { chapters } = buildLibrary([
+    file(chapter("Python", "Basis", "1")),
+    file(chapter("Bash", "Dateien", "Kapitel 10")),
+    file(chapter("Bash", "Dateien", "Kapitel 2")),
+    file(chapter("Bash", "Prozesse", "Signale")),
+  ]);
+  const names = (path: string[]) => foldersIn(chapters, path).map((f) => f.name);
+  assert.deepEqual(names([]), ["Bash", "Python"]);
+  assert.deepEqual(names(["Bash"]), ["Dateien", "Prozesse"]);
+  assert.deepEqual(names(["Bash", "Dateien"]), ["Kapitel 2", "Kapitel 10"]);
+  assert.equal(foldersIn(chapters, [])[0].chapters.length, 3);
+  assert.equal(chaptersIn(chapters, ["Bash", "Dateien"]).length, 2);
+});
+
+test("gleichnamige Unterthemen verschiedener Themen bleiben getrennt", () => {
+  const { chapters } = buildLibrary([file(chapter("A", "Basis", "1")), file(chapter("B", "Basis", "1"))]);
+  assert.equal(chaptersIn(chapters, ["A", "Basis"]).length, 1);
+});
+
+test("defekte Dateien werden gemeldet, der Rest wird geladen", () => {
+  const library = buildLibrary([["a.json", "{"], ["b.json", null], file(chapter("A", "B", "C"))]);
+  assert.equal(library.chapters.length, 1);
+  assert.equal(library.problems.length, 2);
+});
+
+test("eine Datei mit BOM wird geladen", () => {
+  const library = buildLibrary([["a.json", "﻿" + JSON.stringify(chapter("A", "B", "C"))]]);
+  assert.deepEqual(library.problems, []);
+});
+
+test("dieselbe id in zwei Kapiteln wird erkannt", () => {
+  const first = chapter("A", "B", "C");
+  const second = { ...first, chapter: "D" };
+  assert.match(findIdClash(second, [first])!, /A › B › C/);
+  assert.equal(findIdClash(chapter("X", "Y", "Z"), [first]), null);
+  const library = buildLibrary([file(first), file(second)]);
+  assert.equal(library.chapters.length, 1);
+  assert.equal(library.problems.length, 1);
+});

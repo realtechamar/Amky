@@ -34,6 +34,17 @@ pub fn set_data_dir(app: AppHandle, path: String) -> Result<String, String> {
     Ok(dir.display().to_string())
 }
 
+/// Pfad (relativ zu `inhalte`) und Inhalt; `None`, wenn die Datei nicht lesbar ist.
+type StoredFile = (String, Option<String>);
+
+#[tauri::command]
+pub fn list_chapters(app: AppHandle) -> Result<Vec<StoredFile>, String> {
+    let root = configured_dir(&app)?.join("inhalte");
+    let mut files = Vec::new();
+    collect_json(&root, &root, &mut files).map_err(|e| describe(&root, e))?;
+    Ok(files)
+}
+
 #[tauri::command]
 pub fn load_chapter(
     app: AppHandle,
@@ -117,6 +128,25 @@ fn safe_name(title: &str) -> String {
     }
 }
 
+fn collect_json(root: &Path, dir: &Path, files: &mut Vec<StoredFile>) -> io::Result<()> {
+    for entry in fs::read_dir(dir)? {
+        let entry = entry?;
+        let path = entry.path();
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if entry.file_type()?.is_dir() {
+            // .stversions enthält alte Fassungen von Syncthing. Themen wie „.NET“ bleiben sichtbar.
+            if name != ".stversions" {
+                collect_json(root, &path, files)?;
+            }
+        } else if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("json")) {
+            let relative = path.strip_prefix(root).unwrap_or(&path).display().to_string();
+            let text = fs::read(&path).ok();
+            files.push((relative, text.map(|b| String::from_utf8_lossy(&b).into_owned())));
+        }
+    }
+    Ok(())
+}
+
 fn save(file: &Path, json: &str, replace: bool) -> io::Result<()> {
     if !replace && file.try_exists()? {
         return Err(io::Error::new(ErrorKind::AlreadyExists, "Kapitel existiert bereits"));
@@ -172,6 +202,16 @@ mod tests {
         save(&file, "neu", true).unwrap();
         assert_eq!(fs::read_to_string(&file).unwrap(), "neu");
         assert_eq!(fs::read_dir(file.parent().unwrap()).unwrap().count(), 1);
+
+        let root = dir.join("inhalte");
+        fs::write(root.join("notiz.txt"), "x").unwrap();
+        fs::create_dir(root.join(".stversions")).unwrap();
+        fs::write(root.join(".stversions/alt.json"), "x").unwrap();
+        let mut files = Vec::new();
+        collect_json(&root, &root, &mut files).unwrap();
+        assert_eq!(files.len(), 1);
+        assert!(files[0].0.starts_with("Bash"));
+        assert_eq!(files[0].1.as_deref(), Some("neu"));
 
         fs::remove_dir_all(&dir).unwrap();
     }

@@ -11,15 +11,18 @@
   <body>
     <main>
       <h1>Amky</h1>
-      <label for="datei">Lerndatei importieren (JSON)</label>
-      <input id="datei" type="file" accept=".json,application/json" />
-      <section id="ergebnis" aria-live="polite"></section>
-      <form id="ordner-form">
-        <label for="ordner">Datenordner</label>
-        <input id="ordner" type="text" spellcheck="false" autocomplete="off" />
-        <button type="submit">Ändern</button>
-        <p id="ordner-status" aria-live="polite"></p>
-      </form>
+      <section id="ansicht"></section>
+      <section id="verwaltung">
+        <label for="datei">Lerndatei importieren (JSON)</label>
+        <input id="datei" type="file" accept=".json,application/json" />
+        <section id="ergebnis" aria-live="polite"></section>
+        <form id="ordner-form">
+          <label for="ordner">Datenordner</label>
+          <input id="ordner" type="text" spellcheck="false" autocomplete="off" />
+          <button type="submit">Ändern</button>
+          <p id="ordner-status" aria-live="polite"></p>
+        </form>
+      </section>
     </main>
   </body>
 </html>
