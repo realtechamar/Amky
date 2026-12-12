@@ -1,0 +1,25 @@
+{
+  "format": "lernapp-v1",
+  "topic": "Bash",
+  "subtopic": "Dateien",
+  "chapter": "Grundbefehle",
+  "cards": [
+    { "id": "bash-dateien-grundbefehle-001", "front": "Welcher Befehl listet Dateien auf?", "back": "`ls`" },
+    { "id": "bash-dateien-grundbefehle-002", "front": "Welcher Befehl zeigt das aktuelle Verzeichnis an?", "back": "`pwd`" },
+    { "id": "bash-dateien-grundbefehle-003", "front": "Welcher Befehl wechselt das Verzeichnis?", "back": "`cd`" },
+    { "id": "bash-dateien-grundbefehle-004", "front": "Welcher Befehl erstellt ein Verzeichnis?", "back": "`mkdir`" },
+    { "id": "bash-dateien-grundbefehle-005", "front": "Welcher Befehl erstellt eine leere Datei?", "back": "`touch`" },
+    { "id": "bash-dateien-grundbefehle-006", "front": "Welcher Befehl kopiert Dateien?", "back": "`cp`" },
+    { "id": "bash-dateien-grundbefehle-007", "front": "Welcher Befehl verschiebt oder benennt Dateien um?", "back": "`mv`" },
+    { "id": "bash-dateien-grundbefehle-008", "front": "Welcher Befehl löscht eine Datei?", "back": "`rm`" },
+    { "id": "bash-dateien-grundbefehle-009", "front": "Welcher Befehl gibt den Inhalt einer Datei aus?", "back": "`cat`" },
+    { "id": "bash-dateien-grundbefehle-010", "front": "Wie zeigt `ls` auch versteckte Dateien an?", "back": "`ls -a`" }
+  ],
+  "quiz": [
+    { "id": "bash-dateien-grundbefehle-q001", "type": "typing", "question": "Welcher Befehl zeigt das aktuelle Verzeichnis an?", "answer": "pwd" },
+    { "id": "bash-dateien-grundbefehle-q002", "type": "typing", "question": "Welcher Befehl erstellt ein neues Verzeichnis?", "answer": "mkdir" },
+    { "id": "bash-dateien-grundbefehle-q003", "type": "choice", "question": "Welche Befehle zeigen den Inhalt einer Datei an?", "options": ["cat", "less", "cd", "pwd"], "correct": [0, 1] },
+    { "id": "bash-dateien-grundbefehle-q004", "type": "choice", "question": "Was macht `mv alt.txt neu.txt`?", "options": ["Benennt alt.txt in neu.txt um", "Kopiert alt.txt nach neu.txt", "Löscht alt.txt", "Erstellt eine leere Datei neu.txt"], "correct": [0] },
+    { "id": "bash-dateien-grundbefehle-q005", "type": "choice", "question": "Welche Option von `ls` zeigt eine ausführliche Liste?", "options": ["-l", "-a", "-r", "-z"], "correct": [0] }
+  ]
+}
