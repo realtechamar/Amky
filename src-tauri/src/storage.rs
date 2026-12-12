@@ -77,7 +77,7 @@ pub fn save_chapter(
     Ok(file.display().to_string())
 }
 
-/// Eigene Fortschrittsdatei und alle Fortschrittsdateien, auch die der anderen Geräte.
+/// Eigene Fortschrittsdatei und die der anderen Geräte.
 #[tauri::command]
 pub fn load_progress(app: AppHandle) -> Result<(Option<String>, Vec<StoredFile>), String> {
     let dir = configured_dir(&app)?;
@@ -91,6 +91,7 @@ pub fn load_progress(app: AppHandle) -> Result<(Option<String>, Vec<StoredFile>)
     let root = dir.join("fortschritt");
     let mut files = Vec::new();
     collect_json(&root, &root, &mut files).map_err(|e| describe(&root, e))?;
+    files.retain(|(path, _)| !same_name(path, &own));
     Ok((own_text, files))
 }
 
@@ -116,6 +117,12 @@ fn is_image_path(path: &str) -> bool {
     let mut parts = Path::new(path).components();
     parts.next() == Some(Component::Normal("bilder".as_ref()))
         && parts.all(|part| matches!(part, Component::Normal(_)))
+}
+
+/// Unter Windows zählt Gross-/Kleinschreibung in Dateinamen nicht.
+fn same_name(path: &str, file: &Path) -> bool {
+    let name = file.file_name().unwrap_or_default().to_string_lossy();
+    if cfg!(windows) { name.to_lowercase() == path.to_lowercase() } else { name == path }
 }
 
 fn progress_file(dir: &Path) -> PathBuf {
@@ -251,6 +258,14 @@ mod tests {
         assert!(!is_image_path("inhalte/a.png"));
         assert!(!is_image_path("/bilder/a.png"));
         assert!(!is_image_path(""));
+    }
+
+    #[test]
+    fn own_progress_is_recognised() {
+        let own = Path::new("fortschritt").join("PC.json");
+        assert!(same_name("PC.json", &own));
+        assert!(!same_name("PC2.json", &own));
+        assert_eq!(same_name("pc.json", &own), cfg!(windows));
     }
 
     #[test]

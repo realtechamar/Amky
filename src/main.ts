@@ -1,9 +1,11 @@
 import { showCards } from "./cards-view.ts";
 import { element } from "./dom.ts";
-import { homeView, type Method } from "./home.ts";
+import { homeView } from "./home.ts";
 import { setupImport } from "./import.ts";
 import { buildLibrary, type Folder, type Library } from "./library.ts";
+import type { Method } from "./progress.ts";
 import { showQuiz } from "./quiz-view.ts";
+import { showStats } from "./stats-view.ts";
 import { getDataDir, listChapters, setDataDir } from "./storage.ts";
 
 const view = document.querySelector<HTMLElement>("#ansicht")!;
@@ -16,7 +18,12 @@ let library: Library = { chapters: [], problems: [] };
 
 function showHome(path: string[]): void {
   admin.hidden = path.length > 0;
-  view.replaceChildren(...homeView(library, path, { open: showHome, start }));
+  view.replaceChildren(...homeView(library, path, { open: showHome, showStats: openStats, start }));
+}
+
+function openStats(): void {
+  admin.hidden = true;
+  void showStats(view, () => showHome([]));
 }
 
 function start(method: Method, folder: Folder): void {

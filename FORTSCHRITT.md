@@ -29,15 +29,18 @@ Stand: 12.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 - `src/quiz.ts`: Bewertung (Tippantwort 1:1, Auswahl nur mit genau den richtigen Optionen) und Punkte.
 - `src/quiz-view.ts`: Länge wählen (10, 20, alle), Fragen der Reihe nach, Auswertung am Ende.
 
+### Schritt 5: Punkte und Statistiken
+- `src/progress-store.ts`: liest und ändert den Fortschritt für alle Lernmethoden, Änderungen nacheinander.
+- `src/stats.ts`: Punkte, Trefferquote, Lernzeit und Serie aus den gespeicherten Tagen.
+- `src/stats-view.ts`: Tabelle für heute, 7 Tage und gesamt, erreichbar über „Statistik“ auf der Startseite.
+
 ## Läuft gerade
 
-Nichts.
+Schritt 6: Audio.
 
 ## Als Nächstes
 
-### Schritt 5: Punkte und Statistiken
-- Quizergebnisse und Lernzeit speichern (bisher werden sie nur angezeigt, nicht gespeichert).
-- Trefferquote, Lernzeit und Serie anzeigen.
+Schritt 7: Design und Tastenkürzel.
 
 ## Zu prüfen
 
@@ -69,6 +72,14 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
   Dafür gibt es „Weiss ich nicht“ (zählt als falsch).
 - **Auswahlfragen** zeigen immer Kästchen und den Hinweis, dass mehrere Antworten richtig sein können.
   Teilweise richtig zählt als falsch.
+- **Statistik pro Tag:** Gespeichert werden Summen pro Tag, Lernmethode und Gerät (`days` in der
+  Fortschrittsdatei), keine einzelnen Runden. Eine Auswertung pro Thema ist damit nicht möglich.
+- **Punkte** gibt es nur im Quiz, jedes Mal neu, auch beim Wiederholen. Karten haben eine eigene Trefferquote
+  (nur die erste Bewertung pro Runde).
+- **Lernzeit:** Pro Karte oder Frage zählen höchstens 2 Minuten, damit Pausen nicht mitzählen.
+- **Abgebrochenes Quiz** zählt nicht, weder Punkte noch Lernzeit. Bei Karten zählt jede Bewertung sofort.
+- **Serie:** Tage in Folge mit mindestens einer Bewertung oder einem fertigen Quiz, über alle Geräte.
+  Sie reisst erst, wenn ein ganzer Tag ohne Lernen vorbei ist.
 
 ## Offene Punkte
 

@@ -10,10 +10,30 @@ export interface Schedule {
   [field: string]: unknown;
 }
 
+/** Ergebnis einer Lernmethode an einem Tag */
+export interface Activity {
+  correct: number;
+  total: number;
+  seconds: number;
+}
+
+export type Method = "cards" | "quiz" | "audio";
+
+export type Day = Partial<Record<Method, Activity>>;
+
+/** Schlüssel: Datum nach Ortszeit, z. B. „2026-12-12“ */
+export type Days = Record<string, Day>;
+
+export interface Progress {
+  cards: CardProgress;
+  days: Days;
+}
+
 export type CardProgress = Record<string, Partial<Record<Direction, Schedule>>>;
 
 const FORMAT = "amky-fortschritt-v1";
 const DIRECTIONS: Direction[] = ["front", "back"];
+const METHODS: Method[] = ["cards", "quiz", "audio"];
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -21,7 +41,7 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 const isTime = (value: unknown) => typeof value === "string" && !Number.isNaN(Date.parse(value));
 
 /** null, wenn die Datei beschädigt ist oder ein fremdes Format hat */
-export function parseProgress(json: string): CardProgress | null {
+export function parseProgress(json: string): Progress | null {
   let data: unknown;
   try {
     data = JSON.parse(json);
@@ -29,19 +49,58 @@ export function parseProgress(json: string): CardProgress | null {
     return null;
   }
   if (!isObject(data) || data.format !== FORMAT || !isObject(data.cards)) return null;
+  const days = data.days ?? {}; // fehlt in Dateien aus Schritt 3
+  if (!isObject(days) || !Object.values(days).every(isDay)) return null;
   const valid = Object.values(data.cards).every(
     (entry) =>
       isObject(entry) &&
       Object.values(entry).every((s) => isObject(s) && isTime(s.dueAt) && isTime(s.lastReviewAt)),
   );
-  return valid ? (data.cards as CardProgress) : null;
+  return valid ? { cards: data.cards as CardProgress, days: days as Days } : null;
 }
 
-export const formatProgress = (cards: CardProgress) =>
-  JSON.stringify({ format: FORMAT, cards }, null, 1);
+function isDay(day: unknown): boolean {
+  return (
+    isObject(day) &&
+    Object.values(day).every(
+      (activity) =>
+        isObject(activity) &&
+        [activity.correct, activity.total, activity.seconds].every(Number.isFinite),
+    )
+  );
+}
+
+export const formatProgress = ({ cards, days }: Progress) =>
+  JSON.stringify({ format: FORMAT, days, cards }, null, 1);
+
+/** Tage werden über alle Geräte addiert, darum darf jedes Gerät nur einmal vorkommen. */
+export function mergeProgress(all: Progress[]): Progress {
+  const days: Days = {};
+  for (const progress of all) {
+    for (const [date, day] of Object.entries(progress.days)) {
+      for (const method of METHODS) {
+        const activity = day[method];
+        if (activity) addActivity(days, date, method, activity);
+      }
+    }
+  }
+  return { cards: mergeCards(all.map(({ cards }) => cards)), days };
+}
+
+export function addActivity(days: Days, date: string, method: Method, added: Activity): void {
+  const before = days[date]?.[method] ?? { correct: 0, total: 0, seconds: 0 };
+  days[date] = {
+    ...days[date],
+    [method]: {
+      correct: before.correct + added.correct,
+      total: before.total + added.total,
+      seconds: Math.round((before.seconds + added.seconds) * 10) / 10,
+    },
+  };
+}
 
 /** Pro Karte und Richtung gilt die letzte Bewertung, egal von welchem Gerät. */
-export function mergeProgress(all: CardProgress[]): CardProgress {
+function mergeCards(all: CardProgress[]): CardProgress {
   const merged: CardProgress = {};
   for (const cards of all) {
     for (const [id, entry] of Object.entries(cards)) {

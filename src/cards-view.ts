@@ -3,50 +3,30 @@ import { CardRound, dueCards, review } from "./cards.ts";
 import { button, element } from "./dom.ts";
 import type { Card } from "./format.ts";
 import { formatPath, type Folder } from "./library.ts";
-import {
-  formatProgress,
-  mergeProgress,
-  parseProgress,
-  setSchedule,
-  type CardProgress,
-  type Direction,
-} from "./progress.ts";
+import { addActivity, setSchedule, type CardProgress, type Direction } from "./progress.ts";
+import { readProgress, updateProgress } from "./progress-store.ts";
 import { richText } from "./render.ts";
-import { loadProgress, saveProgress } from "./storage.ts";
+import { dayKey, Stopwatch } from "./stats.ts";
 
 let direction: Direction = "front";
-
-/** Nacheinander speichern, damit nie eine ältere Fassung die neuere überschreibt. */
-let saving: Promise<unknown> = Promise.resolve();
 
 export async function showCards(view: HTMLElement, folder: Folder, exit: () => void): Promise<void> {
   const title = element("h2", formatPath(folder.path));
   const cards = folder.chapters.flatMap((chapter) => chapter.cards);
-  let own: CardProgress;
-  let merged: CardProgress;
-  const warnings: string[] = [];
+  let progress: CardProgress;
+  let warnings: string[];
 
   try {
-    await saving.catch(() => {});
-    const [ownJson, files] = await loadProgress();
-    const parsed = ownJson === null ? {} : parseProgress(ownJson);
-    // Nicht überschreiben: Vielleicht lässt sich die Datei noch retten.
-    if (!parsed) throw "Die Fortschrittsdatei dieses Geräts ist beschädigt (Ordner „fortschritt“).";
-    own = parsed;
-    const all = [own];
-    for (const [path, json] of files) {
-      const other = json === null ? null : parseProgress(json);
-      if (other) all.push(other);
-      else warnings.push(`Fortschritt nicht lesbar: ${path}`);
-    }
-    merged = mergeProgress(all);
+    const loaded = await readProgress();
+    progress = loaded.progress.cards;
+    warnings = loaded.warnings;
   } catch (error) {
     view.replaceChildren(title, element("p", String(error), "fehler"), button("Zurück", exit));
     return;
   }
 
   function showSetup(): void {
-    const due = dueCards(cards, merged, direction, new Date());
+    const due = dueCards(cards, progress, direction, new Date());
     const startDue = button(`Fällige lernen (${due.length})`, () => run(due));
     startDue.disabled = due.length === 0;
     view.replaceChildren(
@@ -85,21 +65,25 @@ export async function showCards(view: HTMLElement, folder: Folder, exit: () => v
     const status = element("p", "", "fehler");
     status.role = "alert";
 
+    const stopwatch = new Stopwatch();
     const rate = (known: boolean) => {
+      const now = new Date();
       const card = round.answer(known);
-      if (card) {
-        const schedule = review(merged[card.id]?.[direction], known, new Date());
-        setSchedule(merged, card.id, direction, schedule);
-        setSchedule(own, card.id, direction, schedule);
-        const json = formatProgress(own);
-        saving = saving
-          .catch(() => {})
-          .then(() => saveProgress(json))
-          .then(
-            () => (status.textContent = ""),
-            (error) => (status.textContent = `Fortschritt nicht gespeichert: ${error}`),
-          );
-      }
+      const activity = {
+        correct: card && known ? 1 : 0,
+        total: card ? 1 : 0,
+        seconds: stopwatch.lap(),
+      };
+      const schedule = card && review(progress[card.id]?.[direction], known, now);
+      if (card && schedule) setSchedule(progress, card.id, direction, schedule);
+      const side = direction;
+      updateProgress((own) => {
+        if (card && schedule) setSchedule(own.cards, card.id, side, schedule);
+        addActivity(own.days, dayKey(now), "cards", activity);
+      }).then(
+        () => (status.textContent = ""),
+        (error) => (status.textContent = `Fortschritt nicht gespeichert: ${error}`),
+      );
       showCard();
     };
 
