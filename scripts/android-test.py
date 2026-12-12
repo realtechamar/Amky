@@ -1,0 +1,159 @@
+"""Installiert die App im laufenden Emulator und bedient sie wie ein Nutzer.
+
+Aufruf: python3 scripts/android-test.py <apk> <Ordner für Bilder>
+"""
+import json
+import pathlib
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import xml.etree.ElementTree as ET
+
+APK, OUT = sys.argv[1], pathlib.Path(sys.argv[2])
+APP = "ch.realtechamar.amky"
+DATA = f"/sdcard/Android/data/{APP}/files/Documents/LernApp"
+count = 0
+
+
+def adb(*args, check=True):
+    return subprocess.run(["adb", *args], check=check, capture_output=True).stdout
+
+
+def shell(command):
+    return adb("shell", command, check=False).decode(errors="replace").strip()
+
+
+def shot(name):
+    global count
+    count += 1
+    (OUT / f"{count}-{name}.png").write_bytes(adb("exec-out", "screencap", "-p"))
+
+
+def fail(message):
+    shot("fehler")
+    (OUT / "logcat.txt").write_bytes(adb("logcat", "-d"))
+    print(shell("uiautomator dump /sdcard/ui.xml >/dev/null; cat /sdcard/ui.xml")[:6000])
+    sys.exit(f"FEHLER: {message}")
+
+
+def wait(what, check, seconds=40):
+    end = time.time() + seconds
+    while time.time() < end:
+        if value := check():
+            print("ok:", what, flush=True)
+            return value
+        time.sleep(1)
+    fail(what)
+
+
+def find(text):
+    """Mitte des ersten sichtbaren Elements mit diesem Text"""
+    shell("rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml")
+    try:
+        root = ET.fromstring(shell("cat /sdcard/ui.xml"))
+    except ET.ParseError:
+        return None
+    for exact in (True, False):
+        for node in root.iter("node"):
+            for value in (node.get("text", ""), node.get("content-desc", "")):
+                if value == text or (not exact and text in value):
+                    x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
+                    if x2 > x1 and y2 > y1:
+                        return (x1 + x2) // 2, (y1 + y2) // 2
+    return None
+
+
+def tap(text):
+    x, y = wait(f"tippen: {text}", lambda: find(text))
+    shell(f"input tap {x} {y}")
+    time.sleep(1.5)
+
+
+def see(text):
+    wait(f"sichtbar: {text}", lambda: find(text))
+
+
+def back():
+    shell("input keyevent BACK")
+    time.sleep(1.5)
+
+
+def scroll():
+    shell("input swipe 540 1800 540 700 400")
+    time.sleep(1)
+
+
+adb("install", APK)
+shell(f"am start -W -n {APP}/.MainActivity")
+wait("17 Lektionen kopiert", lambda: shell(f"find {DATA}/inhalte -name '*.json' | wc -l") == "17", 120)
+shot("start")
+tap("Weiter")
+see("Was möchtest du lernen?")
+shot("startseite")
+
+tap("Regeln der Mathematik")
+tap("Klassisch")
+tap("Lernkarten")
+tap("Alle lernen")
+tap("Umdrehen")
+shot("karte")
+tap("Gewusst")
+saved = lambda: shell(f"cat {DATA}/fortschritt/Handy-Android.json")
+wait("Fortschritt gespeichert", lambda: '"amky-mathe-' in saved())
+
+back()
+see("Lernkarten oder Quiz?")
+back()
+see("Wie willst du lernen?")
+back()
+see("Was möchtest du lernen?")
+print("ok: Zurück-Taste geht Ebene für Ebene", flush=True)
+
+with tempfile.TemporaryDirectory() as folder:
+    chapter = pathlib.Path(folder, "eins.json")
+    chapter.write_text(json.dumps({
+        "format": "lernapp-v1", "topic": "Test", "subtopic": "Teil", "chapter": "Eins",
+        "cards": [{"id": "t1", "front": "a", "back": "b"}], "quiz": [], "audio": "audio/test/ton.mp3"}))
+    sound = pathlib.Path(folder, "ton.mp3")
+    sound.write_bytes((b"\xff\xfb\x90\x00" + b"\0" * 413) * 1000)  # 26 Sekunden Stille
+    adb("push", str(chapter), str(sound), "/sdcard/Download/")
+    size = sound.stat().st_size
+for name in ("eins.json", "ton.mp3"):
+    scroll()
+    tap("Importieren")
+    if not find(name):  # Die Dateiauswahl zeigt nicht immer zuerst „Downloads“.
+        shot("dateiauswahl")
+        tap("Show roots")
+        tap("Downloads")
+    tap(name)
+    see("Gespeichert")
+    shot("import")
+wait("MP3 vollständig kopiert", lambda: shell(f"stat -c %s {DATA}/audio/test/ton.mp3") == str(size))
+
+shell("input swipe 540 700 540 2000 300")
+shell("input swipe 540 700 540 2000 300")
+tap("Test")
+tap("Audio")
+see("0:26")
+tap("Abspielen")
+see("Anhalten")
+wait("Lernzeit nach dem Anhalten gespeichert", lambda: (tap("Anhalten"), '"audio"' in saved())[1])
+shot("audio")
+tap("Herunterladen")
+shot("speichern")
+save = find("SAVE") or find("Save")
+if not save:
+    fail("Knopf zum Speichern")
+shell(f"input tap {save[0]} {save[1]}")
+see("Gespeichert: ton.mp3")
+wait("MP3 heruntergeladen", lambda: str(size) in shell("stat -c %s /sdcard/Download/ton*"))
+
+tap("Amky")
+back()
+wait("Zurück auf der Startseite schliesst die App", lambda: APP not in shell("dumpsys activity activities | grep -i resumedactivity"))
+shell(f"am start -W -n {APP}/.MainActivity")
+see("Was möchtest du lernen?")
+shot("neustart")
+print("ALLES OK")

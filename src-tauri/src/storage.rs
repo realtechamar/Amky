@@ -269,16 +269,17 @@ fn existing_progress(dir: &Path, name: &str) -> Option<String> {
     })
 }
 
-/// Computername plus Betriebssystem, z. B. „MeinPC-Windows“ oder „IdeaPad-Kali“
+/// Computername plus Betriebssystem, z. B. „MeinPC-Windows“ oder „IdeaPad-Xubuntu“
 fn suggested_name() -> String {
     let system = if cfg!(windows) {
         "Windows".into()
     } else if cfg!(target_os = "android") {
         "Android".into()
     } else {
+        let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
         fs::read_to_string("/etc/os-release")
             .ok()
-            .and_then(|text| distribution(&text))
+            .and_then(|text| distribution(&text, &desktop))
             .unwrap_or_else(|| "Linux".into())
     };
     let computer = computer_name()
@@ -286,10 +287,13 @@ fn suggested_name() -> String {
     safe_name(&format!("{computer}-{system}"))
 }
 
-/// Erstes Wort von NAME in /etc/os-release: „Kali GNU/Linux“ wird zu „Kali“.
-fn distribution(os_release: &str) -> Option<String> {
+/// Erstes Wort von NAME in /etc/os-release. Xubuntu nennt sich dort auch „Ubuntu“ und ist nur an der
+/// Arbeitsumgebung XFCE erkennbar. Ohne Unterschied bekämen beide auf einem Gerät denselben Namen.
+fn distribution(os_release: &str, desktop: &str) -> Option<String> {
     let name = os_release.lines().find_map(|line| line.strip_prefix("NAME="))?;
-    name.trim_matches(['"', '\'']).split_whitespace().next().map(Into::into)
+    let name = name.trim_matches(['"', '\'']).split_whitespace().next()?;
+    let xfce = desktop.split(':').any(|part| part.eq_ignore_ascii_case("xfce"));
+    Some(if name == "Ubuntu" && xfce { "Xubuntu" } else { name }.into())
 }
 
 #[cfg(windows)]
@@ -503,10 +507,10 @@ mod tests {
     #[test]
     fn systems_on_one_computer_get_different_names() {
         let ubuntu = "PRETTY_NAME=\"Ubuntu 24.04 LTS\"\nNAME=\"Ubuntu\"\n";
-        let kali = "PRETTY_NAME=\"Kali GNU/Linux Rolling\"\nNAME=\"Kali GNU/Linux\"\n";
-        assert_eq!(distribution(ubuntu).as_deref(), Some("Ubuntu"));
-        assert_eq!(distribution(kali).as_deref(), Some("Kali"));
-        assert_eq!(distribution("ID=x"), None);
+        assert_eq!(distribution(ubuntu, "ubuntu:GNOME").as_deref(), Some("Ubuntu"));
+        assert_eq!(distribution(ubuntu, "XFCE").as_deref(), Some("Xubuntu"));
+        assert_eq!(distribution("NAME='Debian GNU/Linux'", "XFCE").as_deref(), Some("Debian"));
+        assert_eq!(distribution("ID=x", ""), None);
     }
 
     #[test]
@@ -514,8 +518,8 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("amky-device-{}", std::process::id()));
         assert_eq!(existing_progress(&dir, "PC"), None);
         prepare(&dir).unwrap();
-        fs::write(dir.join("fortschritt/IdeaPad-Kali.json"), "{}").unwrap();
-        assert_eq!(existing_progress(&dir, "ideapad-kali").as_deref(), Some("IdeaPad-Kali"));
+        fs::write(dir.join("fortschritt/IdeaPad-Xubuntu.json"), "{}").unwrap();
+        assert_eq!(existing_progress(&dir, "ideapad-xubuntu").as_deref(), Some("IdeaPad-Xubuntu"));
         assert_eq!(existing_progress(&dir, "IdeaPad-Ubuntu"), None);
         fs::remove_dir_all(&dir).unwrap();
     }
