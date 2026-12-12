@@ -1,0 +1,31 @@
+{
+  "format": "lernapp-v1",
+  "topic": "Regeln der Mathematik",
+  "subtopic": "Algebra",
+  "chapter": "Potenzen",
+  "cards": [
+    {"id": "amky-mathe-potenzen-001", "front": "Wie heisst $a$ in $a^n$?", "back": "Basis"},
+    {"id": "amky-mathe-potenzen-002", "front": "Wie heisst $n$ in $a^n$?", "back": "Exponent"},
+    {"id": "amky-mathe-potenzen-003", "front": "Gleiche Basis: $a^m \\cdot a^n$", "back": "$a^{m+n}$"},
+    {"id": "amky-mathe-potenzen-004", "front": "Gleiche Basis: $\\frac{a^m}{a^n}$", "back": "$a^{m-n}$"},
+    {"id": "amky-mathe-potenzen-005", "front": "Potenz einer Potenz: $(a^m)^n$", "back": "$a^{m \\cdot n}$"},
+    {"id": "amky-mathe-potenzen-006", "front": "Gleicher Exponent: $a^n \\cdot b^n$", "back": "$(a \\cdot b)^n$"},
+    {"id": "amky-mathe-potenzen-007", "front": "Gleicher Exponent: $\\frac{a^n}{b^n}$", "back": "$\\left(\\frac{a}{b}\\right)^n$"},
+    {"id": "amky-mathe-potenzen-008", "front": "$a^0$ für $a \\neq 0$", "back": "$1$"},
+    {"id": "amky-mathe-potenzen-009", "front": "$a^1$", "back": "$a$"},
+    {"id": "amky-mathe-potenzen-010", "front": "Negativer Exponent: $a^{-n}$", "back": "$\\frac{1}{a^n}$"},
+    {"id": "amky-mathe-potenzen-011", "front": "Bruch als Exponent: $a^{\\frac{m}{n}}$ für $a > 0$", "back": "$\\sqrt[n]{a^m}$"},
+    {"id": "amky-mathe-potenzen-012", "front": "$(-a)^n$ bei geradem $n$", "back": "$a^n$"},
+    {"id": "amky-mathe-potenzen-013", "front": "$(-a)^n$ bei ungeradem $n$", "back": "$-a^n$"}
+  ],
+  "quiz": [
+    {"id": "amky-mathe-potenzen-q001", "type": "typing", "question": "Berechne $2^5$", "answer": "32"},
+    {"id": "amky-mathe-potenzen-q002", "type": "typing", "question": "Berechne $2^{10}$", "answer": "1024"},
+    {"id": "amky-mathe-potenzen-q003", "type": "typing", "question": "Berechne $7^0$", "answer": "1"},
+    {"id": "amky-mathe-potenzen-q004", "type": "typing", "question": "Berechne $(-2)^3$", "answer": "-8"},
+    {"id": "amky-mathe-potenzen-q005", "type": "typing", "question": "Berechne $2^{-2}$ (Schreibweise: a/b)", "answer": "1/4"},
+    {"id": "amky-mathe-potenzen-q006", "type": "choice", "question": "Was ergibt $a^3 \\cdot a^4$?", "options": ["$a^{12}$", "$a^7$", "$2a^7$", "$a^1$"], "correct": [1]},
+    {"id": "amky-mathe-potenzen-q007", "type": "choice", "question": "Welche Terme sind gleich $(a^2)^3$?", "options": ["$a^8$", "$a^5$", "$a^6$", "$(a^3)^2$"], "correct": [2, 3]},
+    {"id": "amky-mathe-potenzen-q008", "type": "choice", "question": "Wie schreibt man 0.001 als Zehnerpotenz?", "options": ["$10^{-2}$", "$10^{-4}$", "$10^{3}$", "$10^{-3}$"], "correct": [3]}
+  ]
+}

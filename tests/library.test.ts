@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Chapter } from "../src/format.ts";
-import { buildLibrary, chaptersIn, countContent, descend, findIdClash, folderAt, isOwnTopic, foldersIn, type StoredFile } from "../src/library.ts";
+import { buildLibrary, chaptersIn, countContent, descend, findIdClash, folderAt, foldersIn, topicOrigin, type StoredFile } from "../src/library.ts";
 
 function chapter(topic: string, subtopic: string, name: string): Chapter {
   return {
@@ -45,8 +45,8 @@ test("Ebenen mit nur einem Ordner werden übersprungen", () => {
 test("ein Thema gilt nur als selbst erstellt, wenn alles darin selbst erstellt ist", () => {
   const imported = chapter("A", "B", "1");
   const own = { ...chapter("A", "B", "2"), cards: [{ id: "eigen-1", front: "a", back: "b" }] };
-  assert.equal(isOwnTopic(folderAt([own], ["A"])), true);
-  assert.equal(isOwnTopic(folderAt([own, imported], ["A"])), false);
+  assert.equal(topicOrigin(folderAt([own], ["A"])), "Selbst erstellt");
+  assert.equal(topicOrigin(folderAt([own, imported], ["A"])), "Importiert");
 });
 
 test("gleichnamige Unterthemen verschiedener Themen bleiben getrennt", () => {

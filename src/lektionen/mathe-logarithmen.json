@@ -1,0 +1,28 @@
+{
+  "format": "lernapp-v1",
+  "topic": "Regeln der Mathematik",
+  "subtopic": "Algebra",
+  "chapter": "Logarithmen",
+  "cards": [
+    {"id": "amky-mathe-logarithmen-001", "front": "Was bedeutet $x = \\log_b(a)$ als Potenz geschrieben?", "back": "$b^x = a$"},
+    {"id": "amky-mathe-logarithmen-002", "front": "$\\log_b(u \\cdot v)$", "back": "$\\log_b(u) + \\log_b(v)$"},
+    {"id": "amky-mathe-logarithmen-003", "front": "$\\log_b\\left(\\frac{u}{v}\\right)$", "back": "$\\log_b(u) - \\log_b(v)$"},
+    {"id": "amky-mathe-logarithmen-004", "front": "$\\log_b(u^r)$ für $u > 0$", "back": "$r \\cdot \\log_b(u)$"},
+    {"id": "amky-mathe-logarithmen-005", "front": "$\\log_b(1)$", "back": "$0$"},
+    {"id": "amky-mathe-logarithmen-006", "front": "$\\log_b(b)$", "back": "$1$"},
+    {"id": "amky-mathe-logarithmen-007", "front": "Basiswechsel: $\\log_b(a)$ mit der Basis $c$", "back": "$\\frac{\\log_c(a)}{\\log_c(b)}$"},
+    {"id": "amky-mathe-logarithmen-008", "front": "Welche Basis hat $\\ln$?", "back": "$e$ (Eulersche Zahl)"},
+    {"id": "amky-mathe-logarithmen-009", "front": "Welche Basis hat $\\lg$?", "back": "$10$"},
+    {"id": "amky-mathe-logarithmen-010", "front": "Welche Basis hat $\\operatorname{ld}$?", "back": "$2$"},
+    {"id": "amky-mathe-logarithmen-011", "front": "Welche Zahlen $a$ sind in $\\log_b(a)$ erlaubt?", "back": "$a > 0$"}
+  ],
+  "quiz": [
+    {"id": "amky-mathe-logarithmen-q001", "type": "typing", "question": "Berechne $\\log_2(8)$", "answer": "3"},
+    {"id": "amky-mathe-logarithmen-q002", "type": "typing", "question": "Berechne $\\lg(1000)$", "answer": "3"},
+    {"id": "amky-mathe-logarithmen-q003", "type": "typing", "question": "Berechne $\\ln(1)$", "answer": "0"},
+    {"id": "amky-mathe-logarithmen-q004", "type": "typing", "question": "Berechne $\\log_2(256)$", "answer": "8"},
+    {"id": "amky-mathe-logarithmen-q005", "type": "choice", "question": "Was ergibt $\\lg(2) + \\lg(5)$?", "options": ["$10$", "$0$", "$\\lg(7)$", "$1$"], "correct": [3]},
+    {"id": "amky-mathe-logarithmen-q006", "type": "choice", "question": "Welche Lösung hat $2^x = 32$?", "options": ["$16$", "$4$", "$6$", "$5$"], "correct": [3]},
+    {"id": "amky-mathe-logarithmen-q007", "type": "choice", "question": "Was ergibt $\\log_2\\left(\\frac{1}{4}\\right)$?", "options": ["$-2$", "$2$", "$\\frac{1}{2}$", "$-4$"], "correct": [0]}
+  ]
+}

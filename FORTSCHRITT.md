@@ -69,12 +69,18 @@ Stand: 12.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 - `src/progress.ts`: Gespeichert wird nur der Zeitpunkt (`resets` in der Fortschrittsdatei). Ältere Stände zählen auf
   allen Geräten nicht mehr. Es wird keine Datei gelöscht.
 
+### Vorinstallierte Lektionen
+- `src/lektionen/`: 17 Kapitel mit 232 Karten und 106 Quizfragen in drei Themen: Regeln der Mathematik,
+  Boolesche Algebra, Digitaltechnik-Theorie. Alle im Format `lernapp-v1`, `id`s beginnen mit `amky-`.
+- `src/lessons.ts` kopiert sie beim ersten Start in den Datenordner. Korrigiert ein Update eine Lektion, wird sie
+  ersetzt, ausser sie wurde von Hand geändert. Gelöschte Lektionen kommen nicht zurück.
+
 ## Läuft gerade
 
 Auftrag von Amar, 12.12.2026: Amky ohne Rückfragen fertig machen.
 
 1. Fortschritt zurücksetzen: fertig
-2. Drei vorinstallierte Lektionen
+2. Drei vorinstallierte Lektionen: fertig, Inhalte warten auf die Prüfung durch Amar
 3. iPhone-Version als PWA, mit Import über die Dateien-App
 4. Android-Version mit Tauri
 5. Linux-Build für Ubuntu und Kali
@@ -86,6 +92,16 @@ Danach, zusammen mit Amar: Syncthing auf den Geräten einrichten und mit zwei Ge
 Dinge, die nur du machen kannst:
 
 - **Windows-Installer ausprobieren**, siehe oben.
+- **Lektionen fachlich prüfen.** Redman hat sie selbst geschrieben. Am einfachsten in der App, die Dateien liegen in
+  `src/lektionen/`. 207 von 338 Einträgen sind mit Wahrheitstabellen oder Zahlen nachgerechnet, 131 sind reines Wissen
+  (Begriffe, Definitionen) und nur von dir prüfbar. Bitte melden, wenn deine Schule andere Zeichen oder Namen benutzt:
+  - Boolesche Algebra mit $\land$, $\lor$ und Überstrich (nicht ·, + und ¬). „Extremalgesetz“ und „Neutralitätsgesetz“
+    heissen je nach Buch anders.
+  - Gatter nach IEC 60617 (&, ≥1, =1). Flipflop = flankengesteuert, Latch = pegelgesteuert.
+  - $\lg$ = Basis 10, $\operatorname{ld}$ = Basis 2, Division mit „:“.
+  - [ ] Regeln der Mathematik (7 Kapitel)
+  - [ ] Boolesche Algebra (4 Kapitel)
+  - [ ] Digitaltechnik-Theorie (6 Kapitel)
 
 ## Zu prüfen
 
@@ -136,7 +152,7 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
 - **Hell/Dunkel:** Wer einmal gewählt hat, folgt dem System nicht mehr. Die Wahl gilt pro Gerät. Der Umschalter
   steht nur auf der Startseite, weil die Vorlage auf Unterseiten dort „Zurück“ zeigt.
 - **Etikett „Selbst erstellt“:** Am Datenformat ist nichts geändert. Die App erkennt eigene Inhalte an `id`s, die mit
-  `eigen-` beginnen. Enthält ein Thema auch Importiertes, steht „Importiert“. „Vorinstalliert“ folgt mit den Lektionen.
+  `eigen-` beginnen. Enthält ein Thema auch Importiertes, steht „Importiert“.
 - **Themen** sind alphabetisch sortiert, sichtbar sind die ersten vier.
 - **Statistik auf der Startseite:** Nur „Punkte heute“ gilt für heute. Trefferquote (Quiz) und Lernzeit zählen gesamt.
 - **Pomodoro:** Der Timer startet auch von selbst, wenn man dort Lernkarten oder Quiz wählt. Er läuft auf allen
@@ -155,6 +171,11 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
 - **Alles zurücksetzen und andere Geräte:** Die Uhren der Geräte müssen ungefähr stimmen. Wurde auf einem anderen Gerät
   am selben Tag gelernt, zählt dessen Tag nicht mehr, weil Tage ohne Uhrzeit gespeichert sind.
 - **Geräte mit einer älteren Amky-Version** kennen das Zurücksetzen nicht. Darum überall dieselbe Version nutzen.
+
+- **Lektionen korrigieren:** Die `id`s bleiben gleich, sonst geht der Fortschritt verloren. Kapitel nicht umbenennen.
+- **Lektionen auf mehreren Geräten:** Wer eine Lektion löscht und danach Amky auf einem neuen Gerät startet, bekommt sie
+  wieder, weil sich jedes Gerät nur merkt, was es selbst kopiert hat.
+- **Etikett „Vorinstalliert“** erkennt die App an `id`s mit `amky-`. Kommt Eigenes ins selbe Thema, steht „Importiert“.
 
 ## Offene Punkte
 

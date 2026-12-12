@@ -3,6 +3,7 @@ import { deviceForm } from "./device.ts";
 import { element, pageTitle } from "./dom.ts";
 import { homeView } from "./home.ts";
 import { createImportPanel } from "./import.ts";
+import { installLessons } from "./lessons.ts";
 import { buildLibrary, type Library } from "./library.ts";
 import { showSettings } from "./settings.ts";
 import { setupShell, showPage } from "./shell.ts";
@@ -45,13 +46,21 @@ function showHome(): void {
       openTopic: (folder) => showTopic(library.chapters, folder.path, showHome),
       openStats: () => void showStats(showHome),
       openSettings: () => showSettings(name, {
-        onFolder: loadLibrary,
+        onFolder: openFolder,
         onDevice: (changed) => (device = changed),
       }, showHome),
     }),
     null,
     importer.clear,
   );
+}
+
+/** Nach dem Start und nach einem Wechsel des Datenordners */
+async function openFolder(): Promise<void> {
+  const problems = await installLessons().catch((error) => [String(error)]);
+  await loadLibrary();
+  // Ist der ganze Ordner nicht erreichbar, steht das schon da.
+  library.problems.push(...problems.filter((problem) => !library.problems.includes(problem)));
 }
 
 /** Beim ersten Start zuerst nach dem Gerätenamen fragen, sonst kann nichts gespeichert werden. */
@@ -75,7 +84,7 @@ async function boot(): Promise<void> {
     showPage([element("p", String(error), "fehler")], null);
     return;
   }
-  await loadLibrary();
+  await openFolder();
   showHome();
 }
 

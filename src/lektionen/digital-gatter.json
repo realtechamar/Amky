@@ -1,0 +1,32 @@
+{
+  "format": "lernapp-v1",
+  "topic": "Digitaltechnik-Theorie",
+  "subtopic": "Schaltnetze",
+  "chapter": "Logikgatter",
+  "cards": [
+    {"id": "amky-digital-gatter-001", "front": "Wann ist der Ausgang eines UND-Gatters 1?", "back": "Wenn alle Eingänge 1 sind"},
+    {"id": "amky-digital-gatter-002", "front": "Wann ist der Ausgang eines ODER-Gatters 1?", "back": "Wenn mindestens ein Eingang 1 ist"},
+    {"id": "amky-digital-gatter-003", "front": "Was liefert ein NICHT-Gatter?", "back": "Den invertierten Eingang"},
+    {"id": "amky-digital-gatter-004", "front": "Wann ist der Ausgang eines NAND-Gatters 0?", "back": "Nur wenn alle Eingänge 1 sind"},
+    {"id": "amky-digital-gatter-005", "front": "Wann ist der Ausgang eines NOR-Gatters 1?", "back": "Nur wenn alle Eingänge 0 sind"},
+    {"id": "amky-digital-gatter-006", "front": "Wann ist der Ausgang eines XOR-Gatters mit zwei Eingängen 1?", "back": "Wenn die Eingänge verschieden sind"},
+    {"id": "amky-digital-gatter-007", "front": "Wann ist der Ausgang eines XNOR-Gatters mit zwei Eingängen 1?", "back": "Wenn die Eingänge gleich sind"},
+    {"id": "amky-digital-gatter-008", "front": "Zeichen im UND-Gatter nach IEC 60617", "back": "&"},
+    {"id": "amky-digital-gatter-009", "front": "Zeichen im ODER-Gatter nach IEC 60617", "back": "≥1"},
+    {"id": "amky-digital-gatter-010", "front": "Zeichen im XOR-Gatter nach IEC 60617", "back": "=1"},
+    {"id": "amky-digital-gatter-011", "front": "Was bedeutet der kleine Kreis an einem Gatterausgang?", "back": "Negation (Invertierung)"},
+    {"id": "amky-digital-gatter-012", "front": "Was ist ein Schaltnetz (kombinatorische Logik)?", "back": "Schaltung ohne Speicher: Der Ausgang hängt nur von den aktuellen Eingängen ab"},
+    {"id": "amky-digital-gatter-013", "front": "Was ist ein Schaltwerk (sequenzielle Logik)?", "back": "Schaltung mit Speicher: Der Ausgang hängt auch vom gespeicherten Zustand ab"},
+    {"id": "amky-digital-gatter-014", "front": "Was ist die Gatterlaufzeit (Propagation Delay)?", "back": "Zeit zwischen der Änderung am Eingang und der Änderung am Ausgang"},
+    {"id": "amky-digital-gatter-015", "front": "Was bedeutet Tri-State?", "back": "Ausgang mit drei Zuständen: 0, 1 und hochohmig"},
+    {"id": "amky-digital-gatter-016", "front": "Was ist ein Hazard?", "back": "Möglicher kurzer falscher Wert am Ausgang durch unterschiedliche Laufzeiten"},
+    {"id": "amky-digital-gatter-017", "front": "Was bedeutet CMOS?", "back": "Complementary Metal-Oxide-Semiconductor"}
+  ],
+  "quiz": [
+    {"id": "amky-digital-gatter-q001", "type": "typing", "question": "NAND mit den Eingängen 1 und 1: Was liegt am Ausgang?", "answer": "0"},
+    {"id": "amky-digital-gatter-q002", "type": "typing", "question": "XOR mit den Eingängen 1 und 0: Was liegt am Ausgang?", "answer": "1"},
+    {"id": "amky-digital-gatter-q003", "type": "typing", "question": "NOR mit den Eingängen 0 und 1: Was liegt am Ausgang?", "answer": "0"},
+    {"id": "amky-digital-gatter-q004", "type": "choice", "question": "Welche Gatter liefern bei den Eingängen 1 und 1 eine 1?", "options": ["ODER", "XOR", "UND", "XNOR"], "correct": [0, 2, 3]},
+    {"id": "amky-digital-gatter-q005", "type": "choice", "question": "Welche Transistoren braucht CMOS?", "options": ["n-Kanal-MOSFET", "pnp-Transistor", "p-Kanal-MOSFET", "npn-Transistor"], "correct": [0, 2]}
+  ]
+}

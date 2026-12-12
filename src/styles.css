@@ -341,6 +341,11 @@ label {
   color: light-dark(#33415c, #b9c8e6);
 }
 
+.etikett.vorinstalliert {
+  background: light-dark(#f6f0e4, #33270f);
+  color: light-dark(#6b4e16, #ecd39b);
+}
+
 .bereiche {
   display: flex;
   flex-wrap: wrap;

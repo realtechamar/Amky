@@ -1,6 +1,6 @@
 // Startseite: Themen als Kacheln, eigene Themen, Statistik
 import { button, element, plural } from "./dom.ts";
-import { countContent, foldersIn, isOwnTopic, type Folder, type Library } from "./library.ts";
+import { countContent, foldersIn, topicOrigin, type Folder, type Library } from "./library.ts";
 import { readProgress } from "./progress-store.ts";
 import { formatDuration, formatRate, streak, summarize } from "./stats.ts";
 
@@ -11,6 +11,9 @@ interface Actions {
 }
 
 const VISIBLE_TOPICS = 4;
+
+/** CSS-Klasse des Etiketts */
+const BADGES = { "Selbst erstellt": "eigen", Vorinstalliert: "vorinstalliert", Importiert: "" };
 
 /** „Mehr“ bleibt offen, wenn man von einem Thema zurückkommt. */
 let expanded = false;
@@ -63,11 +66,11 @@ function topicGrid(topics: Folder[], open: Actions["openTopic"]): HTMLElement {
 
 function topicTile(topic: Folder, open: Actions["openTopic"]): HTMLElement {
   const tile = button("", () => open(topic), "kachel");
-  const own = isOwnTopic(topic);
+  const origin = topicOrigin(topic);
   tile.append(
     element("span", topic.name, "kachel-name"),
     element("span", countContent(topic).join(" · "), "kachel-info"),
-    element("span", own ? "Selbst erstellt" : "Importiert", own ? "etikett eigen" : "etikett"),
+    element("span", origin, `etikett ${BADGES[origin]}`),
   );
   return tile;
 }
