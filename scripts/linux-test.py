@@ -109,6 +109,7 @@ try:
        "document.querySelector('input.feld').value='Analysis'")
     click("Verschieben")
     wait("Unterthema verschoben", (DATA / "inhalte/Analysis/Teil/Eins.json").exists)
+    wait("App zeigt den neuen Ort", lambda: js("return document.querySelector('.ort').textContent") == "Themen · Analysis")
     assert not (DATA / "inhalte/Mathe").exists(), "leerer Ordner bleibt liegen"
 
     js("document.querySelector('#marke').click()")
