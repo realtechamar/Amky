@@ -1,13 +1,11 @@
 // Ansicht der Statistiken
-import { button, element } from "./dom.ts";
+import { element, pageTitle } from "./dom.ts";
 import { readProgress } from "./progress-store.ts";
-import { formatDuration, streak, summarize } from "./stats.ts";
+import { showPage } from "./shell.ts";
+import { formatDuration, formatRate, streak, summarize } from "./stats.ts";
 
-const formatRate = (rate: number | null) => (rate === null ? "–" : `${Math.round(rate * 100)} %`);
-
-export async function showStats(view: HTMLElement, exit: () => void): Promise<void> {
-  const title = element("h2", "Statistik");
-  const back = button("Zurück", exit);
+export async function showStats(back: () => void): Promise<void> {
+  const title = pageTitle("Alle Geräte zusammen", "Statistik");
   try {
     const { progress, warnings } = await readProgress();
     const today = new Date();
@@ -19,7 +17,7 @@ export async function showStats(view: HTMLElement, exit: () => void): Promise<vo
       return element("tr", [head, ...values.map((value) => element("td", value))]);
     };
     const heads = ["", "Heute", "7 Tage", "Gesamt"].map((name) => element("th", name));
-    view.replaceChildren(
+    showPage([
       title,
       ...warnings.map((warning) => element("p", warning, "fehler")),
       element("p", ["Serie: ", element("strong", `${length} ${length === 1 ? "Tag" : "Tage"}`)]),
@@ -32,9 +30,8 @@ export async function showStats(view: HTMLElement, exit: () => void): Promise<vo
           row("Lernzeit", columns.map(({ seconds }) => formatDuration(seconds))),
         ]),
       ], "statistik"),
-      back,
-    );
+    ], back);
   } catch (error) {
-    view.replaceChildren(title, element("p", String(error), "fehler"), back);
+    showPage([title, element("p", String(error), "fehler")], back);
   }
 }

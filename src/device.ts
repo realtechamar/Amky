@@ -4,7 +4,7 @@ import { afterUpdates } from "./progress-store.ts";
 import { setDeviceName } from "./storage.ts";
 
 /** Formular für den ersten Start und für die Einstellungen */
-export function deviceForm(name: string, label: string, onSaved: () => void): HTMLFormElement {
+export function deviceForm(name: string, label: string, onSaved: (name: string) => void): HTMLFormElement {
   const input = element("input", "", "feld");
   input.type = "text";
   input.value = name;
@@ -22,7 +22,7 @@ export function deviceForm(name: string, label: string, onSaved: () => void): HT
       if (saved !== null) {
         input.value = saved;
         status.replaceChildren(element("p", "Gerätename gespeichert."));
-        onSaved();
+        onSaved(saved);
         return;
       }
       status.replaceChildren(

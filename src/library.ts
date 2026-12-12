@@ -1,4 +1,5 @@
 // Alle gespeicherten Kapitel und ihre Ordnung: Thema → Unterthema → Kapitel
+import { plural } from "./dom.ts";
 import { parseChapter, type Chapter } from "./format.ts";
 
 /** Pfad und Inhalt einer gespeicherten Datei; null = nicht lesbar */
@@ -23,7 +24,7 @@ const compare = new Intl.Collator("de", { numeric: true }).compare;
 
 export const titles = ({ topic, subtopic, chapter }: Chapter) => [topic, subtopic, chapter];
 
-export const formatPath = (path: string[]) => path.join(" › ");
+export const formatPath = (path: string[]) => path.join(" · ");
 
 export const allIds = ({ cards, quiz }: Chapter) => [...cards, ...quiz].map(({ id }) => id);
 
@@ -72,6 +73,32 @@ export function findIdClash(chapter: Chapter, others: Chapter[]): string | null 
 export function chaptersIn(chapters: Chapter[], path: string[]): Chapter[] {
   return chapters.filter((chapter) => path.every((name, i) => titles(chapter)[i] === name));
 }
+
+/** Alles unterhalb eines Pfads als ein Ordner */
+export const folderAt = (chapters: Chapter[], path: string[]): Folder => ({
+  name: path[path.length - 1],
+  path,
+  chapters: chaptersIn(chapters, path),
+});
+
+/** Geht so weit hinunter, wie es auf jeder Ebene nur einen Ordner gibt. */
+export function descend(chapters: Chapter[], path: string[]): string[] {
+  if (path.length === CHAPTER_DEPTH) return path;
+  const folders = foldersIn(chapters, path);
+  return folders.length === 1 ? descend(chapters, folders[0].path) : path;
+}
+
+/** Kurzinfo, z. B. ["10 Karten", "5 Quizfragen"] */
+export function countContent({ chapters }: Folder): string[] {
+  const count = (key: "cards" | "quiz") => chapters.reduce((sum, c) => sum + c[key].length, 0);
+  return [plural(count("cards"), "Karte", "Karten"), plural(count("quiz"), "Quizfrage", "Quizfragen")];
+}
+
+/** In der App erstellte Karten und Fragen erkennt man an ihrer id, damit das Format gleich bleibt. */
+export const OWN_ID_PREFIX = "eigen-";
+
+export const isOwnTopic = ({ chapters }: Folder) =>
+  chapters.flatMap(allIds).every((id) => id.startsWith(OWN_ID_PREFIX));
 
 /** Die Ordner direkt unterhalb eines Pfads. */
 export function foldersIn(chapters: Chapter[], path: string[]): Folder[] {

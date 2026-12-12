@@ -1,18 +1,19 @@
 // Ansicht der Lernkarten: Auswahl, Runde, Ergebnis
 import { CardRound, dueCards, review } from "./cards.ts";
-import { button, element } from "./dom.ts";
+import { button, element, pageTitle } from "./dom.ts";
 import type { Card } from "./format.ts";
 import { formatPath, type Folder } from "./library.ts";
 import { addActivity, setSchedule, type CardProgress, type Direction } from "./progress.ts";
 import { readProgress, updateProgress } from "./progress-store.ts";
 import { richText } from "./render.ts";
+import { showPage } from "./shell.ts";
 import { withKey } from "./shortcuts.ts";
 import { dayKey, Stopwatch } from "./stats.ts";
 
 let direction: Direction = "front";
 
-export async function showCards(view: HTMLElement, folder: Folder, exit: () => void): Promise<void> {
-  const title = element("h2", formatPath(folder.path));
+export async function showCards(folder: Folder, back: () => void): Promise<void> {
+  const place = `${formatPath(folder.path)} · Lernkarten`;
   const cards = folder.chapters.flatMap((chapter) => chapter.cards);
   let progress: CardProgress;
   let warnings: string[];
@@ -22,7 +23,7 @@ export async function showCards(view: HTMLElement, folder: Folder, exit: () => v
     progress = loaded.progress.cards;
     warnings = loaded.warnings;
   } catch (error) {
-    view.replaceChildren(title, element("p", String(error), "fehler"), button("Zurück", exit));
+    showPage([pageTitle(place, "Lernkarten"), element("p", String(error), "fehler")], back);
     return;
   }
 
@@ -30,21 +31,22 @@ export async function showCards(view: HTMLElement, folder: Folder, exit: () => v
     const due = dueCards(cards, progress, direction, new Date());
     const startDue = button(`Fällige lernen (${due.length})`, () => run(due), "primaer");
     startDue.disabled = due.length === 0;
-    view.replaceChildren(
-      title,
+    const directions = element("div", [
+      directionChoice("front", "Vorderseite"),
+      directionChoice("back", "Rückseite"),
+    ]);
+    directions.role = "radiogroup";
+    directions.ariaLabel = "Welche Seite zuerst?";
+    showPage([
+      pageTitle(place, "Welche Seite zuerst?"),
       ...warnings.map((warning) => element("p", warning, "fehler")),
-      element("fieldset", [
-        element("legend", "Was wird zuerst gezeigt?"),
-        directionChoice("front", "Vorderseite"),
-        directionChoice("back", "Rückseite"),
-      ]),
+      directions,
       ...(due.length === 0 ? [element("p", "Heute ist nichts mehr fällig.")] : []),
       element("div", [
         startDue,
         button(`Alle lernen (${cards.length})`, () => run(cards)),
-        button("Zurück", exit),
       ], "knoepfe"),
-    );
+    ], back);
     if (!startDue.disabled) startDue.focus();
   }
 
@@ -56,9 +58,9 @@ export async function showCards(view: HTMLElement, folder: Folder, exit: () => v
     input.addEventListener("change", () => {
       direction = value;
       showSetup();
-      view.querySelector<HTMLInputElement>("input:checked")?.focus();
+      document.querySelector<HTMLInputElement>("input[name=richtung]:checked")?.focus();
     });
-    return element("label", [input, ` ${text}`]);
+    return element("label", [input, text], "option");
   }
 
   function run(selected: Card[]): void {
@@ -91,44 +93,44 @@ export async function showCards(view: HTMLElement, folder: Folder, exit: () => v
     const showCard = () => {
       const card = round.current;
       if (!card) {
-        view.replaceChildren(
-          title,
-          element("p", `Fertig. ${round.knownAtOnce} von ${round.total} beim ersten Mal gewusst.`),
+        const again = button("Weiter lernen", showSetup, "primaer");
+        showPage([
+          pageTitle(place, "Geschafft", `${round.knownAtOnce} von ${round.total} beim ersten Mal gewusst.`),
           status,
-          element("div", [button("Weiter", showSetup), button("Zurück", exit)], "knoepfe"),
-        );
+          element("div", [again], "knoepfe"),
+        ], back);
+        again.focus();
         return;
       }
       const [question, answer] =
         direction === "front" ? [card.front, card.back] : [card.back, card.front];
       const controls = element("div", [], "knoepfe");
       const front = element("div", [richText(question)], "seite");
-      const back = element("div", [richText(question, "frage"), richText(answer)], "seite rueckseite");
-      back.tabIndex = -1;
-      back.inert = true; // die Antwort bleibt auch für Screenreader verdeckt
-      const sheet = element("div", [front, back], "blatt");
+      const reverse = element("div", [richText(question, "frage"), richText(answer)], "seite rueckseite");
+      reverse.tabIndex = -1;
+      reverse.inert = true; // die Antwort bleibt auch für Screenreader verdeckt
+      const sheet = element("div", [front, reverse], "blatt");
       const turn = () => {
         sheet.classList.add("umgedreht");
         front.inert = true;
-        back.inert = false;
+        reverse.inert = false;
         controls.replaceChildren(
           withKey(button("Nicht gewusst", () => rate(false), "nicht-gewusst"), "1"),
           withKey(button("Gewusst", () => rate(true), "gewusst"), "2"),
         );
-        back.focus({ preventScroll: true }); // sonst geht der Fokus mit dem Knopf verloren
+        reverse.focus({ preventScroll: true }); // sonst geht der Fokus mit dem Knopf verloren
       };
       const flip = withKey(button("Umdrehen", turn, "primaer"), " ");
       controls.append(flip);
-      view.replaceChildren(
-        title,
+      showPage([
         element("div", [
+          element("p", place, "ort"),
           element("p", `Noch ${round.remaining} von ${round.total}`, "hinweis"),
           element("div", [sheet], "lernkarte"),
           controls,
           status,
-          button("Beenden", showSetup),
         ], "runde"),
-      );
+      ], showSetup);
       flip.focus();
     };
     showCard();

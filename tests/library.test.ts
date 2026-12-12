@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Chapter } from "../src/format.ts";
-import { buildLibrary, chaptersIn, findIdClash, foldersIn, type StoredFile } from "../src/library.ts";
+import { buildLibrary, chaptersIn, countContent, descend, findIdClash, folderAt, isOwnTopic, foldersIn, type StoredFile } from "../src/library.ts";
 
 function chapter(topic: string, subtopic: string, name: string): Chapter {
   return {
@@ -30,6 +30,25 @@ test("Ordner sind auf jeder Ebene gruppiert und natürlich sortiert", () => {
   assert.equal(chaptersIn(chapters, ["Bash", "Dateien"]).length, 2);
 });
 
+test("Ebenen mit nur einem Ordner werden übersprungen", () => {
+  const { chapters } = buildLibrary([
+    file(chapter("Bash", "Dateien", "1")),
+    file(chapter("KI", "Basis", "1")),
+    file(chapter("KI", "Basis", "2")),
+  ]);
+  assert.deepEqual(descend(chapters, ["Bash"]), ["Bash", "Dateien", "1"]);
+  assert.deepEqual(descend(chapters, ["KI"]), ["KI", "Basis"]);
+  assert.deepEqual(countContent(folderAt(chapters, ["Bash"])), ["1 Karte", "0 Quizfragen"]);
+  assert.deepEqual(countContent(folderAt(chapters, ["KI"])), ["2 Karten", "0 Quizfragen"]);
+});
+
+test("ein Thema gilt nur als selbst erstellt, wenn alles darin selbst erstellt ist", () => {
+  const imported = chapter("A", "B", "1");
+  const own = { ...chapter("A", "B", "2"), cards: [{ id: "eigen-1", front: "a", back: "b" }] };
+  assert.equal(isOwnTopic(folderAt([own], ["A"])), true);
+  assert.equal(isOwnTopic(folderAt([own, imported], ["A"])), false);
+});
+
 test("gleichnamige Unterthemen verschiedener Themen bleiben getrennt", () => {
   const { chapters } = buildLibrary([file(chapter("A", "Basis", "1")), file(chapter("B", "Basis", "1"))]);
   assert.equal(chaptersIn(chapters, ["A", "Basis"]).length, 1);
@@ -49,7 +68,7 @@ test("eine Datei mit BOM wird geladen", () => {
 test("dieselbe id in zwei Kapiteln wird erkannt", () => {
   const first = chapter("A", "B", "C");
   const second = { ...first, chapter: "D" };
-  assert.match(findIdClash(second, [first])!, /A › B › C/);
+  assert.match(findIdClash(second, [first])!, /A · B · C/);
   assert.equal(findIdClash(chapter("X", "Y", "Z"), [first]), null);
   const library = buildLibrary([file(first), file(second)]);
   assert.equal(library.chapters.length, 1);

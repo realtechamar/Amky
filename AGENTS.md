@@ -49,8 +49,10 @@ Ein Nutzer, kein Login. Oberfläche auf Deutsch, Fachbegriffe auf Englisch.
 - `audio`: optional, relativer Pfad zu einer MP3-Datei im Datenordner.
 
 ## Navigation (Startseite)
-- Die Startseite zeigt die Themen als Ordner: Thema → Unterthema → Kapitel.
-- Auf JEDER Ebene kann eine Lernmethode gewählt werden: **Lernkarten**, **Quiz** oder **Audio**.
+- Die Startseite zeigt die Themen als Kacheln. Die Themenseite führt weiter hinunter: Thema → Unterthema → Kapitel.
+  Ebenen mit nur einem Ordner werden übersprungen.
+- Auf JEDER Ebene kann eine Lernmethode gewählt werden: **Klassisch** oder **Pomodoro-Technik**
+  (je Lernkarten oder Quiz) oder **Audio**.
   Gewählt wird immer der ganze Inhalt unterhalb dieser Ebene (z. B. „Bash" = alle Bash-Kapitel).
 - Methoden ohne Inhalt (z. B. kein Audio vorhanden) werden ausgegraut, nicht versteckt.
 
