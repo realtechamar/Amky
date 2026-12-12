@@ -72,6 +72,9 @@ export function formatTime(seconds: number): string {
   return parts.map((part, i) => (i === 0 ? part : String(part).padStart(2, "0"))).join(":");
 }
 
+export const formatRate = (rate: number | null) =>
+  rate === null ? "–" : `${Math.round(rate * 100)} %`;
+
 export function formatDuration(seconds: number): string {
   if (seconds > 0 && seconds < 60) return "< 1 min";
   const minutes = Math.floor(seconds / 60);

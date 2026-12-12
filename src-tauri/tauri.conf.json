@@ -14,8 +14,10 @@
     "windows": [
       {
         "title": "Amky",
-        "width": 800,
-        "height": 600
+        "width": 1200,
+        "height": 760,
+        "minWidth": 360,
+        "minHeight": 480
       }
     ],
     "security": {

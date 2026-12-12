@@ -42,8 +42,13 @@ body {
   margin-bottom: 2rem;
 }
 
+#zurueck {
+  padding: 0 1.1rem;
+}
+
 #marke {
   display: flex;
+  min-height: 0;
   align-items: center;
   gap: 0.6rem;
   padding: 0;
@@ -59,6 +64,15 @@ body {
 #marke svg {
   width: 4rem;
   height: 4rem;
+}
+
+.unterseite #marke {
+  font-size: 1.875rem;
+}
+
+.unterseite #marke svg {
+  width: 3rem;
+  height: 3rem;
 }
 
 .schnabel {
@@ -88,14 +102,54 @@ body {
   color: var(--auf-akzent);
 }
 
-h2 {
-  font-size: 1.25rem;
+[hidden] {
+  display: none !important;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 
-label {
-  display: block;
-  margin-bottom: 0.5rem;
+h1 {
+  font-size: 2.125rem;
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+}
+
+h2 {
+  font-size: 1.375rem;
+}
+
+h3 {
+  font-size: 1.1rem;
+}
+
+.seitentitel {
+  margin-bottom: 1.5rem;
+}
+
+.seitentitel h1 {
+  font-size: 2.5rem;
+}
+
+.ort,
+.unterzeile,
+.hinweis {
+  margin: 0.35rem 0;
+  color: var(--leise);
+  overflow-wrap: anywhere;
+}
+
+.ort {
+  font-size: 0.875rem;
+}
+
+.unterzeile {
+  font-size: 1rem;
 }
 
 .fehler {
@@ -106,21 +160,13 @@ label {
   color: var(--richtig);
 }
 
-.hinweis {
-  color: var(--leise);
-}
-
-.ergebnis {
-  font-size: 1.3rem;
-}
-
 /* Knöpfe und Felder */
 
 button,
-::file-selector-button,
 .feld,
 .antwort {
-  padding: 0.5rem 0.9rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.1rem;
   border: 1px solid var(--linie);
   border-radius: var(--radius);
   background: var(--flaeche);
@@ -128,14 +174,12 @@ button,
   font: inherit;
 }
 
-button,
-::file-selector-button {
+button {
   font-weight: 700;
   cursor: pointer;
 }
 
-button:hover:enabled,
-::file-selector-button:hover {
+button:hover:enabled {
   border-color: var(--ring);
 }
 
@@ -192,98 +236,257 @@ button:disabled {
 }
 
 .link {
+  min-height: 0;
   padding: 0;
   border: none;
   background: none;
-}
-
-.link:hover {
+  color: var(--ring);
+  font-weight: 500;
   text-decoration: underline;
 }
 
-.knoepfe,
-.methoden {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+.link:hover {
+  color: var(--text);
 }
 
 .knoepfe {
-  margin: 1rem 0;
-}
-
-/* Startseite */
-
-.pfad {
-  margin-bottom: 1rem;
-  overflow-wrap: anywhere;
-}
-
-.pfad .link {
-  color: var(--ring);
-}
-
-.ordnerliste {
-  margin: 1rem 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ordnerliste li {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-  margin-bottom: 0.5rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--linie);
-  border-radius: var(--radius);
-  background: var(--flaeche);
+  gap: 0.6rem;
+  margin: 1rem 0;
 }
 
-.ordnerliste li[aria-current="true"] {
-  border-color: var(--ring);
-}
-
-.ordnerliste button {
-  font-size: 0.9rem;
-}
-
-.ordnerliste .name {
-  font-size: 1.1rem;
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-
-#verwaltung {
-  margin-top: 2.5rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--linie);
-}
-
-#ergebnis {
-  overflow-wrap: anywhere;
-}
-
-#ordner-form {
-  margin-top: 1.5rem;
+label {
+  display: block;
 }
 
 .feld,
 .antwort {
   box-sizing: border-box;
   width: 100%;
+  font-weight: 500;
 }
 
 .feld {
-  margin-bottom: 0.5rem;
+  margin: 0.35rem 0;
+  background: var(--grund);
+}
+
+/* Startseite */
+
+.kacheln {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  gap: 0.9rem;
+  margin: 1.1rem 0 2.25rem;
+}
+
+.kachel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  min-width: 0;
+  min-height: 7.75rem;
+  padding: 1.25rem;
+  border-radius: 0.9rem;
+  font-weight: 500;
+  text-align: left;
+}
+
+.kachel.mehr {
+  border: 1px dashed var(--strich);
+  background: none;
+}
+
+.kachel-name {
+  max-width: 100%;
+  margin-bottom: auto;
+  padding-bottom: 0.5rem;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.kachel-info {
+  color: var(--leise);
+  font-size: 0.8125rem;
+}
+
+.etikett {
+  padding: 0.1rem 0.6rem;
+  border-radius: 1rem;
+  background: light-dark(#f4e6ea, #3a1019);
+  color: light-dark(#7a1f33, #f4c6d1);
+  font-size: 0.75rem;
+}
+
+.etikett.eigen {
+  background: light-dark(#eef1f6, #1c2433);
+  color: light-dark(#33415c, #b9c8e6);
+}
+
+.bereiche {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+}
+
+.bereich {
+  box-sizing: border-box;
+  flex: 1 1 20rem;
+  min-width: 0;
+  padding: 1.75rem;
+  border: 1px solid var(--linie);
+  border-radius: 1.1rem;
+  background: var(--flaeche);
+  overflow-wrap: anywhere;
+}
+
+.bereich.breit {
+  flex: 999 1 30rem;
+}
+
+.bereich > .knoepfe,
+.meldung > :last-child {
+  margin-bottom: 0;
+}
+
+p:empty {
+  margin: 0;
+}
+
+.kacheln + .bereich {
+  margin-bottom: 1.25rem;
+}
+
+.kopfzeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.gleich button {
+  flex: 1 1 8rem;
+  min-height: 3rem;
+}
+
+.gleich button:not(.primaer) {
+  background: var(--weich);
+}
+
+.meldung:not(:empty) {
+  margin-top: 1.25rem;
+}
+
+.werte {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.kennzahl {
+  display: flex;
+  flex-direction: column;
+  padding: 0.9rem;
+  border-radius: var(--radius);
+  background: var(--weich);
+  color: var(--leise);
+  font-size: 0.8125rem;
+}
+
+.wert {
+  color: var(--ring);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 2.25rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--linie);
+  color: var(--leise);
+  font-size: 0.8125rem;
+}
+
+/* Themenseite */
+
+.auswahl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: 1.1rem;
+}
+
+.wahl {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 11.25rem;
+  padding: 1.75rem;
+  border-radius: 1.1rem;
+  font-weight: 500;
+  text-align: left;
+}
+
+.wahl span:last-child {
+  color: var(--leise);
+}
+
+.wahl-titel {
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.hervorgehoben .wahl:first-child {
+  border-color: var(--akzent);
+  background: var(--akzent);
+  color: var(--auf-akzent);
+}
+
+.hervorgehoben .wahl:first-child span:last-child {
+  color: inherit;
+}
+
+.teile {
+  margin-top: 2.25rem;
+}
+
+.zeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  width: 100%;
+  margin-top: 0.6rem;
+  padding: 0.9rem 1.25rem;
+  text-align: left;
+}
+
+.zeile-name {
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.zeile .kachel-info {
+  font-weight: 500;
 }
 
 /* Lernkarten: zwei Seiten übereinander, beim Umdrehen dreht sich das ganze Blatt */
 
 .runde {
-  max-width: 30rem;
+  max-width: 34rem;
   margin: 0 auto;
   text-align: center;
 }
@@ -313,9 +516,9 @@ button:disabled {
   display: flex;
   flex-direction: column;
   justify-content: safe center;
-  padding: 1.5rem;
+  padding: 1.75rem;
   border: 1px solid var(--linie);
-  border-radius: 0.9rem;
+  border-radius: 1.1rem;
   background: var(--flaeche);
   box-shadow:
     0 1px 2px light-dark(rgb(60 10 22 / 0.12), rgb(0 0 0 / 0.4)),
@@ -337,20 +540,20 @@ button:disabled {
   font-size: 1rem;
 }
 
-/* Lernkarten und Quiz */
-
-fieldset {
-  margin: 1rem 0;
-  border: 1px solid var(--linie);
-  border-radius: var(--radius);
-}
+/* Quiz */
 
 .karte {
+  margin: 0.75rem 0;
   padding: 1.5rem;
   border: 1px solid var(--linie);
-  border-radius: var(--radius);
+  border-radius: 1.1rem;
   background: var(--flaeche);
   font-size: 1.2rem;
+}
+
+.fragen {
+  max-width: 44rem;
+  margin: 0 auto;
 }
 
 .inhalt {
@@ -363,7 +566,6 @@ fieldset {
 }
 
 .antwort {
-  margin-top: 1rem;
   font: 1.1rem ui-monospace, monospace;
 }
 
@@ -371,7 +573,8 @@ fieldset {
   display: flex;
   align-items: baseline;
   gap: 0.75rem;
-  padding: 0.6rem 0.9rem;
+  margin-bottom: 0.5rem;
+  padding: 0.7rem 1rem;
   border: 1px solid var(--linie);
   border-radius: var(--radius);
   background: var(--flaeche);
@@ -380,6 +583,7 @@ fieldset {
 
 .option:has(:checked) {
   border-color: var(--ring);
+  background: var(--weich);
 }
 
 .option .inhalt {
@@ -482,4 +686,26 @@ pre code {
 .hljs-number,
 .hljs-variable {
   color: light-dark(#1a5fb4, #99c1f1);
+}
+
+/* Schmale Fenster und iPhone */
+
+@media (max-width: 40rem) {
+  body {
+    padding: 1.25rem 1rem 2rem;
+  }
+
+  h1,
+  .seitentitel h1 {
+    font-size: 1.75rem;
+  }
+
+  .bereich,
+  .wahl {
+    padding: 1.25rem;
+  }
+
+  .wahl {
+    min-height: 7.5rem;
+  }
 }

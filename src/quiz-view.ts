@@ -1,15 +1,16 @@
 // Ansicht des Quiz: Länge wählen, Fragen beantworten, Auswertung am Ende
-import { button, element } from "./dom.ts";
+import { button, element, pageTitle } from "./dom.ts";
 import type { ChoiceQuestion, QuizQuestion } from "./format.ts";
 import { formatPath, type Folder } from "./library.ts";
 import { addActivity } from "./progress.ts";
 import { updateProgress } from "./progress-store.ts";
 import { countPoints, isCorrect, QUIZ_LENGTHS, type Answer } from "./quiz.ts";
 import { richText } from "./render.ts";
+import { showPage } from "./shell.ts";
 import { dayKey, Stopwatch } from "./stats.ts";
 
-export function showQuiz(view: HTMLElement, folder: Folder, exit: () => void): void {
-  const title = element("h2", formatPath(folder.path));
+export function showQuiz(folder: Folder, back: () => void): void {
+  const place = `${formatPath(folder.path)} · Quiz`;
   const all = folder.chapters.flatMap((chapter) => chapter.quiz);
 
   function showSetup(): void {
@@ -19,11 +20,10 @@ export function showQuiz(view: HTMLElement, folder: Folder, exit: () => void): v
       return node;
     });
     const startAll = button(`Alle (${all.length})`, () => run(all), "primaer");
-    view.replaceChildren(
-      title,
-      element("p", "Wie viele Fragen?"),
-      element("div", [...lengths, startAll, button("Zurück", exit)], "knoepfe"),
-    );
+    showPage([
+      pageTitle(place, "Wie viele Fragen?", "Die Auswertung siehst du am Ende."),
+      element("div", [...lengths, startAll], "knoepfe"),
+    ], back);
     startAll.focus();
   }
 
@@ -56,13 +56,14 @@ export function showQuiz(view: HTMLElement, folder: Folder, exit: () => void): v
         const answer = read();
         if (answer.length > 0) next(answer);
       });
-      view.replaceChildren(
-        title,
-        element("p", `Frage ${answers.length + 1} von ${questions.length}`, "hinweis"),
-        element("div", [richText(question.question)], "karte"),
-        form,
-        button("Abbrechen", showSetup),
-      );
+      showPage([
+        element("div", [
+          element("p", place, "ort"),
+          element("p", `Frage ${answers.length + 1} von ${questions.length}`, "hinweis"),
+          element("div", [richText(question.question)], "karte"),
+          form,
+        ], "fragen"),
+      ], showSetup);
       form.querySelector("input")!.focus();
     };
     showQuestion();
@@ -81,15 +82,13 @@ export function showQuiz(view: HTMLElement, folder: Folder, exit: () => void): v
         seconds,
       }),
     ).catch((error) => (status.textContent = `Ergebnis nicht gespeichert: ${error}`));
-    view.replaceChildren(
-      title,
-      element("p", [element("strong", `${points} von ${questions.length} Punkten (${percent} %)`)], "ergebnis"),
+    showPage([
+      pageTitle(place, `${points} von ${questions.length} Punkten`, `Trefferquote ${percent} %`),
       status,
-      element("div", [again, button("Andere Länge", showSetup), button("Zurück", exit)], "knoepfe"),
+      element("div", [again, button("Andere Länge", showSetup)], "knoepfe"),
       element("ol", questions.map((question, i) => resultRow(question, answers[i])), "auswertung"),
-    );
-    again.focus();
-    window.scrollTo(0, 0);
+    ], back);
+    again.focus({ preventScroll: true });
   }
 
   showSetup();

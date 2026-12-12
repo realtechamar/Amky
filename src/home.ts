@@ -1,68 +1,114 @@
-// Startseite: Ordner mit Lernmethoden auf jeder Ebene
-import { button, element } from "./dom.ts";
-import type { Chapter } from "./format.ts";
-import { CHAPTER_DEPTH, foldersIn, type Folder, type Library } from "./library.ts";
-import type { Method } from "./progress.ts";
+// Startseite: Themen als Kacheln, eigene Themen, Statistik
+import { button, element, plural } from "./dom.ts";
+import { countContent, foldersIn, isOwnTopic, type Folder, type Library } from "./library.ts";
+import { readProgress } from "./progress-store.ts";
+import { formatDuration, formatRate, streak, summarize } from "./stats.ts";
 
 interface Actions {
-  open: (path: string[]) => void;
-  showStats: () => void;
-  start: (method: Method, folder: Folder) => void;
+  openTopic: (folder: Folder) => void;
+  openStats: () => void;
+  openSettings: () => void;
 }
 
-const METHODS: { method: Method; label: string; count: (chapter: Chapter) => number }[] = [
-  { method: "cards", label: "Lernkarten", count: (c) => c.cards.length },
-  { method: "quiz", label: "Quiz", count: (c) => c.quiz.length },
-  { method: "audio", label: "Audio", count: (c) => (c.audio ? 1 : 0) },
-];
+const VISIBLE_TOPICS = 4;
 
-export function homeView(library: Library, path: string[], actions: Actions): Node[] {
-  const folders = foldersIn(library.chapters, path);
-  const nodes: Node[] = [];
-  if (path.length > 0) nodes.push(breadcrumb(path, actions.open));
-  if (folders.length === 0) {
-    nodes.push(element("p", "Noch keine Inhalte. Importiere unten eine Lerndatei."));
-  } else {
-    nodes.push(element("ul", folders.map((folder) => folderRow(folder, actions)), "ordnerliste"));
+/** „Mehr“ bleibt offen, wenn man von einem Thema zurückkommt. */
+let expanded = false;
+
+export function homeView(
+  library: Library,
+  device: string,
+  importPanel: HTMLElement,
+  actions: Actions,
+): Node[] {
+  return [
+    element("h1", "Was möchtest du lernen?"),
+    topicGrid(foldersIn(library.chapters, []), actions.openTopic),
+    ...problems(library.problems),
+    element("div", [importPanel, statsPanel(actions.openStats)], "bereiche"),
+    element("footer", [
+      element("span", `Gerät: ${device}`),
+      button("Einstellungen", actions.openSettings, "link"),
+    ]),
+  ];
+}
+
+function topicGrid(topics: Folder[], open: Actions["openTopic"]): HTMLElement {
+  if (topics.length === 0) {
+    return element("p", "Noch keine Themen. Importiere unten eine Lerndatei.", "unterzeile");
   }
-  if (path.length === 0) nodes.push(element("div", [button("Statistik", actions.showStats)], "knoepfe"));
-  if (path.length === 0 && library.problems.length > 0) {
-    nodes.push(
+  const grid = element("div", [], "kacheln");
+  const render = () => {
+    const shown = expanded ? topics : topics.slice(0, VISIBLE_TOPICS);
+    grid.replaceChildren(...shown.map((topic) => topicTile(topic, open)));
+    if (topics.length <= VISIBLE_TOPICS) return;
+    const hidden = topics.length - VISIBLE_TOPICS;
+    const more = button("", () => {
+      expanded = !expanded;
+      render();
+      grid.querySelector<HTMLElement>(".mehr")!.focus();
+    }, "kachel mehr");
+    more.ariaExpanded = String(expanded);
+    more.append(
+      element("span", expanded ? "Weniger" : "Mehr", "kachel-name"),
+      element("span", expanded
+        ? `Nur ${VISIBLE_TOPICS} Themen zeigen`
+        : plural(hidden, "weiteres Thema", "weitere Themen"), "kachel-info"),
+    );
+    grid.append(more);
+  };
+  render();
+  return grid;
+}
+
+function topicTile(topic: Folder, open: Actions["openTopic"]): HTMLElement {
+  const tile = button("", () => open(topic), "kachel");
+  const own = isOwnTopic(topic);
+  tile.append(
+    element("span", topic.name, "kachel-name"),
+    element("span", countContent(topic).join(" · "), "kachel-info"),
+    element("span", own ? "Selbst erstellt" : "Importiert", own ? "etikett eigen" : "etikett"),
+  );
+  return tile;
+}
+
+function problems(list: string[]): HTMLElement[] {
+  if (list.length === 0) return [];
+  return [
+    element("section", [
       element("h2", "Nicht geladene Dateien", "fehler"),
-      element("ul", library.problems.map((problem) => element("li", problem))),
-    );
-  }
-  return nodes;
+      element("ul", list.map((problem) => element("li", problem))),
+    ], "bereich"),
+  ];
 }
 
-function breadcrumb(path: string[], open: Actions["open"]): HTMLElement {
-  const nav = element("nav", [button("Start", () => open([]), "link")], "pfad");
-  nav.ariaLabel = "Pfad";
-  path.forEach((name, i) => {
-    const last = i === path.length - 1;
-    nav.append(
-      " › ",
-      last ? element("strong", name) : button(name, () => open(path.slice(0, i + 1)), "link"),
+function statsPanel(openStats: () => void): HTMLElement {
+  const values = element("div", [], "werte");
+  const show = (points: string, rate: string, time: string, days: string) =>
+    values.replaceChildren(
+      ...[[points, "Punkte heute"], [rate, "Trefferquote"], [time, "Lernzeit"], [days, "Serie"]].map(
+        ([value, label]) =>
+          element("div", [element("span", value, "wert"), element("span", label)], "kennzahl"),
+      ),
     );
-  });
-  return nav;
-}
-
-function folderRow(folder: Folder, actions: Actions): HTMLElement {
-  const isChapter = folder.path.length === CHAPTER_DEPTH;
-  const name = isChapter
-    ? element("span", `📄 ${folder.name}`, "name")
-    : button(`📁 ${folder.name}`, () => actions.open(folder.path), "link name");
-
-  const methods = METHODS.map(({ method, label, count }) => {
-    const total = folder.chapters.reduce((sum, chapter) => sum + count(chapter), 0);
-    const node = button(`${label} (${total})`, () => actions.start(method, folder));
-    // Nicht verstecken, nur ausgrauen (AGENTS.md)
-    if (total === 0) {
-      node.disabled = true;
-      node.title = "Kein Inhalt vorhanden";
-    }
-    return node;
-  });
-  return element("li", [name, element("div", methods, "methoden")]);
+  show("–", "–", "–", "–");
+  // Wird nachgereicht, damit die Themen sofort da sind. Fehler zeigt „Alle Statistiken“.
+  readProgress().then(({ progress: { days } }) => {
+    const today = new Date();
+    const total = summarize(days, today);
+    if (total.seconds === 0) return;
+    show(
+      String(summarize(days, today, 1).points),
+      formatRate(total.quizRate),
+      formatDuration(total.seconds),
+      plural(streak(days, today), "Tag", "Tage"),
+    );
+  }, () => {});
+  return element("section", [
+    element("div", [
+      element("h2", "Statistik"),
+      button("Alle Statistiken", openStats, "link"),
+    ], "kopfzeile"),
+    values,
+  ], "bereich breit");
 }

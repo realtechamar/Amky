@@ -44,21 +44,8 @@
         <button id="hell" type="button">Hell</button>
         <button id="dunkel" type="button">Dunkel</button>
       </div>
+      <button id="zurueck" type="button" hidden>Zurück</button>
     </header>
-    <main>
-      <section id="ansicht"></section>
-      <section id="verwaltung">
-        <label for="datei">Lerndatei importieren (JSON)</label>
-        <input id="datei" type="file" accept=".json,application/json" />
-        <section id="ergebnis" aria-live="polite"></section>
-        <form id="ordner-form">
-          <label for="ordner">Datenordner</label>
-          <input id="ordner" class="feld" type="text" spellcheck="false" autocomplete="off" />
-          <button type="submit">Ändern</button>
-          <p id="ordner-status" aria-live="polite"></p>
-        </form>
-        <section id="geraet"></section>
-      </section>
-    </main>
+    <main id="ansicht"></main>
   </body>
 </html>

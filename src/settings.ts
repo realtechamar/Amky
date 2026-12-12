@@ -1,0 +1,63 @@
+// Einstellungen: Datenordner und Gerätename. Beides gilt nur für dieses Gerät.
+import { deviceForm } from "./device.ts";
+import { element, pageTitle } from "./dom.ts";
+import { afterUpdates } from "./progress-store.ts";
+import { showPage } from "./shell.ts";
+import { getDataDir, getDevice, setDataDir } from "./storage.ts";
+
+interface Changes {
+  onFolder: () => Promise<void>;
+  onDevice: (name: string) => void;
+}
+
+export function showSettings(device: string, changes: Changes, back: () => void): void {
+  showPage([
+    pageTitle("Nur für dieses Gerät", "Einstellungen"),
+    element("div", [
+      element("section", [folderForm(changes.onFolder)], "bereich"),
+      element("section", [deviceForm(device, "Umbenennen", changes.onDevice)], "bereich"),
+    ], "bereiche"),
+  ], back);
+}
+
+function folderForm(onChanged: Changes["onFolder"]): HTMLFormElement {
+  const input = element("input", "", "feld");
+  input.type = "text";
+  input.required = true;
+  input.spellcheck = false;
+  input.autocomplete = "off";
+  const status = element("p");
+  status.ariaLive = "polite";
+  const show = (message: string, failed = false) => {
+    status.textContent = message;
+    status.className = failed ? "fehler" : "";
+  };
+  let current = "";
+  getDataDir().then(
+    (path) => (input.value = current = path),
+    (error) => show(String(error), true),
+  );
+
+  const form = element("form", [
+    element("label", ["Datenordner", input]),
+    element("p", "Vorhandene Dateien werden beim Ändern nicht verschoben.", "hinweis"),
+    element("button", "Ändern"),
+    status,
+  ]);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    try {
+      const path = await afterUpdates(() => setDataDir(input.value));
+      const changed = path !== current;
+      input.value = current = path;
+      await onChanged();
+      const [name, , used] = await getDevice();
+      show(changed && used
+        ? `Ordner geändert. Dort gibt es schon Fortschritt von „${name}“. Gehört er zu einem anderen Gerät, ändere den Gerätenamen.`
+        : "Ordner gespeichert.");
+    } catch (error) {
+      show(String(error), true);
+    }
+  });
+  return form;
+}

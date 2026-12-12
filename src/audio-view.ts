@@ -1,8 +1,9 @@
 // Ansicht für Audio: Wiedergabe der Reihe nach, Herunterladen, neue Audios erstellen
-import { button, element } from "./dom.ts";
+import { button, element, pageTitle } from "./dom.ts";
 import { formatPath, type Folder } from "./library.ts";
 import { addActivity } from "./progress.ts";
 import { updateProgress } from "./progress-store.ts";
+import { showPage } from "./shell.ts";
 import { withKey } from "./shortcuts.ts";
 import { dayKey, formatTime, Stopwatch } from "./stats.ts";
 import { openTtsPage, readMedia, saveAudio } from "./storage.ts";
@@ -11,7 +12,7 @@ const SKIP_SECONDS = 10;
 /** So oft wird die Lernzeit während der Wiedergabe gespeichert. */
 const SAVE_INTERVAL_MS = 60_000;
 
-export function showAudio(view: HTMLElement, folder: Folder, exit: () => void): void {
+export function showAudio(folder: Folder, back: () => void): void {
   const tracks = folder.chapters.flatMap((chapter) =>
     chapter.audio ? [{ path: chapter.audio, name: chapter.chapter }] : [],
   );
@@ -36,7 +37,7 @@ export function showAudio(view: HTMLElement, folder: Folder, exit: () => void): 
   seek.ariaLabel = "Position";
   const toggle = () => (audio.paused ? void start() : audio.pause());
   const play = withKey(button("Play", toggle, "primaer"), " ");
-  const back = button(`−${SKIP_SECONDS} s`, () => skip(-SKIP_SECONDS));
+  const rewind = button(`−${SKIP_SECONDS} s`, () => skip(-SKIP_SECONDS));
   const forward = button(`+${SKIP_SECONDS} s`, () => skip(SKIP_SECONDS));
 
   const rows = tracks.map((track, i) =>
@@ -110,7 +111,7 @@ export function showAudio(view: HTMLElement, folder: Folder, exit: () => void): 
 
   function updateControls(): void {
     const ready = Number.isFinite(audio.duration);
-    for (const control of [play, back, forward, seek]) control.disabled = !ready;
+    for (const control of [play, rewind, forward, seek]) control.disabled = !ready;
     play.textContent = audio.paused ? "Play" : "Pause";
     seek.max = String(ready ? audio.duration : 0);
     seek.value = String(audio.currentTime);
@@ -148,22 +149,16 @@ export function showAudio(view: HTMLElement, folder: Folder, exit: () => void): 
   const create = button("Neues Audio in Google AI Studio erstellen", () => {
     openTtsPage().catch((error) => showStatus(String(error), true));
   });
-  view.replaceChildren(
-    element("h2", formatPath(folder.path)),
+  showPage([
+    pageTitle(`${formatPath(folder.path)} · Audio`, "Anhören"),
     element("div", [
       name,
       element("div", [seek, time], "position"),
-      element("div", [back, play, forward], "knoepfe"),
+      element("div", [rewind, play, forward], "knoepfe"),
     ], "karte"),
     status,
     element("ul", rows, "ordnerliste"),
-    element("div", [
-      create,
-      button("Zurück", () => {
-        unload();
-        exit();
-      }),
-    ], "knoepfe"),
-  );
+    element("div", [create], "knoepfe"),
+  ], back, unload);
   void load(0, false);
 }

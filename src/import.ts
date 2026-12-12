@@ -1,24 +1,34 @@
 // Import einer Lerndatei, mit Rückfrage, wenn das Kapitel schon gespeichert ist
 import { resolveConflict, type ConflictDecision } from "./conflict.ts";
-import { button, element } from "./dom.ts";
+import { button, element, plural } from "./dom.ts";
 import { parseChapter, type Chapter } from "./format.ts";
 import { buildLibrary, findIdClash, formatPath, titles } from "./library.ts";
 import { listChapters, loadChapter, saveChapter } from "./storage.ts";
 
-export function setupImport(
-  input: HTMLInputElement,
-  output: HTMLElement,
-  onSaved: () => Promise<void>,
-): void {
+interface ImportPanel {
+  panel: HTMLElement;
+  /** Entfernt die letzte Meldung. */
+  clear: () => void;
+}
+
+/** Bereich „Eigene Themen“ der Startseite. `onSaved` lädt die Themen neu. */
+export function createImportPanel(onSaved: () => Promise<void>): ImportPanel {
+  const input = element("input");
+  input.type = "file";
+  input.accept = ".json,application/json";
+  input.hidden = true;
+  const output = element("div", [], "meldung");
+  output.ariaLive = "polite";
+
   function showErrors(title: string, errors: string[]): void {
     const list = element("ul", errors.map((error) => element("li", error)));
-    output.replaceChildren(element("h2", title, "fehler"), list);
+    output.replaceChildren(element("h3", title, "fehler"), list);
   }
 
   function showChapter(chapter: Chapter, ...message: HTMLElement[]): void {
     output.replaceChildren(
-      element("h2", formatPath(titles(chapter))),
-      element("p", `Karten: ${chapter.cards.length}, Quizfragen: ${chapter.quiz.length}`),
+      element("h3", formatPath(titles(chapter))),
+      element("p", `${plural(chapter.cards.length, "Karte", "Karten")} und ${plural(chapter.quiz.length, "Quizfrage", "Quizfragen")}`),
       ...message,
     );
   }
@@ -26,12 +36,11 @@ export function setupImport(
   async function save(chapter: Chapter, json: string, replace: boolean): Promise<void> {
     try {
       const path = await saveChapter(chapter, json, replace);
+      await onSaved(); // zeichnet die Startseite neu und leert dabei die Meldung
       showChapter(chapter, element("p", `Gespeichert: ${path}`));
     } catch (error) {
       showErrors("Speichern fehlgeschlagen", [String(error)]);
-      return;
     }
-    await onSaved();
   }
 
   async function importFile(file: File): Promise<void> {
@@ -79,8 +88,10 @@ export function setupImport(
       showChapter(
         chapter,
         element("p", "Dieses Kapitel ist schon gespeichert. Ersetzen?"),
-        button("Ersetzen", () => void save(chapter, json, true)),
-        button("Behalten", kept),
+        element("div", [
+          button("Ersetzen", () => void save(chapter, json, true)),
+          button("Behalten", kept),
+        ], "knoepfe"),
       );
     }
   }
@@ -95,4 +106,13 @@ export function setupImport(
     }
     input.value = ""; // damit dieselbe Datei erneut gewählt werden kann
   });
+
+  const panel = element("section", [
+    element("h2", "Eigene Themen"),
+    element("p", "Lerndatei von Claude oder Gemini importieren.", "hinweis"),
+    element("div", [button("Importieren", () => input.click())], "knoepfe gleich"),
+    input,
+    output,
+  ], "bereich");
+  return { panel, clear: () => output.replaceChildren() };
 }
