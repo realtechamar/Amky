@@ -49,11 +49,12 @@ Ein Nutzer, kein Login. Oberfläche auf Deutsch, Fachbegriffe auf Englisch.
 - `audio`: optional, relativer Pfad zu einer MP3-Datei im Datenordner.
 
 ## Navigation (Startseite)
-- Die Startseite zeigt die Themen als Kacheln. Die Themenseite führt weiter hinunter: Thema → Unterthema → Kapitel.
-  Ebenen mit nur einem Ordner werden übersprungen.
-- Auf JEDER Ebene kann eine Lernmethode gewählt werden: **Klassisch** oder **Pomodoro-Technik**
+- Die Startseite zeigt die Themen als Kacheln. Ein Klick öffnet die Unterthemen, dann die Kapitel. Keine Ebene wird übersprungen.
+- Auf JEDER Ebene gibt es „Hier lernen“ mit einer Lernmethode: **Klassisch** oder **Pomodoro-Technik**
   (je Lernkarten oder Quiz) oder **Audio**.
   Gewählt wird immer der ganze Inhalt unterhalb dieser Ebene (z. B. „Bash" = alle Bash-Kapitel).
+- „Thema erstellen“ fragt zuerst nach dem Ordner: bestehendes Thema und Unterthema oder neuer Ordner.
+  Kapitel und Unterthemen lassen sich später in einen anderen Ordner verschieben, die `id`s bleiben.
 - Methoden ohne Inhalt (z. B. kein Audio vorhanden) werden ausgegraut, nicht versteckt.
 
 ## Verhalten der App
@@ -68,7 +69,7 @@ Ein Nutzer, kein Login. Oberfläche auf Deutsch, Fachbegriffe auf Englisch.
 - Auswertung erst am Ende, ohne Erklärungen, ohne Zeitlimit, Reihenfolge nicht gemischt.
 - Quizlänge wählbar: 10, 20, alle.
 - Punkte: 1 Punkt pro richtige Antwort. Statistiken: Trefferquote, Lernzeit, Serie.
-- Design: **Burgunderrot und Weiss**, Schrift **Ubuntu**. Hell/Dunkel per Umschalter oben rechts (Standard: System).
+- Design: **Burgunderrot**, hellroter Hintergrund mit röteren Kacheln (hell) oder fast schwarz (dunkel), Schrift **Ubuntu**. Hell/Dunkel per Umschalter oben rechts (Standard: System).
   Verbindliche Vorlage mit allen Farben und der Startseite: `design/README.md`.
 - Animationen: dezent und sparsam, RAM hat Vorrang. Nur CSS (transform/opacity), keine Animations-Bibliothek.
   `prefers-reduced-motion` respektieren.
@@ -102,12 +103,12 @@ Amar nennt die Beteiligten so:
 
 ## Vision (Phase 2, nach Schritt 8)
 1. **Lerntechniken:** z. B. Pomodoro-Timer (Lernen/Pause), weitere Techniken später.
-2. **Drei vorinstallierte Lektionen:** Regeln der Mathematik, Boolesche Algebra (Regeln der Digitaltechnik),
-   Digitaltechnik-Theorie. Inhalte erstellen Claude oder Gemini im Format lernapp-v1, Amar prüft sie fachlich.
-   Sie werden mit der App ausgeliefert und beim ersten Start in den Datenordner kopiert.
+2. **Vorinstallierte Lerninhalte:** Amar legt seine eigenen Lerndateien (JSON), Audios (MP3) und Bilder in `lerninhalte/`.
+   Alles darin wird mitgeliefert und beim ersten Start in den Datenordner kopiert. Agenten legen dort nichts von sich
+   aus ab. Anleitung: `lerninhalte/ANLEITUNG.md`.
 3. **Logo:** Pfau in 2D, auch als App-Icon.
 4. **Fortschritt:** vollständig verfolgbar. Zurücksetzen pro Thema oder komplett, immer mit Bestätigung.
-5. **Farben:** Burgunderrot und Weiss (siehe `design/README.md`).
+5. **Farben:** Burgunderrot und Hellrot (siehe `design/README.md`).
 6. **Eigene Themen:** zwei Wege: importieren (von KI erstellt) oder in der App von Hand erstellen und bearbeiten
    (Karten und Quizfragen). Von Hand Erstelltes wird ebenfalls als lernapp-v1 gespeichert.
 

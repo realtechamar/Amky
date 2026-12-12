@@ -47,17 +47,20 @@ Stand: 12.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
   `prefers-reduced-motion` wechselt die Seite ohne Bewegung.
 
 ### Neues Design nach `design/README.md`
-- **Farben, Schrift, Logo:** Burgunderrot und Weiss in `src/styles.css`, Ubuntu lokal in `src/schrift/`,
-  App-Icon aus `src-tauri/icons/app-icon.svg` (neu erzeugen mit `npx tauri icon`, die Ordner `android` und
-  `ios` braucht es nicht). `src/theme.ts`: Umschalter Hell/Dunkel.
+- **Farben, Schrift, Logo:** Farben in `src/styles.css` (hellroter Hintergrund, rötere Kacheln; dunkel mit hellem Logo),
+  Ubuntu lokal in `src/schrift/`. `src/theme.ts`: Umschalter Hell/Dunkel.
+- **App-Icons:** `npm run icons` erzeugt alle aus `design/logo-auf-burgunderrot.svg` (`scripts/icons.ts`, benutzt
+  `tauri icon`): Windows, Linux, Android (mit eigenem Vordergrund und einfarbiger Fassung) und iPhone.
 - **Rahmen:** `src/shell.ts` zeigt jede Seite mit Logo (zur Startseite) und „Zurück“ (eine Ebene hoch).
 - **Startseite** (`src/home.ts`): Themen als Kacheln mit „Mehr“, Eigene Themen, Statistik, Fusszeile.
   Datenordner und Gerätename sind jetzt unter „Einstellungen“ (`src/settings.ts`).
-- **Themenseite und Klassisch** (`src/topic.ts`). Unter „Nur einen Teil lernen“ geht es zu Unterthemen und Kapiteln.
+- **Ordnerseiten** (`src/topic.ts`): Thema → Unterthema → Kapitel, auf jeder Ebene „Hier lernen“ für alles darunter.
 - **Pomodoro-Technik:** `src/pomodoro.ts` (Phasen und Uhr), `src/pomodoro-view.ts` (Timer gross oder als Leiste).
 - **Audio** (`src/audio-view.ts`): eine Karte pro Audio.
 - **Thema erstellen** (`src/create-view.ts`): Karten, Tippfragen und Auswahlfragen von Hand, gespeichert als
-  `lernapp-v1`. Bearbeiten von vorhandenen Themen fehlt noch (Vision, Punkt 6).
+  `lernapp-v1`. Zuerst wählt man den Ordner (`src/folder-picker.ts`). Bearbeiten von vorhandenen Themen fehlt noch
+  (Vision, Punkt 6).
+- **Verschieben** (`src/move-view.ts`): Kapitel oder ganze Unterthemen in einen anderen Ordner. Der Fortschritt bleibt.
 
 ### Windows-Installer
 - `npm run tauri build -- --bundles nsis` erstellt `src-tauri/target/release/bundle/nsis/Amky_<Version>_x64-setup.exe`
@@ -69,11 +72,12 @@ Stand: 12.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 - `src/progress.ts`: Gespeichert wird nur der Zeitpunkt (`resets` in der Fortschrittsdatei). Ältere Stände zählen auf
   allen Geräten nicht mehr. Es wird keine Datei gelöscht.
 
-### Vorinstallierte Lektionen
-- `src/lektionen/`: 17 Kapitel mit 232 Karten und 106 Quizfragen in drei Themen: Regeln der Mathematik,
-  Boolesche Algebra, Digitaltechnik-Theorie. Alle im Format `lernapp-v1`, `id`s beginnen mit `amky-`.
-- `src/lessons.ts` kopiert sie beim ersten Start in den Datenordner. Korrigiert ein Update eine Lektion, wird sie
-  ersetzt, ausser sie wurde von Hand geändert. Gelöschte Lektionen kommen nicht zurück.
+### Eigene Lerninhalte mitliefern
+- `lerninhalte/`: Ordner für Amars Lerndateien, MP3 und Bilder, mit Anleitung. Zurzeit leer. Redmans 17 Lektionen sind
+  entfernt (im Git-Verlauf noch zu finden).
+- `src/lesson-prepare.ts` prüft den Ordner beim Bauen und ordnet Audios und Bilder zu. Fehler brechen den Bau ab.
+- `src/lessons.ts` kopiert alles beim ersten Start in den Datenordner. Korrigiert ein Update eine Datei, wird sie
+  ersetzt, ausser sie wurde von Hand geändert. Gelöschtes kommt nicht zurück, Verschobenes nicht doppelt.
 
 ### iPhone-Version (PWA)
 - `npm run build` erzeugt in `dist/` dieselbe Oberfläche für den Browser, mit Manifest, Icons (`public/`) und
@@ -85,39 +89,52 @@ Stand: 12.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 - Geprüft in Chromium und WebKit (Browserkern von Safari) in iPhone-Grösse, in Chromium auch bei beendetem Server.
   Nicht geprüft: echtes iPhone.
 
+### Android
+- Dieselbe App mit Tauri. Die Daten liegen im eigenen Ordner der App (`Documents/LernApp`).
+- Die Zurück-Taste führt auf jeder Ebene eine Seite hoch und schliesst auf der Startseite die App.
+
+### Linux (Ubuntu und Xubuntu)
+- Ein `.deb` für beide. Der Vorschlag für den Gerätenamen endet auf „Ubuntu“ oder „Xubuntu“.
+
+### Bau und Tests auf GitHub
+- `.github/workflows/apps.yml`, von Hand gestartet (`gh workflow run apps.yml`): baut `.deb` und APK.
+- `scripts/linux-test.py` bedient die installierte App auf Ubuntu und Xubuntu, je 24.04 und 26.04, Xubuntu mit echter
+  XFCE-Sitzung. `scripts/android-test.py` bedient sie im Emulator.
+
 ## Läuft gerade
 
-Auftrag von Amar, 12.12.2026: Amky ohne Rückfragen fertig machen.
+Auftrag von Amar, 12.12.2026:
 
-1. Fortschritt zurücksetzen: fertig
-2. Drei vorinstallierte Lektionen: fertig, Inhalte warten auf die Prüfung durch Amar
-3. iPhone-Version als PWA, mit Import über die Dateien-App: fertig, braucht noch eine Webadresse
-4. Android-Version mit Tauri
-5. Linux-Build für Ubuntu und Xubuntu
+1. Neue Farben: fertig
+2. App-Icons: fertig
+3. Eigene Lerninhalte statt der 17 Lektionen: fertig
+4. Navigation, Ordnerwahl, Verschieben: fertig
+5. Tests auf allen Systemen und GitHub-Release: läuft
 
-Danach, zusammen mit Amar: Syncthing auf den Geräten einrichten und mit zwei Geräten testen.
+Danach, zusammen mit Amar: Syncthing einrichten und mit zwei Geräten testen, Webadresse für die iPhone-Version.
 
 ## Für Amar
 
 Dinge, die nur du machen kannst:
 
-- **Windows-Installer ausprobieren**, siehe oben.
+- **Windows-Installer ausprobieren** (Installieren, Startmenü, Taskleiste, Deinstallieren). Geprüft ist, dass Installer,
+  Programm, Verknüpfung und Fenster das neue Icon enthalten, installiert habe ich Amky auf deinem PC nicht.
+- **Die 17 alten Lektionen entfernen:** Sie liegen von deinem Test noch in deinem Datenordner. Neue Versionen bringen
+  sie nicht mehr mit, löschen aber auch nichts, sie tragen jetzt das Etikett „Importiert“. Wenn du sie nicht willst: App schliessen und in
+  `C:\Users\amarm\LernApp\inhalte` die Ordner „Boolesche Algebra“, „Digitaltechnik-Theorie“ und
+  „Regeln der Mathematik“ löschen.
+- **Eigene Lerninhalte** in `lerninhalte/` legen, siehe `lerninhalte/ANLEITUNG.md`, dann neu bauen.
+- **Android-Schlüssel anlegen, bevor du ernsthaft auf dem Handy lernst.** Ohne eigenen Schlüssel ist jedes APK anders
+  signiert. Ein Update geht dann nur nach dem Deinstallieren, und das löscht deine Daten auf dem Handy.
+  Anleitung: [README.md](README.md), Abschnitt „Android-Schlüssel“.
+- **Auf echten Geräten testen:** APK auf dem Handy, `.deb` auf deinem Ubuntu und Xubuntu. Geprüft ist beides nur im
+  Emulator und in Containern, also ohne echten Ton und ohne echte Grafikkarte.
 - **Webadresse für die iPhone-Version wählen.** Eine PWA braucht eine HTTPS-Adresse, und die ist öffentlich. Darum habe
-  ich nichts veröffentlicht. Öffentlich wären nur die App und die drei Lektionen, deine Lerndaten bleiben auf dem iPhone.
+  ich nichts veröffentlicht. Öffentlich wären die App und alles in `lerninhalte/`, deine Lerndaten bleiben auf dem iPhone.
   Vorschlag: Konto bei Cloudflare Pages oder Netlify (kostenlos) und den Ordner `dist/` hochladen. GitHub Pages ginge
   auch, verlangt bei einem privaten Repo aber ein Bezahl-Abo.
 - **Auf dem iPhone testen:** Adresse in Safari öffnen, „Teilen“ → „Zum Home-Bildschirm“, dann dort: Lerndatei und MP3
   importieren, Audio abspielen, Flugmodus, „Herunterladen“ in die Dateien-App.
-- **Lektionen fachlich prüfen.** Redman hat sie selbst geschrieben. Am einfachsten in der App, die Dateien liegen in
-  `src/lektionen/`. 207 von 338 Einträgen sind mit Wahrheitstabellen oder Zahlen nachgerechnet, 131 sind reines Wissen
-  (Begriffe, Definitionen) und nur von dir prüfbar. Bitte melden, wenn deine Schule andere Zeichen oder Namen benutzt:
-  - Boolesche Algebra mit $\land$, $\lor$ und Überstrich (nicht ·, + und ¬). „Extremalgesetz“ und „Neutralitätsgesetz“
-    heissen je nach Buch anders.
-  - Gatter nach IEC 60617 (&, ≥1, =1). Flipflop = flankengesteuert, Latch = pegelgesteuert.
-  - $\lg$ = Basis 10, $\operatorname{ld}$ = Basis 2, Division mit „:“.
-  - [ ] Regeln der Mathematik (7 Kapitel)
-  - [ ] Boolesche Algebra (4 Kapitel)
-  - [ ] Digitaltechnik-Theorie (6 Kapitel)
 
 ## Zu prüfen
 
@@ -125,7 +142,7 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
 
 - **Doppelte `id`s:** Ein Import wird abgelehnt, wenn eine `id` schon in einem anderen Kapitel vorkommt.
   Von Hand abgelegte Dateien mit doppelter `id` werden nicht geladen, sondern auf der Startseite gemeldet.
-  Folge: Wer ein Kapitel umbenennt, muss zuerst die alte Datei im Datenordner löschen.
+  Folge: Wer ein Kapitel verschoben hat und die Lerndatei neu importiert, bekommt diese Meldung.
 - **Ordnernamen** kommen aus der JSON-Datei, nicht aus den Ordnern auf der Festplatte.
 - **Sortierung** alphabetisch, Zahlen natürlich (Kapitel 2 vor Kapitel 10).
 - **Fortschrittsdatei:** Eigenes Format `amky-fortschritt-v1` mit dem FSRS-Zustand pro Karte und Richtung.
@@ -164,7 +181,8 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
   gleich, braucht aber während der Wiedergabe so viel RAM, wie die Datei gross ist.
 - **Anhören zählt als Lernzeit** und für die Serie.
 - **Rückseite der Karte** zeigt die Frage klein über der Antwort, damit man sich bewerten kann.
-- **Richtig und „gewusst“** bleiben grün, Fehler und „nicht gewusst“ hellrot. Die Vorlage nennt dafür keine Farben.
+- **Richtig und „gewusst“** bleiben grün, Fehler und „nicht gewusst“ hellrot. Die Vorlage nennt
+  dafür keine Farben. Im hellen Modus sind sie dunkler als früher, damit man sie auf den roten Kacheln gut liest.
 - **Hell/Dunkel:** Wer einmal gewählt hat, folgt dem System nicht mehr. Die Wahl gilt pro Gerät. Der Umschalter
   steht nur auf der Startseite, weil die Vorlage auf Unterseiten dort „Zurück“ zeigt.
 - **Etikett „Selbst erstellt“:** Am Datenformat ist nichts geändert. Die App erkennt eigene Inhalte an `id`s, die mit
@@ -197,10 +215,31 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
 - **Audios und Bilder importieren:** Zugeordnet wird über den Dateinamen. Passt er zu mehreren Kapiteln, lehnt die App
   ab. Eine vorhandene Datei wird ersetzt.
 - **Updates der PWA** gelten beim übernächsten Öffnen, damit sich alte und neue Dateien nie mischen.
-- **Lektionen korrigieren:** Die `id`s bleiben gleich, sonst geht der Fortschritt verloren. Kapitel nicht umbenennen.
-- **Lektionen auf mehreren Geräten:** Wer eine Lektion löscht und danach Amky auf einem neuen Gerät startet, bekommt sie
+- **Mitgelieferte Inhalte korrigieren:** Die `id`s bleiben gleich, sonst geht der Fortschritt verloren. Kapitel nicht
+  umbenennen.
+- **Mitgelieferte Inhalte auf mehreren Geräten:** Wer ein Kapitel löscht und danach Amky auf einem neuen Gerät startet, bekommt sie
   wieder, weil sich jedes Gerät nur merkt, was es selbst kopiert hat.
-- **Etikett „Vorinstalliert“** erkennt die App an `id`s mit `amky-`. Kommt Eigenes ins selbe Thema, steht „Importiert“.
+- **Etikett „Vorinstalliert“** erkennt die App an den `id`s der mitgelieferten Dateien. Kommt Eigenes ins selbe Thema,
+  steht „Importiert“.
+- **`lerninhalte/` wird streng geprüft:** Eine fehlerhafte Lerndatei oder eine MP3 ohne Lerndatei bricht den Bau ab. Ein
+  Audio, das in der Lerndatei steht, aber fehlt, ist nur eine Warnung. Ohne `audio` gilt die MP3 mit demselben Namen.
+
+- **Keine Ebene wird übersprungen,** auch wenn es nur ein Unterthema oder Kapitel gibt. Vorher war das anders.
+- **Ordnerseite:** oben die Unterordner, darunter „Hier lernen“. Der Titel ist der Name des Ordners statt „Wie willst du
+  lernen?“ aus der Vorlage.
+- **Verschieben** geht für Kapitel und Unterthemen, auch für importierte und vorinstallierte. Themen liegen in keinem
+  Ordner, darum fehlt der Knopf dort. Leere Ordner verschwinden. Ein vorhandenes Kapitel wird nie überschrieben.
+- **Neuer Ordner „bash“,** wenn es „Bash“ schon gibt: Es gilt der bestehende, weil Windows beide gleich behandelt.
+- **Xubuntu** meldet sich selbst als „Ubuntu“. Die App erkennt es an der Arbeitsumgebung XFCE. Ein Ubuntu mit
+  nachinstalliertem XFCE heisst darum auch „Xubuntu“.
+- **Linux nur als `.deb`,** kein AppImage.
+- **Android-Daten** liegen im Ordner der App, weil Android den Zugriff ausserhalb sperrt. Beim Deinstallieren sind sie
+  weg, und Syncthing kommt nicht ohne Weiteres daran. Das klären wir beim Einrichten von Syncthing.
+- **Google AI Studio auf Android:** Die App zeigt die Adresse nur als Text.
+- **Neue direkte Abhängigkeit `tauri-plugin-fs`,** nur für Android (Speichern über die Dateiauswahl). Sie war über das
+  Dialog-Plugin schon dabei.
+- **GitHub Actions:** Ein voller Lauf braucht rund 15 bis 20 Minuten pro System vom Freikontingent des privaten Repos.
+  Darum startet er nur von Hand.
 
 ## Offene Punkte
 
@@ -212,7 +251,7 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
 - Google AI Studio liefert vermutlich WAV statt MP3 (nicht geprüft). Dann braucht es einen Zwischenschritt.
 - Der Speichern-Dialog für Audios ist am Computer nur unter Windows getestet.
 - Beim stillen Ersetzen gehen Korrekturen verloren, die von Hand in der gespeicherten Datei gemacht wurden.
-- Pomodoro und „Thema erstellen“ sind in der Linux-App nicht eigens getestet.
+- Pomodoro und „Thema erstellen“ sind unter Linux und Android nicht eigens getestet, nur in Windows und im Browser.
 - **RAM** im Release-Build unter Windows, 12.12.2026, privater Arbeitsspeicher aller Prozesse der App
   (nicht „zugesicherter“ Speicher, der liegt rund 60 MB höher):
 
