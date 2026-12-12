@@ -10,8 +10,9 @@ use tauri_plugin_dialog::DialogExt;
 
 const SUBFOLDERS: [&str; 5] = ["inhalte", "bilder", "audio", "fortschritt", "import"];
 
-/// Liegt im Einstellungsordner der App, weil der Pfad nur für dieses Gerät gilt.
-const SETTING_FILE: &str = "datenordner.txt";
+/// Beide liegen im Einstellungsordner der App, weil sie nur für dieses Gerät gelten.
+const DIR_SETTING: &str = "datenordner.txt";
+const DEVICE_SETTING: &str = "geraetename.txt";
 
 /// Gibt den Datenordner zurück und legt ihn an, falls er fehlt.
 #[tauri::command]
@@ -28,12 +29,38 @@ pub fn set_data_dir(app: AppHandle, path: String) -> Result<String, String> {
         return Err("Bitte einen vollständigen Pfad angeben.".into());
     }
     prepare(&dir)?;
-    let setting = setting_file(&app)?;
-    if let Some(parent) = setting.parent() {
-        fs::create_dir_all(parent).map_err(|e| describe(parent, e))?;
-    }
-    write_atomic(&setting, &dir.display().to_string()).map_err(|e| describe(&setting, e))?;
+    write_setting(&app, DIR_SETTING, &dir.display().to_string())?;
     Ok(dir.display().to_string())
+}
+
+/// Gerätename (`None` vor dem ersten Start), Vorschlag und ob es für den Namen schon Fortschritt gibt.
+#[tauri::command]
+pub fn get_device(app: AppHandle) -> Result<(Option<String>, String, bool), String> {
+    let name = read_setting(&app, DEVICE_SETTING)?;
+    let dir = configured_dir(&app)?;
+    let used = name.as_ref().is_some_and(|name| existing_progress(&dir, name).is_some());
+    Ok((name, suggested_name(), used))
+}
+
+/// Gibt den gespeicherten Namen zurück. `None` heisst: Für den Namen gibt es schon eine
+/// Fortschrittsdatei, vielleicht von einem anderen Gerät. Dann muss der Nutzer bestätigen.
+#[tauri::command]
+pub fn set_device_name(
+    app: AppHandle,
+    name: String,
+    confirmed: bool,
+) -> Result<Option<String>, String> {
+    let mut name = check_device_name(&name)?;
+    if read_setting(&app, DEVICE_SETTING)?.as_ref() != Some(&name)
+        && let Some(existing) = existing_progress(&configured_dir(&app)?, &name)
+    {
+        if !confirmed {
+            return Ok(None);
+        }
+        name = existing; // gleiche Schreibweise, sonst entsteht unter Linux eine zweite Datei
+    }
+    write_setting(&app, DEVICE_SETTING, &name)?;
+    Ok(Some(name))
 }
 
 /// Pfad (relativ zum durchsuchten Ordner) und Inhalt; `None`, wenn die Datei nicht lesbar ist.
@@ -83,7 +110,7 @@ pub fn save_chapter(
 pub fn load_progress(app: AppHandle) -> Result<(Option<String>, Vec<StoredFile>), String> {
     let dir = configured_dir(&app)?;
     prepare(&dir)?;
-    let own = progress_file(&dir);
+    let own = progress_file(&app, &dir)?;
     let own_text = match fs::read_to_string(&own) {
         Ok(text) => Some(text),
         Err(e) if e.kind() == ErrorKind::NotFound => None,
@@ -100,7 +127,7 @@ pub fn load_progress(app: AppHandle) -> Result<(Option<String>, Vec<StoredFile>)
 pub fn save_progress(app: AppHandle, json: String) -> Result<(), String> {
     let dir = configured_dir(&app)?;
     prepare(&dir)?;
-    let file = progress_file(&dir);
+    let file = progress_file(&app, &dir)?;
     write_atomic(&file, &json).map_err(|e| describe(&file, e))
 }
 
@@ -164,25 +191,85 @@ fn same_name(path: &str, file: &Path) -> bool {
     if cfg!(windows) { name.to_lowercase() == path.to_lowercase() } else { name == path }
 }
 
-fn progress_file(dir: &Path) -> PathBuf {
-    dir.join("fortschritt").join(format!("{}.json", safe_name(&device_name())))
+fn progress_file(app: &AppHandle, dir: &Path) -> Result<PathBuf, String> {
+    let name = read_setting(app, DEVICE_SETTING)?.ok_or("Dieses Gerät hat noch keinen Namen.")?;
+    Ok(dir.join("fortschritt").join(format!("{}.json", safe_name(&name))))
 }
 
-fn device_name() -> String {
-    std::env::var("COMPUTERNAME") // Windows
-        .or_else(|_| fs::read_to_string("/etc/hostname")) // Linux
-        .map(|name| name.trim().to_string())
+/// Der Name wird unverändert zum Dateinamen, darum nur gültige Dateinamen annehmen.
+fn check_device_name(name: &str) -> Result<String, String> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err("Bitte einen Gerätenamen angeben.".into());
+    }
+    if name.chars().count() > 50 {
+        return Err("Der Gerätename darf höchstens 50 Zeichen haben.".into());
+    }
+    if safe_name(name) != name {
+        return Err(r#"Dieser Name geht nicht als Dateiname. Nicht erlaubt sind < > : " / \ | ? * und ein Punkt am Ende."#.into());
+    }
+    Ok(name.to_string())
+}
+
+/// Name der vorhandenen Fortschrittsdatei. Gross-/Kleinschreibung zählt nicht, weil Windows
+/// nach dem Synchronisieren beide Dateien für dieselbe hält.
+fn existing_progress(dir: &Path, name: &str) -> Option<String> {
+    let wanted = name.to_lowercase();
+    // Ein Ordner, der fehlt oder nicht lesbar ist, meldet sich beim Laden des Fortschritts.
+    fs::read_dir(dir.join("fortschritt")).ok()?.flatten().find_map(|entry| {
+        let file = entry.file_name().to_string_lossy().into_owned();
+        let stem = file.strip_suffix(".json")?;
+        (stem.to_lowercase() == wanted).then(|| stem.to_string())
+    })
+}
+
+/// Computername plus Betriebssystem, z. B. „MeinPC-Windows“ oder „IdeaPad-Kali“
+fn suggested_name() -> String {
+    let system = if cfg!(windows) {
+        "Windows".into()
+    } else {
+        fs::read_to_string("/etc/os-release")
+            .ok()
+            .and_then(|text| distribution(&text))
+            .unwrap_or_else(|| "Linux".into())
+    };
+    let computer = computer_name().unwrap_or_else(|| "Geraet".into());
+    safe_name(&format!("{computer}-{system}"))
+}
+
+/// Erstes Wort von NAME in /etc/os-release: „Kali GNU/Linux“ wird zu „Kali“.
+fn distribution(os_release: &str) -> Option<String> {
+    let name = os_release.lines().find_map(|line| line.strip_prefix("NAME="))?;
+    name.trim_matches(['"', '\'']).split_whitespace().next().map(Into::into)
+}
+
+#[cfg(windows)]
+fn computer_name() -> Option<String> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    // COMPUTERNAME ist immer in Grossbuchstaben, hostname behält die Schreibweise.
+    std::process::Command::new("hostname")
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
         .ok()
+        .and_then(|output| String::from_utf8(output.stdout).ok())
+        .or_else(|| std::env::var("COMPUTERNAME").ok())
+        .map(|name| name.trim().to_string())
         .filter(|name| !name.is_empty())
-        .unwrap_or_else(|| "geraet".into())
+}
+
+#[cfg(not(windows))]
+fn computer_name() -> Option<String> {
+    fs::read_to_string("/etc/hostname")
+        .ok()
+        .map(|name| name.trim().to_string())
+        .filter(|name| !name.is_empty())
 }
 
 fn configured_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    let setting = setting_file(app)?;
-    match fs::read_to_string(&setting) {
-        Ok(path) if !path.trim().is_empty() => Ok(PathBuf::from(path.trim())),
-        Err(e) if e.kind() != ErrorKind::NotFound => Err(describe(&setting, e)),
-        _ => {
+    match read_setting(app, DIR_SETTING)? {
+        Some(path) => Ok(PathBuf::from(path)),
+        None => {
             // Nicht „Dokumente“: Dieser Ordner liegt unter Windows oft in OneDrive.
             let home = app.path().home_dir().map_err(|e| e.to_string())?;
             Ok(home.join("LernApp"))
@@ -190,9 +277,27 @@ fn configured_dir(app: &AppHandle) -> Result<PathBuf, String> {
     }
 }
 
-fn setting_file(app: &AppHandle) -> Result<PathBuf, String> {
+fn setting_file(app: &AppHandle, name: &str) -> Result<PathBuf, String> {
     let dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
-    Ok(dir.join(SETTING_FILE))
+    Ok(dir.join(name))
+}
+
+/// `None`, wenn die Einstellung fehlt oder leer ist.
+fn read_setting(app: &AppHandle, name: &str) -> Result<Option<String>, String> {
+    let file = setting_file(app, name)?;
+    match fs::read_to_string(&file) {
+        Ok(text) => Ok(Some(text.trim().to_string()).filter(|text| !text.is_empty())),
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(describe(&file, e)),
+    }
+}
+
+fn write_setting(app: &AppHandle, name: &str, text: &str) -> Result<(), String> {
+    let file = setting_file(app, name)?;
+    if let Some(parent) = file.parent() {
+        fs::create_dir_all(parent).map_err(|e| describe(parent, e))?;
+    }
+    write_atomic(&file, text).map_err(|e| describe(&file, e))
 }
 
 fn prepare(dir: &Path) -> Result<(), String> {
@@ -319,6 +424,36 @@ mod tests {
         assert!(same_name("PC.json", &own));
         assert!(!same_name("PC2.json", &own));
         assert_eq!(same_name("pc.json", &own), cfg!(windows));
+    }
+
+    #[test]
+    fn device_names_become_file_names() {
+        assert_eq!(check_device_name(" MeinPC-Windows ").unwrap(), "MeinPC-Windows");
+        for bad in ["", "  ", "a/b", "..", "PC.", "con"] {
+            assert!(check_device_name(bad).is_err(), "{bad}");
+        }
+        assert!(check_device_name(&"x".repeat(51)).is_err());
+        assert!(check_device_name(&suggested_name()).is_ok());
+    }
+
+    #[test]
+    fn systems_on_one_computer_get_different_names() {
+        let ubuntu = "PRETTY_NAME=\"Ubuntu 24.04 LTS\"\nNAME=\"Ubuntu\"\n";
+        let kali = "PRETTY_NAME=\"Kali GNU/Linux Rolling\"\nNAME=\"Kali GNU/Linux\"\n";
+        assert_eq!(distribution(ubuntu).as_deref(), Some("Ubuntu"));
+        assert_eq!(distribution(kali).as_deref(), Some("Kali"));
+        assert_eq!(distribution("ID=x"), None);
+    }
+
+    #[test]
+    fn used_device_names_are_found() {
+        let dir = std::env::temp_dir().join(format!("amky-device-{}", std::process::id()));
+        assert_eq!(existing_progress(&dir, "PC"), None);
+        prepare(&dir).unwrap();
+        fs::write(dir.join("fortschritt/IdeaPad-Kali.json"), "{}").unwrap();
+        assert_eq!(existing_progress(&dir, "ideapad-kali").as_deref(), Some("IdeaPad-Kali"));
+        assert_eq!(existing_progress(&dir, "IdeaPad-Ubuntu"), None);
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

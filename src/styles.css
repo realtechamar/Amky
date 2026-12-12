@@ -63,7 +63,7 @@ label {
 
 button,
 ::file-selector-button,
-#ordner,
+.feld,
 .antwort {
   padding: 0.5rem 0.9rem;
   border: 1px solid var(--linie);
@@ -214,13 +214,13 @@ button:disabled {
   margin-top: 1.5rem;
 }
 
-#ordner,
+.feld,
 .antwort {
   box-sizing: border-box;
   width: 100%;
 }
 
-#ordner {
+.feld {
   margin-bottom: 0.5rem;
 }
 
