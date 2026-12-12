@@ -18,7 +18,9 @@ Ein Nutzer, kein Login. Oberfläche auf Deutsch, Fachbegriffe auf Englisch.
   - `inhalte/<Thema>/<Unterthema>/<Kapitel>.json`
   - `bilder/`
   - `audio/<Thema>/` (MP3-Dateien)
-  - `fortschritt/<Gerätename>.json` (jedes Gerät schreibt nur seine eigene Datei)
+  - `fortschritt/<Gerätename>.json` (jedes Gerät schreibt nur seine eigene Datei).
+    Die App fragt beim ersten Start nach dem Gerätenamen, Vorschlag: Computername-Betriebssystem
+    (z. B. `LnvAmar-Windows`). In den Einstellungen änderbar, gilt pro Gerät und Betriebssystem.
   - `import/`
 - Synchronisation über Syncthing. Nie dieselbe Datei von zwei Geräten aus schreiben.
 

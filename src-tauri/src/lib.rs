@@ -26,6 +26,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             storage::get_data_dir,
             storage::set_data_dir,
+            storage::get_device,
+            storage::set_device_name,
             storage::list_chapters,
             storage::load_chapter,
             storage::save_chapter,

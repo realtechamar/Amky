@@ -13,15 +13,23 @@ async function load(): Promise<{ own: Progress; others: StoredFile[] }> {
   return { own, others };
 }
 
+/**
+ * Wartet auf laufende Änderungen. Auch Gerätename und Datenordner wechseln nur so,
+ * sonst landet ein Stand aus der alten Datei in der neuen.
+ */
+export function afterUpdates<T>(action: () => Promise<T>): Promise<T> {
+  const result = queue.then(action);
+  queue = result.catch(() => {});
+  return result;
+}
+
 /** Ändert die Datei dieses Geräts. Schlägt fehl, wenn sie beschädigt oder nicht schreibbar ist. */
 export function updateProgress(change: (own: Progress) => void): Promise<void> {
-  const update = queue.then(async () => {
+  return afterUpdates(async () => {
     const { own } = await load();
     change(own);
     await saveProgress(formatProgress(own));
   });
-  queue = update.catch(() => {});
-  return update;
 }
 
 /** Fortschritt aller Geräte zusammen. */

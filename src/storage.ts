@@ -18,6 +18,14 @@ export const getDataDir = () => call<string>("get_data_dir");
 
 export const setDataDir = (path: string) => call<string>("set_data_dir", { path });
 
+/** `name` ist null, solange das Gerät noch keinen hat. `used`: Für den Namen gibt es schon Fortschritt. */
+export const getDevice = () =>
+  call<[name: string | null, suggestion: string, used: boolean]>("get_device");
+
+/** Gibt den gespeicherten Namen zurück; null = schon vergeben, erst nachfragen und bestätigen */
+export const setDeviceName = (name: string, confirmed: boolean) =>
+  call<string | null>("set_device_name", { name, confirmed });
+
 /** Alle gespeicherten Kapiteldateien. */
 export const listChapters = () => call<StoredFile[]>("list_chapters");
 

@@ -49,12 +49,14 @@ Stand: 12.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 
 ## Läuft gerade
 
-Nichts.
+### Schritt 8: Syncthing und iPhone-PWA
+- Gerätename fertig: `src/device.ts` fragt beim ersten Start danach, änderbar unten auf der Startseite.
+  Er steht pro Gerät in `geraetename.txt` im Einstellungsordner der App.
 
 ## Als Nächstes
 
 ### Schritt 8: Syncthing und iPhone-PWA (zusammen mit Amar)
-- Gerätenamen klären, siehe „Zu prüfen“.
+- Syncthing auf den Geräten einrichten und mit zwei Geräten testen.
 - „In Safari öffnen“ und Herunterladen über „Teilen“ auf dem iPhone.
 
 ## Zu prüfen
@@ -68,8 +70,10 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
 - **Sortierung** alphabetisch, Zahlen natürlich (Kapitel 2 vor Kapitel 10).
 - **Fortschrittsdatei:** Eigenes Format `amky-fortschritt-v1` mit dem FSRS-Zustand pro Karte und Richtung.
   Haben zwei Geräte dieselbe Karte bewertet, gilt die letzte Bewertung.
-- **Gerätename** ist der Computername. Zwei Geräte (auch zwei Systeme auf demselben PC) mit gleichem Namen
-  würden dieselbe Datei schreiben. Vor Schritt 8 prüfen.
+- **Gerätename schon vergeben:** Gibt es für einen Namen schon eine Fortschrittsdatei, fragt die App, ob sie
+  zu diesem Gerät gehört. Erkannt wird das nur, wenn die Datei schon synchronisiert ist.
+- **Gerät umbenennen:** Die alte Fortschrittsdatei bleibt liegen und zählt weiter mit. Das gilt auch für
+  Dateien von früher, die nur nach dem Computer heissen (z. B. `LNVAMAR.json`).
 - **Beschädigte eigene Fortschrittsdatei:** Lernkarten starten dann nicht, damit nichts überschrieben wird.
 - **Richtungen** haben getrennte Wiederholungspläne. Vor jeder Runde wählt man, welche Seite zuerst kommt.
 - **FSRS-6 in ganzen Tagen**, ohne Lernschritte im Minutenbereich. ts-fsrs 6 bietet auch FSRS-7, das aber
