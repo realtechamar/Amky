@@ -41,16 +41,28 @@ Stand: 12.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 - `audio` wird beim Import geprüft: Pfad in `audio/`, Endung `.mp3`.
 
 ### Schritt 7: Design und Tastenkürzel
-- `src/styles.css`: hell und dunkel nach System, Akzentfarbe Grün, auch für schmale Fenster.
 - `src/shortcuts.ts`: Leertaste = umdrehen (bei Audio Play/Pause), 1 = nicht gewusst, 2 = gewusst.
   Enter = absenden macht das Formular selbst. Die Kürzel stehen auf den Knöpfen.
 - Lernkarten sehen aus wie echte Karten und drehen sich in 300 ms um (nur CSS). Bei
   `prefers-reduced-motion` wechselt die Seite ohne Bewegung.
 
+### Neues Design nach `design/README.md`
+- **Farben, Schrift, Logo:** Burgunderrot und Weiss in `src/styles.css`, Ubuntu lokal in `src/schrift/`,
+  App-Icon aus `src-tauri/icons/app-icon.svg` (neu erzeugen mit `npx tauri icon`, die Ordner `android` und
+  `ios` braucht es nicht). `src/theme.ts`: Umschalter Hell/Dunkel.
+- **Rahmen:** `src/shell.ts` zeigt jede Seite mit Logo (zur Startseite) und „Zurück“ (eine Ebene hoch).
+- **Startseite** (`src/home.ts`): Themen als Kacheln mit „Mehr“, Eigene Themen, Statistik, Fusszeile.
+  Datenordner und Gerätename sind jetzt unter „Einstellungen“ (`src/settings.ts`).
+- **Themenseite und Klassisch** (`src/topic.ts`). Unter „Nur einen Teil lernen“ geht es zu Unterthemen und Kapiteln.
+- **Pomodoro-Technik:** `src/pomodoro.ts` (Phasen und Uhr), `src/pomodoro-view.ts` (Timer gross oder als Leiste).
+- **Audio** (`src/audio-view.ts`): eine Karte pro Audio.
+- **Thema erstellen** (`src/create-view.ts`): Karten, Tippfragen und Auswahlfragen von Hand, gespeichert als
+  `lernapp-v1`. Bearbeiten von vorhandenen Themen fehlt noch (Vision, Punkt 6).
+
 ## Läuft gerade
 
 ### Schritt 8: Syncthing und iPhone-PWA
-- Gerätename fertig: `src/device.ts` fragt beim ersten Start danach, änderbar unten auf der Startseite.
+- Gerätename fertig: `src/device.ts` fragt beim ersten Start danach, änderbar unter „Einstellungen“.
   Er steht pro Gerät in `geraetename.txt` im Einstellungsordner der App.
 
 ## Als Nächstes
@@ -104,7 +116,21 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
   gleich, braucht aber während der Wiedergabe so viel RAM, wie die Datei gross ist.
 - **Anhören zählt als Lernzeit** und für die Serie.
 - **Rückseite der Karte** zeigt die Frage klein über der Antwort, damit man sich bewerten kann.
-- **Richtig und „gewusst“** haben dasselbe Grün wie die Hauptfarbe.
+- **Richtig und „gewusst“** bleiben grün, Fehler und „nicht gewusst“ hellrot. Die Vorlage nennt dafür keine Farben.
+- **Hell/Dunkel:** Wer einmal gewählt hat, folgt dem System nicht mehr. Die Wahl gilt pro Gerät. Der Umschalter
+  steht nur auf der Startseite, weil die Vorlage auf Unterseiten dort „Zurück“ zeigt.
+- **Etikett „Selbst erstellt“:** Am Datenformat ist nichts geändert. Die App erkennt eigene Inhalte an `id`s, die mit
+  `eigen-` beginnen. Enthält ein Thema auch Importiertes, steht „Importiert“. „Vorinstalliert“ folgt mit den Lektionen.
+- **Themen** sind alphabetisch sortiert, sichtbar sind die ersten vier.
+- **Statistik auf der Startseite:** Nur „Punkte heute“ gilt für heute. Trefferquote (Quiz) und Lernzeit zählen gesamt.
+- **Pomodoro:** Der Timer startet auch von selbst, wenn man dort Lernkarten oder Quiz wählt. Er läuft auf allen
+  Seiten als Leiste weiter, bis man ihn beendet. Phasen wechseln automatisch, der Hinweis ist nur Text ohne Ton.
+  Nach der langen Pause stoppt der Timer. Wird die App geschlossen, ist er weg.
+- **Pausen sperren nichts:** Man kann während einer Pomodoro-Pause weiterlernen.
+- **Thema erstellen:** Der Entwurf bleibt erhalten, bis man speichert oder die App schliesst. Ein vorhandenes
+  Kapitel wird nie überschrieben.
+- **„Beenden“ und „Abbrechen“** in Karten und Quiz sind weg, dafür gibt es „Zurück“ oben rechts.
+- **Fenster** startet mit 1200 × 760 statt 800 × 600, passend zur Vorlage.
 - **Leertaste bei Audio** (Play/Pause) steht nicht in AGENTS.md und ist dazugekommen.
 - **Leertaste auf einem Knopf** löst diesen Knopf aus, wie in jedem Programm.
 
@@ -115,7 +141,8 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
 - Google AI Studio liefert vermutlich WAV statt MP3 (nicht geprüft). Dann braucht es einen Zwischenschritt.
 - Audio und der Speichern-Dialog sind nur unter Windows getestet, nicht unter Ubuntu und Kali.
 - Beim stillen Ersetzen gehen Korrekturen verloren, die von Hand in der gespeicherten Datei gemacht wurden.
-- RAM im Release-Build (privater Arbeitsspeicher, je eine Messung): 127 MB nach dem Start, aber 208 MB
+- Design, Pomodoro und „Thema erstellen“ sind nur unter Windows getestet, nicht unter Ubuntu und Kali.
+- RAM im Release-Build vor dem neuen Design (privater Arbeitsspeicher, je eine Messung): 127 MB nach dem Start, aber 208 MB
   nach einem schnellen automatischen Durchlauf mit Karten, Quiz und Audio und offenem Debug-Port.
   Das Ziel von 150 MB wird nach dem Start erreicht, bei viel Nutzung nicht. Im Alltag nochmals messen.
 - Speichern geht bisher nur in der Desktop-App, nicht im Browser (PWA: Schritt 8).
@@ -127,3 +154,6 @@ npm test                        # Logik ohne Oberfläche
 cd src-tauri && cargo test      # Speichern und Dateinamen
 npm run tauri dev               # App starten
 ```
+
+Die Oberfläche auch gebaut prüfen (`npm run build`, dann `npx vite preview`): Vite übersetzt beim Bauen das CSS,
+dadurch können Fehler entstehen, die im Entwicklungsmodus fehlen.

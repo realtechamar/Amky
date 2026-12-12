@@ -24,6 +24,14 @@
   background: var(--grund);
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 body {
   box-sizing: border-box;
   max-width: 70rem;
@@ -376,7 +384,8 @@ p:empty {
 
 .gleich button {
   min-height: 3rem;
-  padding: 0.5rem 0.25rem;
+  padding: 0.5rem 0;
+  font-size: 0.875rem;
 }
 
 .gleich button:not(.primaer) {
