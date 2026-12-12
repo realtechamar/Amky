@@ -10,6 +10,7 @@ import type { Method } from "./progress.ts";
 import { showQuiz } from "./quiz-view.ts";
 import { setupShortcuts } from "./shortcuts.ts";
 import { showStats } from "./stats-view.ts";
+import { setupTheme } from "./theme.ts";
 import { getDataDir, getDevice, listChapters, setDataDir } from "./storage.ts";
 
 const view = document.querySelector<HTMLElement>("#ansicht")!;
@@ -99,6 +100,10 @@ async function boot(): Promise<void> {
   await updateFolder(getDataDir, "");
 }
 
+setupTheme({
+  light: document.querySelector<HTMLButtonElement>("#hell")!,
+  dark: document.querySelector<HTMLButtonElement>("#dunkel")!,
+});
 setupShortcuts();
 setupImport(
   document.querySelector<HTMLInputElement>("#datei")!,
