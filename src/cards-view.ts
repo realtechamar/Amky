@@ -6,6 +6,7 @@ import { formatPath, type Folder } from "./library.ts";
 import { addActivity, setSchedule, type CardProgress, type Direction } from "./progress.ts";
 import { readProgress, updateProgress } from "./progress-store.ts";
 import { richText } from "./render.ts";
+import { withKey } from "./shortcuts.ts";
 import { dayKey, Stopwatch } from "./stats.ts";
 
 let direction: Direction = "front";
@@ -27,7 +28,7 @@ export async function showCards(view: HTMLElement, folder: Folder, exit: () => v
 
   function showSetup(): void {
     const due = dueCards(cards, progress, direction, new Date());
-    const startDue = button(`Fällige lernen (${due.length})`, () => run(due));
+    const startDue = button(`Fällige lernen (${due.length})`, () => run(due), "primaer");
     startDue.disabled = due.length === 0;
     view.replaceChildren(
       title,
@@ -102,21 +103,25 @@ export async function showCards(view: HTMLElement, folder: Folder, exit: () => v
         direction === "front" ? [card.front, card.back] : [card.back, card.front];
       const controls = element("div", [], "knoepfe");
       const face = element("div", [richText(question)], "karte");
-      const flip = button("Umdrehen", () => {
-        face.append(element("hr"), richText(answer));
+      const turn = () => {
+        const back = richText(answer);
+        back.tabIndex = -1;
+        face.append(element("hr"), back);
         controls.replaceChildren(
-          button("Nicht gewusst", () => rate(false)),
-          button("Gewusst", () => rate(true)),
+          withKey(button("Nicht gewusst", () => rate(false), "nicht-gewusst"), "1"),
+          withKey(button("Gewusst", () => rate(true), "gewusst"), "2"),
         );
-      });
+        back.focus(); // sonst geht der Fokus mit dem Knopf verloren
+      };
+      const flip = withKey(button("Umdrehen", turn, "primaer"), " ");
       controls.append(flip);
       view.replaceChildren(
         title,
-        element("p", `Noch ${round.remaining} von ${round.total}`),
+        element("p", `Noch ${round.remaining} von ${round.total}`, "hinweis"),
         face,
         controls,
         status,
-        button("Beenden", showSetup, "beenden"),
+        button("Beenden", showSetup),
       );
       flip.focus();
     };

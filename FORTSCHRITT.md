@@ -40,9 +40,14 @@ Stand: 12.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 - Link zu Google AI Studio (TTS), öffnet sich im Standardbrowser.
 - `audio` wird beim Import geprüft: Pfad in `audio/`, Endung `.mp3`.
 
+### Schritt 7: Design und Tastenkürzel
+- `src/styles.css`: hell und dunkel nach System, Akzentfarbe Pfauenblau, auch für schmale Fenster.
+- `src/shortcuts.ts`: Leertaste = umdrehen (bei Audio Play/Pause), 1 = nicht gewusst, 2 = gewusst.
+  Enter = absenden macht das Formular selbst. Die Kürzel stehen auf den Knöpfen.
+
 ## Läuft gerade
 
-Schritt 7: Design und Tastenkürzel.
+Nichts.
 
 ## Als Nächstes
 
@@ -92,6 +97,9 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
 - **Audio im Speicher:** Die laufende MP3-Datei liegt ganz im RAM, immer nur eine. Das geht auf allen Systemen
   gleich, braucht aber während der Wiedergabe so viel RAM, wie die Datei gross ist.
 - **Anhören zählt als Lernzeit** und für die Serie.
+- **Farbe:** Pfauenblau als Akzent, passend zum geplanten Logo.
+- **Leertaste bei Audio** (Play/Pause) steht nicht in AGENTS.md und ist dazugekommen.
+- **Leertaste auf einem Knopf** löst diesen Knopf aus, wie in jedem Programm.
 
 ## Offene Punkte
 
@@ -100,10 +108,9 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
 - Google AI Studio liefert vermutlich WAV statt MP3 (nicht geprüft). Dann braucht es einen Zwischenschritt.
 - Audio und der Speichern-Dialog sind nur unter Windows getestet, nicht unter Ubuntu und Kali.
 - Beim stillen Ersetzen gehen Korrekturen verloren, die von Hand in der gespeicherten Datei gemacht wurden.
-- RAM knapp über dem Ziel von 150 MB: 159 MB privater Arbeitsspeicher, einmal gemessen im Release-Build
-  nach Karten und Quiz, mit eingeschaltetem Debug-Port. Fast alles davon braucht WebView2.
-- Die Tasten 1 und 2 bei den Karten fehlen noch (Schritt 7). Leertaste und Enter gehen,
-  solange der Knopf oder das Feld den Fokus hat.
+- RAM im Release-Build (privater Arbeitsspeicher, je eine Messung): 127 MB nach dem Start, aber 208 MB
+  nach einem schnellen automatischen Durchlauf mit Karten, Quiz und Audio und offenem Debug-Port.
+  Das Ziel von 150 MB wird nach dem Start erreicht, bei viel Nutzung nicht. Im Alltag nochmals messen.
 - Speichern geht bisher nur in der Desktop-App, nicht im Browser (PWA: Schritt 8).
 
 ## Prüfen

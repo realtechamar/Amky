@@ -1,22 +1,41 @@
 @import "katex/dist/katex.min.css";
 
+/* Farben: hell und dunkel folgen dem System. Akzent: Pfauenblau. */
 :root {
   color-scheme: light dark;
-  --text: light-dark(#1c1c1e, #f2f2f2);
-  --flaeche: light-dark(#ffffff, #1c1c1e);
+  --text: light-dark(#1b2226, #ecf1f2);
+  --leise: light-dark(#566268, #a3b0b5);
+  --grund: light-dark(#f4f7f7, #14191b);
+  --flaeche: light-dark(#ffffff, #1e2528);
+  --linie: light-dark(#d5dddf, #354045);
+  --code: light-dark(#e9eff0, #2a3337);
+  --akzent: light-dark(#0b6572, #63cbd6);
+  --auf-akzent: light-dark(#ffffff, #0d2226);
   --fehler: light-dark(#b3261e, #ff8a80);
   --richtig: light-dark(#1b6e2c, #8fd19e);
-  --linie: light-dark(#d8d8dc, #3a3a3c);
-  --code: light-dark(#f0f0f3, #2c2c2e);
+  --radius: 0.5rem;
+  accent-color: var(--akzent);
   font-family: system-ui, sans-serif;
+  line-height: 1.5;
   color: var(--text);
-  background: var(--flaeche);
+  background: var(--grund);
 }
 
 main {
-  max-width: 40rem;
+  max-width: 44rem;
   margin: 0 auto;
-  padding: 2rem 1rem;
+  padding: 1.5rem 1rem 3rem;
+}
+
+h1 {
+  margin: 0 0 1.5rem;
+  font-size: 1.6rem;
+  color: var(--akzent);
+}
+
+h2 {
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
 }
 
 label {
@@ -28,31 +47,126 @@ label {
   color: var(--fehler);
 }
 
-#ergebnis {
+.richtig {
+  color: var(--richtig);
+}
+
+.hinweis {
+  color: var(--leise);
+}
+
+.ergebnis {
+  font-size: 1.3rem;
+}
+
+/* Knöpfe und Felder */
+
+button,
+::file-selector-button,
+#ordner,
+.antwort {
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  background: var(--flaeche);
+  color: inherit;
+  font: inherit;
+}
+
+button,
+::file-selector-button {
+  cursor: pointer;
+}
+
+button:hover:enabled,
+::file-selector-button:hover {
+  border-color: var(--akzent);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--akzent);
+  outline-offset: 2px;
+}
+
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+.primaer {
+  border-color: var(--akzent);
+  background: var(--akzent);
+  color: var(--auf-akzent);
+}
+
+.gewusst {
+  border-color: var(--richtig);
+  color: var(--richtig);
+}
+
+.nicht-gewusst {
+  border-color: var(--fehler);
+  color: var(--fehler);
+}
+
+/* Tastenkürzel auf dem Knopf, nur wo es eine Maus und damit wohl eine Tastatur gibt */
+@media (hover: hover) {
+  [data-hint]::after {
+    content: attr(data-hint);
+    margin-left: 0.6rem;
+    padding: 0.05rem 0.35rem;
+    border: 1px solid;
+    border-radius: 0.25rem;
+    font-size: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition: border-color 0.15s;
+  }
+}
+
+.link {
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.knoepfe,
+.methoden {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.knoepfe {
+  margin: 1rem 0;
+}
+
+/* Startseite */
+
+.pfad {
+  margin-bottom: 1rem;
   overflow-wrap: anywhere;
 }
 
-#ordner-form {
-  margin-top: 3rem;
-}
-
-#ordner {
-  box-sizing: border-box;
-  width: 100%;
-  margin-bottom: 0.5rem;
-}
-
-button + button {
-  margin-left: 0.5rem;
-}
-
-#verwaltung {
-  margin-top: 3rem;
+.pfad .link {
+  color: var(--akzent);
 }
 
 .ordnerliste {
-  list-style: none;
+  margin: 1rem 0;
   padding: 0;
+  list-style: none;
 }
 
 .ordnerliste li {
@@ -60,43 +174,72 @@ button + button {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.75rem 0;
-  border-bottom: 1px solid var(--linie);
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  background: var(--flaeche);
 }
 
-.name {
+.ordnerliste li[aria-current="true"] {
+  border-color: var(--akzent);
+}
+
+.ordnerliste button {
+  font-size: 0.9rem;
+}
+
+.ordnerliste .name {
   font-size: 1.1rem;
   text-align: left;
   overflow-wrap: anywhere;
 }
 
-.link {
-  border: none;
-  padding: 0;
-  background: none;
-  color: inherit;
-  font-family: inherit;
-  cursor: pointer;
+#verwaltung {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--linie);
 }
 
-.link:hover {
-  text-decoration: underline;
+#ergebnis {
+  overflow-wrap: anywhere;
 }
 
-.knoepfe {
-  margin: 1rem 0;
+#ordner-form {
+  margin-top: 1.5rem;
 }
+
+#ordner,
+.antwort {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+#ordner {
+  margin-bottom: 0.5rem;
+}
+
+/* Lernkarten und Quiz */
 
 fieldset {
+  margin: 1rem 0;
   border: 1px solid var(--linie);
+  border-radius: var(--radius);
 }
 
 .karte {
   padding: 1.5rem;
   border: 1px solid var(--linie);
-  border-radius: 0.5rem;
+  border-radius: var(--radius);
+  background: var(--flaeche);
   font-size: 1.2rem;
+}
+
+.karte hr {
+  margin: 1.25rem 0;
+  border: none;
+  border-top: 1px solid var(--linie);
 }
 
 .inhalt {
@@ -107,6 +250,90 @@ fieldset {
 .inhalt img {
   max-width: 100%;
 }
+
+.antwort {
+  margin-top: 1rem;
+  font: 1.1rem ui-monospace, monospace;
+}
+
+.option {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  background: var(--flaeche);
+  cursor: pointer;
+}
+
+.option:has(:checked) {
+  border-color: var(--akzent);
+}
+
+.option .inhalt {
+  min-width: 0;
+}
+
+.auswertung {
+  padding-left: 1.5rem;
+}
+
+.auswertung li {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--linie);
+}
+
+.auswertung p {
+  margin: 0.5rem 0 0.25rem;
+}
+
+/* Audio */
+
+.karte .titel {
+  margin-top: 0;
+}
+
+.position {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.spulen {
+  flex: 1;
+  min-width: 0;
+}
+
+.zeit {
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.karte button {
+  font-size: 1rem;
+}
+
+/* Statistik */
+
+.statistik {
+  width: 100%;
+  margin: 1rem 0;
+  border-collapse: collapse;
+}
+
+.statistik th,
+.statistik td {
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--linie);
+  text-align: right;
+}
+
+.statistik th:first-child {
+  text-align: left;
+}
+
+/* Code */
 
 code {
   padding: 0.1em 0.3em;
@@ -129,7 +356,7 @@ pre code {
 }
 
 .hljs-comment {
-  color: light-dark(#5f6368, #9aa0a6);
+  color: var(--leise);
 }
 
 .hljs-keyword,
@@ -138,78 +365,10 @@ pre code {
 }
 
 .hljs-string {
-  color: light-dark(#1b6e2c, #8fd19e);
+  color: var(--richtig);
 }
 
 .hljs-number,
 .hljs-variable {
   color: light-dark(#1a5fb4, #99c1f1);
-}
-
-.antwort {
-  box-sizing: border-box;
-  width: 100%;
-  margin-top: 1rem;
-  padding: 0.5rem;
-  font: 1.1rem ui-monospace, monospace;
-}
-
-.option {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-}
-
-.richtig {
-  color: var(--richtig);
-}
-
-.auswertung li {
-  padding: 0.75rem 0;
-  border-bottom: 1px solid var(--linie);
-}
-
-.auswertung p {
-  margin: 0.5rem 0 0.25rem;
-}
-
-.statistik {
-  width: 100%;
-  margin: 1rem 0;
-  border-collapse: collapse;
-}
-
-.statistik th,
-.statistik td {
-  padding: 0.5rem;
-  border-bottom: 1px solid var(--linie);
-  text-align: right;
-}
-
-.statistik th:first-child {
-  text-align: left;
-}
-
-.position {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.spulen {
-  flex: 1;
-  min-width: 0;
-}
-
-.zeit {
-  font-size: 0.9rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.titel {
-  margin-top: 0;
-}
-
-[aria-current="true"] .name {
-  font-weight: bold;
 }

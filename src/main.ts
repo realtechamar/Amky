@@ -6,6 +6,7 @@ import { setupImport } from "./import.ts";
 import { buildLibrary, type Folder, type Library } from "./library.ts";
 import type { Method } from "./progress.ts";
 import { showQuiz } from "./quiz-view.ts";
+import { setupShortcuts } from "./shortcuts.ts";
 import { showStats } from "./stats-view.ts";
 import { getDataDir, listChapters, setDataDir } from "./storage.ts";
 
@@ -65,6 +66,7 @@ folderForm.addEventListener("submit", (event) => {
   );
 });
 
+setupShortcuts();
 setupImport(
   document.querySelector<HTMLInputElement>("#datei")!,
   document.querySelector<HTMLElement>("#ergebnis")!,

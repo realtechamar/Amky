@@ -3,6 +3,7 @@ import { button, element } from "./dom.ts";
 import { formatPath, type Folder } from "./library.ts";
 import { addActivity } from "./progress.ts";
 import { updateProgress } from "./progress-store.ts";
+import { withKey } from "./shortcuts.ts";
 import { dayKey, formatTime, Stopwatch } from "./stats.ts";
 import { openTtsPage, readMedia, saveAudio } from "./storage.ts";
 
@@ -33,7 +34,8 @@ export function showAudio(view: HTMLElement, folder: Folder, exit: () => void): 
   seek.min = seek.value = "0";
   seek.step = "any";
   seek.ariaLabel = "Position";
-  const play = button("Play", () => (audio.paused ? void start() : audio.pause()));
+  const toggle = () => (audio.paused ? void start() : audio.pause());
+  const play = withKey(button("Play", toggle, "primaer"), " ");
   const back = button(`−${SKIP_SECONDS} s`, () => skip(-SKIP_SECONDS));
   const forward = button(`+${SKIP_SECONDS} s`, () => skip(SKIP_SECONDS));
 
