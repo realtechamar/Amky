@@ -8,3 +8,7 @@
 
 # Das Android-Projekt entsteht beim Bauen mit „tauri android init“
 /gen/android
+
+# Nur für das Android-Projekt, „npm run icons“ legt sie beim Bauen dort ab
+/icons/android
+/icons/ios

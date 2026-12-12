@@ -98,7 +98,7 @@ jobs:
         run: |
           export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           npx tauri android init --ci --skip-targets-install
-          npx tauri icon src-tauri/icons/app-icon.svg
+          npm run icons
           npx tauri android build --ci --apk --split-per-abi --target aarch64 x86_64
       - name: APK signieren
         env:
