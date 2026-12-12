@@ -1,0 +1,24 @@
+// Verbindung zu den Rust-Commands in src-tauri/src/storage.rs
+import type { Chapter } from "./format.ts";
+
+type Invoke = <T>(command: string, args?: Record<string, unknown>) => Promise<T>;
+
+function call<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+  const tauri = (window as { __TAURI__?: { core: { invoke: Invoke } } }).__TAURI__;
+  if (!tauri) return Promise.reject("Speichern geht bisher nur in der Desktop-App.");
+  return tauri.core.invoke<T>(command, args);
+}
+
+const place = ({ topic, subtopic, chapter }: Chapter) => ({ topic, subtopic, chapter });
+
+export const getDataDir = () => call<string>("get_data_dir");
+
+export const setDataDir = (path: string) => call<string>("set_data_dir", { path });
+
+/** Inhalt der gespeicherten Datei oder null, wenn es das Kapitel noch nicht gibt. */
+export const loadChapter = (chapter: Chapter) =>
+  call<string | null>("load_chapter", place(chapter));
+
+/** Gibt den Pfad der gespeicherten Datei zurück. */
+export const saveChapter = (chapter: Chapter, json: string, replace: boolean) =>
+  call<string>("save_chapter", { ...place(chapter), json, replace });

@@ -1,0 +1,178 @@
+//! Datenordner: Pfad merken, Ordner anlegen, Kapitel lesen und schreiben.
+
+use std::fs;
+use std::io::{self, ErrorKind};
+use std::path::{Path, PathBuf};
+
+use tauri::{AppHandle, Manager};
+
+const SUBFOLDERS: [&str; 5] = ["inhalte", "bilder", "audio", "fortschritt", "import"];
+
+/// Liegt im Einstellungsordner der App, weil der Pfad nur für dieses Gerät gilt.
+const SETTING_FILE: &str = "datenordner.txt";
+
+/// Gibt den Datenordner zurück und legt ihn an, falls er fehlt.
+#[tauri::command]
+pub fn get_data_dir(app: AppHandle) -> Result<String, String> {
+    let dir = configured_dir(&app)?;
+    prepare(&dir)?;
+    Ok(dir.display().to_string())
+}
+
+#[tauri::command]
+pub fn set_data_dir(app: AppHandle, path: String) -> Result<String, String> {
+    let dir = PathBuf::from(path.trim());
+    if !dir.is_absolute() {
+        return Err("Bitte einen vollständigen Pfad angeben.".into());
+    }
+    prepare(&dir)?;
+    let setting = setting_file(&app)?;
+    if let Some(parent) = setting.parent() {
+        fs::create_dir_all(parent).map_err(|e| describe(parent, e))?;
+    }
+    write_atomic(&setting, &dir.display().to_string()).map_err(|e| describe(&setting, e))?;
+    Ok(dir.display().to_string())
+}
+
+#[tauri::command]
+pub fn load_chapter(
+    app: AppHandle,
+    topic: String,
+    subtopic: String,
+    chapter: String,
+) -> Result<Option<String>, String> {
+    let file = chapter_file(&configured_dir(&app)?, &topic, &subtopic, &chapter);
+    match fs::read(&file) {
+        Ok(bytes) => Ok(Some(String::from_utf8_lossy(&bytes).into_owned())),
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(describe(&file, e)),
+    }
+}
+
+#[tauri::command]
+pub fn save_chapter(
+    app: AppHandle,
+    topic: String,
+    subtopic: String,
+    chapter: String,
+    json: String,
+    replace: bool,
+) -> Result<String, String> {
+    let dir = configured_dir(&app)?;
+    prepare(&dir)?;
+    let file = chapter_file(&dir, &topic, &subtopic, &chapter);
+    save(&file, &json, replace).map_err(|e| describe(&file, e))?;
+    Ok(file.display().to_string())
+}
+
+fn configured_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    let setting = setting_file(app)?;
+    match fs::read_to_string(&setting) {
+        Ok(path) if !path.trim().is_empty() => Ok(PathBuf::from(path.trim())),
+        Err(e) if e.kind() != ErrorKind::NotFound => Err(describe(&setting, e)),
+        _ => {
+            // Nicht „Dokumente“: Dieser Ordner liegt unter Windows oft in OneDrive.
+            let home = app.path().home_dir().map_err(|e| e.to_string())?;
+            Ok(home.join("LernApp"))
+        }
+    }
+}
+
+fn setting_file(app: &AppHandle) -> Result<PathBuf, String> {
+    let dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
+    Ok(dir.join(SETTING_FILE))
+}
+
+fn prepare(dir: &Path) -> Result<(), String> {
+    for name in SUBFOLDERS {
+        let folder = dir.join(name);
+        fs::create_dir_all(&folder).map_err(|e| describe(&folder, e))?;
+    }
+    Ok(())
+}
+
+fn chapter_file(dir: &Path, topic: &str, subtopic: &str, chapter: &str) -> PathBuf {
+    dir.join("inhalte")
+        .join(safe_name(topic))
+        .join(safe_name(subtopic))
+        .join(format!("{}.json", safe_name(chapter)))
+}
+
+/// Macht aus einem Titel einen Datei- oder Ordnernamen, der unter Windows und Linux
+/// gültig ist und nicht aus dem Datenordner hinausführt.
+fn safe_name(title: &str) -> String {
+    let replaced: String = title
+        .chars()
+        .map(|c| if c.is_control() || r#"<>:"/\|?*"#.contains(c) { '_' } else { c })
+        .collect();
+    let name = replaced.trim_start().trim_end_matches([' ', '.']);
+    let stem = name.split('.').next().unwrap_or("").trim_end().to_uppercase();
+    let numbered = (stem.starts_with("COM") || stem.starts_with("LPT"))
+        && stem.len() == 4
+        && stem.ends_with(|c: char| c.is_ascii_digit());
+    if name.is_empty() || numbered || ["CON", "PRN", "AUX", "NUL"].contains(&stem.as_str()) {
+        format!("_{name}")
+    } else {
+        name.to_string()
+    }
+}
+
+fn save(file: &Path, json: &str, replace: bool) -> io::Result<()> {
+    if !replace && file.try_exists()? {
+        return Err(io::Error::new(ErrorKind::AlreadyExists, "Kapitel existiert bereits"));
+    }
+    if let Some(parent) = file.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    write_atomic(file, json)
+}
+
+/// Schreibt zuerst eine temporäre Datei. Bei einem Absturz bleibt die alte Datei heil.
+fn write_atomic(file: &Path, text: &str) -> io::Result<()> {
+    let temporary = file.with_extension("tmp");
+    let result = fs::write(&temporary, text).and_then(|()| fs::rename(&temporary, file));
+    if result.is_err() {
+        let _ = fs::remove_file(&temporary);
+    }
+    result
+}
+
+fn describe(path: &Path, error: io::Error) -> String {
+    format!("{}: {error}", path.display())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_are_safe() {
+        assert_eq!(safe_name("Grundbefehle"), "Grundbefehle");
+        assert_eq!(safe_name("C/C++: Zeiger?"), "C_C++_ Zeiger_");
+        assert_eq!(safe_name(".NET"), ".NET");
+        assert_eq!(safe_name("Ende. "), "Ende");
+        assert_eq!(safe_name(".."), "_");
+        assert_eq!(safe_name(r"..\..\x"), ".._.._x");
+        assert_eq!(safe_name("con"), "_con");
+        assert_eq!(safe_name("Com1.alt"), "_Com1.alt");
+        assert_eq!(safe_name("Comic"), "Comic");
+    }
+
+    #[test]
+    fn existing_chapter_is_only_replaced_on_request() {
+        let dir = std::env::temp_dir().join(format!("amky-test-{}", std::process::id()));
+        prepare(&dir).unwrap();
+        let file = chapter_file(&dir, "Bash", "Dateien", "Grundbefehle");
+
+        save(&file, "alt", false).unwrap();
+        let error = save(&file, "neu", false).unwrap_err();
+        assert_eq!(error.kind(), ErrorKind::AlreadyExists);
+        assert_eq!(fs::read_to_string(&file).unwrap(), "alt");
+
+        save(&file, "neu", true).unwrap();
+        assert_eq!(fs::read_to_string(&file).unwrap(), "neu");
+        assert_eq!(fs::read_dir(file.parent().unwrap()).unwrap().count(), 1);
+
+        fs::remove_dir_all(&dir).unwrap();
+    }
+}
