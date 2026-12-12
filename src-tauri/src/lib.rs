@@ -6,6 +6,9 @@ const TTS_PAGE: &str = "https://aistudio.google.com/generate-speech";
 /// Öffnet die feste Adresse im Standardbrowser.
 #[tauri::command]
 fn open_tts_page() -> Result<(), String> {
+    if cfg!(mobile) {
+        return Err(format!("Öffne diese Adresse im Browser: {TTS_PAGE}"));
+    }
     let mut command = if cfg!(windows) {
         let mut command = std::process::Command::new("rundll32");
         command.arg("url.dll,FileProtocolHandler");
@@ -20,9 +23,12 @@ fn open_tts_page() -> Result<(), String> {
         .map_err(|e| format!("Browser lässt sich nicht öffnen: {e}"))
 }
 
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
-        .plugin(tauri_plugin_dialog::init())
+    let builder = tauri::Builder::default().plugin(tauri_plugin_dialog::init());
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(tauri_plugin_fs::init());
+    builder
         .invoke_handler(tauri::generate_handler![
             storage::get_data_dir,
             storage::set_data_dir,

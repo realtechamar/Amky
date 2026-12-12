@@ -1,0 +1,101 @@
+"""Startet die installierte App unter Linux und prüft die wichtigsten Abläufe.
+
+Braucht: webkit2gtk-driver, xvfb. Aufruf: xvfb-run python3 scripts/linux-test.py <Ordner für Bilder>
+Achtung: benutzt den Datenordner ~/LernApp, darum nur auf einem Testsystem starten.
+"""
+import base64
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import time
+import urllib.request
+
+OUT = pathlib.Path(sys.argv[1])
+DATA = pathlib.Path.home() / "LernApp"
+DRIVER = "http://127.0.0.1:4444"
+
+if DATA.exists():
+    sys.exit(f"{DATA} gibt es schon. Der Test läuft nur auf einem frischen System.")
+
+
+def call(method, path, body=None):
+    data = None if body is None else json.dumps(body).encode()
+    request = urllib.request.Request(DRIVER + path, data, {"Content-Type": "application/json"}, method=method)
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            return json.load(response)["value"]
+    except urllib.error.HTTPError as error:
+        sys.exit(f"{path}: {error.read().decode()}")
+
+
+def wait(what, check, seconds=30):
+    end = time.time() + seconds
+    while time.time() < end:
+        if value := check():
+            print("ok:", what, flush=True)
+            return value
+        time.sleep(0.3)
+    shot("fehler")
+    sys.exit(f"FEHLER: {what}")
+
+
+env = dict(os.environ, TAURI_AUTOMATION="true", TAURI_WEBVIEW_AUTOMATION="true")
+driver = subprocess.Popen(["WebKitWebDriver", "--port=4444"], env=env)
+time.sleep(2)
+session = call("POST", "/session", {"capabilities": {"alwaysMatch": {
+    "webkitgtk:browserOptions": {"binary": "/usr/bin/amky", "args": []}}}})["sessionId"]
+
+
+def js(script):
+    return call("POST", f"/session/{session}/execute/sync", {"script": script, "args": []})
+
+
+def click(text):
+    wait(f"Knopf „{text}“", lambda: js(
+        "const b=[...document.querySelectorAll('button')].find(b=>!b.disabled&&!b.hidden&&b.textContent.includes("
+        + json.dumps(text) + "));b?.click();return !!b"))
+
+
+def shot(name):
+    (OUT / f"{name}.png").write_bytes(base64.b64decode(call("GET", f"/session/{session}/screenshot")))
+
+
+try:
+    name = wait("fragt nach dem Gerätenamen", lambda: js("return document.querySelector('.feld')?.value"))
+    print("Vorschlag:", name)
+    assert len(list((DATA / "inhalte").rglob("*.json"))) == 17, "Lektionen fehlen"
+    click("Weiter")
+    wait("Startseite mit drei Themen", lambda: js("return document.querySelectorAll('.kachel').length") == 3)
+    shot("start")
+    click("Regeln der Mathematik")
+    click("Klassisch")
+    click("Lernkarten")
+    click("Alle lernen")
+    for _ in range(3):
+        click("Umdrehen")
+        click("Gewusst")
+    wait("Fortschritt gespeichert", lambda: len(json.loads(
+        (DATA / "fortschritt" / f"{name}.json").read_text())["cards"]) == 3)
+    shot("karten")
+
+    # Audio: 5 Sekunden stille MP3-Daten
+    (DATA / "audio/test").mkdir(parents=True)
+    (DATA / "audio/test/ton.mp3").write_bytes((b"\xff\xfb\x90\x00" + b"\0" * 413) * 192)
+    folder = DATA / "inhalte/Test/Teil"
+    folder.mkdir(parents=True)
+    (folder / "Eins.json").write_text(json.dumps({
+        "format": "lernapp-v1", "topic": "Test", "subtopic": "Teil", "chapter": "Eins",
+        "cards": [{"id": "t1", "front": "a", "back": "b"}], "quiz": [], "audio": "audio/test/ton.mp3"}))
+    js("location.reload()")
+    click("Test")
+    click("Audio")
+    wait("Audio geladen", lambda: js("return document.querySelector('.zeiten span:last-child').textContent") == "0:05")
+    click("Abspielen")
+    wait("Audio läuft", lambda: js("return document.querySelector('.zeiten span').textContent") == "0:02")
+    shot("audio")
+    print("ALLES OK")
+finally:
+    call("DELETE", f"/session/{session}")
+    driver.terminate()
