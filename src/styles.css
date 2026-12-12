@@ -348,6 +348,10 @@ label {
   color: light-dark(#6b4e16, #ecd39b);
 }
 
+.unterzeile + .bereiche {
+  margin-top: 1.5rem;
+}
+
 .bereiche {
   display: flex;
   flex-wrap: wrap;

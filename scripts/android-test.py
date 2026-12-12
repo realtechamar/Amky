@@ -153,8 +153,9 @@ wait("MP3 heruntergeladen", lambda: str(size) in shell("stat -c %s /sdcard/Downl
 tap("Amky, zur Startseite")
 back()
 wait("Zurück auf der Startseite schliesst die App", lambda: APP not in shell("dumpsys activity activities | grep -i resumedactivity"))
-shell("input swipe 540 1900 540 500 200")  # alle Apps, um das Icon zu sehen
 time.sleep(2)
+shell("input swipe 540 1400 540 200 150")  # alle Apps, um das Icon zu sehen
+time.sleep(3)
 shot("apps")
 shell(f"am start -W -n {APP}/.MainActivity")
 see("Was möchtest du lernen?")
