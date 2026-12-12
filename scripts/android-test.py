@@ -48,7 +48,7 @@ def wait(what, check, seconds=40):
     fail(what)
 
 
-def find(text):
+def find(text, exact=False):
     """Mitte des sichtbaren Elements mit diesem Text. Knöpfe zuerst, dann genaue Treffer."""
     shell("rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml")
     try:
@@ -59,14 +59,14 @@ def find(text):
     for node in root.iter("node"):
         for value in (node.get("text", ""), node.get("content-desc", "")):
             x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
-            if text in value and x2 > x1 and y2 > y1:
+            if (value == text if exact else text in value) and x2 > x1 and y2 > y1:
                 rank = (node.get("clickable") != "true", value != text)
                 found.append((rank, ((x1 + x2) // 2, (y1 + y2) // 2)))
     return min(found)[1] if found else None
 
 
-def tap(text):
-    x, y = wait(f"tippen: {text}", lambda: find(text))
+def tap(text, exact=False):
+    x, y = wait(f"tippen: {text}", lambda: find(text, exact))
     shell(f"input tap {x} {y}")
     time.sleep(1.5)
 
@@ -109,11 +109,7 @@ for name in ("eins.json", "ton.mp3"):
         shot("dateiauswahl")
         tap("Show roots")
         tap("Downloads")
-    for _ in range(3):  # Während sich die Liste aufbaut, geht ein Antippen verloren.
-        tap(name)
-        time.sleep(2)
-        if not find("Files in Downloads"):
-            break
+    tap(name, exact=True)  # Daneben liegt ein Knopf „Preview the file …“.
     see("Gespeichert")
     shot("import")
 wait("MP3 vollständig kopiert", lambda: shell(f"stat -c %s {DATA}/audio/test/ton.mp3") == str(size))
