@@ -2,7 +2,7 @@
 
 Offline-Lern-App mit Lernkarten und Quiz aus JSON-Dateien. Regeln und Datenformat: [AGENTS.md](AGENTS.md).
 
-**Stand:** Die App importiert Lerndateien im Format `lernapp-v1` in den Datenordner (Standard: `LernApp` im Benutzerordner) und fragt sie als Lernkarten oder Quiz ab. Statistiken und Audio folgen, siehe [FORTSCHRITT.md](FORTSCHRITT.md).
+**Stand:** Die App importiert Lerndateien im Format `lernapp-v1` in den Datenordner (Standard: `LernApp` im Benutzerordner) und fragt sie als Lernkarten oder Quiz ab. Dazu kommen Audio und Statistiken. Synchronisation und iPhone folgen, siehe [FORTSCHRITT.md](FORTSCHRITT.md).
 
 ## Voraussetzungen
 

@@ -18,7 +18,7 @@ export function showQuiz(view: HTMLElement, folder: Folder, exit: () => void): v
       node.disabled = all.length < length;
       return node;
     });
-    const startAll = button(`Alle (${all.length})`, () => run(all));
+    const startAll = button(`Alle (${all.length})`, () => run(all), "primaer");
     view.replaceChildren(
       title,
       element("p", "Wie viele Fragen?"),
@@ -44,7 +44,8 @@ export function showQuiz(view: HTMLElement, folder: Folder, exit: () => void): v
         showQuestion();
       };
       const { fields, read } = question.type === "typing" ? typingField() : choiceFields(question);
-      const submit = element("button", "Antworten");
+      const submit = element("button", "Antworten", "primaer");
+      submit.dataset.hint = "Enter";
       const form = element("form", [
         ...fields,
         element("div", [submit, button("Weiss ich nicht", () => next(null))], "knoepfe"),
@@ -57,7 +58,7 @@ export function showQuiz(view: HTMLElement, folder: Folder, exit: () => void): v
       });
       view.replaceChildren(
         title,
-        element("p", `Frage ${answers.length + 1} von ${questions.length}`),
+        element("p", `Frage ${answers.length + 1} von ${questions.length}`, "hinweis"),
         element("div", [richText(question.question)], "karte"),
         form,
         button("Abbrechen", showSetup),
@@ -70,7 +71,7 @@ export function showQuiz(view: HTMLElement, folder: Folder, exit: () => void): v
   function showResult(questions: QuizQuestion[], answers: Answer[], seconds: number): void {
     const points = countPoints(questions, answers);
     const percent = Math.round((points / questions.length) * 100);
-    const again = button("Nochmals", () => run(questions));
+    const again = button("Nochmals", () => run(questions), "primaer");
     const status = element("p", "", "fehler");
     status.role = "alert";
     updateProgress((own) =>
@@ -82,7 +83,7 @@ export function showQuiz(view: HTMLElement, folder: Folder, exit: () => void): v
     ).catch((error) => (status.textContent = `Ergebnis nicht gespeichert: ${error}`));
     view.replaceChildren(
       title,
-      element("p", [element("strong", `${points} von ${questions.length} Punkten (${percent} %)`)]),
+      element("p", [element("strong", `${points} von ${questions.length} Punkten (${percent} %)`)], "ergebnis"),
       status,
       element("div", [again, button("Andere Länge", showSetup), button("Zurück", exit)], "knoepfe"),
       element("ol", questions.map((question, i) => resultRow(question, answers[i])), "auswertung"),

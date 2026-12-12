@@ -25,7 +25,7 @@ export function homeView(library: Library, path: string[], actions: Actions): No
   } else {
     nodes.push(element("ul", folders.map((folder) => folderRow(folder, actions)), "ordnerliste"));
   }
-  if (path.length === 0) nodes.push(button("Statistik", actions.showStats));
+  if (path.length === 0) nodes.push(element("div", [button("Statistik", actions.showStats)], "knoepfe"));
   if (path.length === 0 && library.problems.length > 0) {
     nodes.push(
       element("h2", "Nicht geladene Dateien", "fehler"),
