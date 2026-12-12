@@ -1,7 +1,28 @@
 mod storage;
 
+/// Google AI Studio (TTS), um neue Audios zu erstellen
+const TTS_PAGE: &str = "https://aistudio.google.com/generate-speech";
+
+/// Öffnet die feste Adresse im Standardbrowser.
+#[tauri::command]
+fn open_tts_page() -> Result<(), String> {
+    let mut command = if cfg!(windows) {
+        let mut command = std::process::Command::new("rundll32");
+        command.arg("url.dll,FileProtocolHandler");
+        command
+    } else {
+        std::process::Command::new("xdg-open")
+    };
+    command
+        .arg(TTS_PAGE)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("Browser lässt sich nicht öffnen: {e}"))
+}
+
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             storage::get_data_dir,
             storage::set_data_dir,
@@ -10,7 +31,9 @@ pub fn run() {
             storage::save_chapter,
             storage::load_progress,
             storage::save_progress,
-            storage::read_image,
+            storage::read_media,
+            storage::save_audio,
+            open_tts_page,
         ])
         .run(tauri::generate_context!())
         .expect("Amky konnte nicht gestartet werden");

@@ -32,8 +32,14 @@ export const loadProgress = () =>
 /** Schreibt die Fortschrittsdatei dieses Geräts. */
 export const saveProgress = (json: string) => call<void>("save_progress", { json });
 
-/** Liest ein Bild aus dem Ordner `bilder/`. */
-export const readImage = (path: string) => call<ArrayBuffer>("read_image", { path });
+/** Liest eine Datei aus `bilder/` oder `audio/`. */
+export const readMedia = (path: string) => call<ArrayBuffer>("read_media", { path });
+
+/** Fragt nach dem Speicherort und kopiert das Audio dorthin; null = abgebrochen */
+export const saveAudio = (path: string) => call<string | null>("save_audio", { path });
+
+/** Öffnet Google AI Studio (TTS) im Browser. */
+export const openTtsPage = () => call<void>("open_tts_page");
 
 /** Gibt den Pfad der gespeicherten Datei zurück. */
 export const saveChapter = (chapter: Chapter, json: string, replace: boolean) =>

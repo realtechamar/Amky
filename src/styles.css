@@ -189,3 +189,27 @@ pre code {
 .statistik th:first-child {
   text-align: left;
 }
+
+.position {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.spulen {
+  flex: 1;
+  min-width: 0;
+}
+
+.zeit {
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.titel {
+  margin-top: 0;
+}
+
+[aria-current="true"] .name {
+  font-weight: bold;
+}

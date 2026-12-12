@@ -50,6 +50,10 @@ function isText(value: unknown): value is string {
   return typeof value === "string" && value.trim() !== "";
 }
 
+function isAudioPath(value: unknown): boolean {
+  return isText(value) && /^audio\/.+\.mp3$/i.test(value) && !value.split(/[\\/]/).includes("..");
+}
+
 /** Prüft eine Importdatei und sammelt alle Fehler, statt beim ersten abzubrechen. */
 export function parseChapter(json: string): ParseResult {
   let data: unknown;
@@ -96,6 +100,9 @@ export function parseChapter(json: string): ParseResult {
   };
 
   requireTexts(data, ["topic", "subtopic", "chapter"], "Datei");
+  if (data.audio !== undefined && !isAudioPath(data.audio)) {
+    errors.push("Datei: „audio“ muss ein Pfad wie „audio/bash/grundbefehle.mp3“ sein.");
+  }
 
   checkList("cards", (card, place) => requireTexts(card, ["front", "back"], place));
 

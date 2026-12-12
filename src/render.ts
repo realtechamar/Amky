@@ -3,7 +3,7 @@ import hljs from "highlight.js/lib/common";
 import powershell from "highlight.js/lib/languages/powershell";
 import katex from "katex";
 import { element } from "./dom.ts";
-import { readImage } from "./storage.ts";
+import { readMedia } from "./storage.ts";
 import { tokenize, type Token } from "./text.ts";
 
 hljs.registerLanguage("powershell", powershell);
@@ -40,7 +40,7 @@ function renderToken(token: Token): Node {
 
 function image(path: string, alt: string): HTMLElement {
   const frame = element("span");
-  readImage(path).then(
+  readMedia(path).then(
     (bytes) => {
       const extension = path.split(".").pop()!.toLowerCase();
       const type = IMAGE_TYPES[extension] ?? `image/${extension}`;

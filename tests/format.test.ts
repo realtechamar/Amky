@@ -43,6 +43,13 @@ test("choice braucht genau 4 Optionen und gültige Indizes", () => {
   }
 });
 
+test("audio ist optional und zeigt auf eine MP3-Datei in audio/", () => {
+  assert.equal(errorsAfter((d) => (d.audio = "audio/bash/grundbefehle.mp3")).length, 0);
+  for (const path of ["", null, 5, "x.mp3", "audio/x.wav", "audio/../inhalte/x.mp3"]) {
+    assert.equal(errorsAfter((d) => (d.audio = path)).length, 1, String(path));
+  }
+});
+
 test("alle Fehler werden gesammelt", () => {
   const errors = errorsAfter((d) => {
     d.topic = "";

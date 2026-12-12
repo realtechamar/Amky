@@ -64,6 +64,14 @@ export function streak(days: Days, today: Date): number {
   return length;
 }
 
+/** Position in einem Audio, z. B. „3:07“ oder „1:02:07“ */
+export function formatTime(seconds: number): string {
+  const total = Math.floor(seconds);
+  const parts = [Math.floor(total / 3600), Math.floor(total / 60) % 60, total % 60];
+  if (parts[0] === 0) parts.shift();
+  return parts.map((part, i) => (i === 0 ? part : String(part).padStart(2, "0"))).join(":");
+}
+
 export function formatDuration(seconds: number): string {
   if (seconds > 0 && seconds < 60) return "< 1 min";
   const minutes = Math.floor(seconds / 60);

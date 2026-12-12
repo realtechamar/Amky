@@ -61,9 +61,6 @@ function folderRow(folder: Folder, actions: Actions): HTMLElement {
     if (total === 0) {
       node.disabled = true;
       node.title = "Kein Inhalt vorhanden";
-    } else if (method === "audio") {
-      node.disabled = true;
-      node.title = "Audio ist noch nicht verfügbar";
     }
     return node;
   });
