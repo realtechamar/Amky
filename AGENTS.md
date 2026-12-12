@@ -1,7 +1,7 @@
 # AGENTS.md – Regeln für alle KI-Agenten (Claude Code, Gemini Antigravity)
 
 ## Projekt
-Name: **Amky**. Logo: ein Pfau in 2D (flach, SVG).
+Name: **Amky**. Logo: ein Pfau in 2D (flach, SVG), fertig in `design/` (drei Varianten).
 Offline-Lern-App (Demo): Lernkarten, Quiz und Audio aus importierten Dateien.
 Ein Nutzer, kein Login. Oberfläche auf Deutsch, Fachbegriffe auf Englisch.
 
@@ -66,7 +66,8 @@ Ein Nutzer, kein Login. Oberfläche auf Deutsch, Fachbegriffe auf Englisch.
 - Auswertung erst am Ende, ohne Erklärungen, ohne Zeitlimit, Reihenfolge nicht gemischt.
 - Quizlänge wählbar: 10, 20, alle.
 - Punkte: 1 Punkt pro richtige Antwort. Statistiken: Trefferquote, Lernzeit, Serie.
-- Design: hell und dunkel (folgt System), schlicht. **Hauptfarbe Grün** (ersetzt Pfauenblau).
+- Design: **Burgunderrot und Weiss**, Schrift **Ubuntu**. Hell/Dunkel per Umschalter oben rechts (Standard: System).
+  Verbindliche Vorlage mit allen Farben und der Startseite: `design/README.md`.
 - Animationen: dezent und sparsam, RAM hat Vorrang. Nur CSS (transform/opacity), keine Animations-Bibliothek.
   `prefers-reduced-motion` respektieren.
 - Lernkarten sehen aus wie echte Karten (Kartenform, leichter Schatten). Umdrehen mit kurzer, minimaler
@@ -104,7 +105,7 @@ Amar nennt die Beteiligten so:
    Sie werden mit der App ausgeliefert und beim ersten Start in den Datenordner kopiert.
 3. **Logo:** Pfau in 2D, auch als App-Icon.
 4. **Fortschritt:** vollständig verfolgbar. Zurücksetzen pro Thema oder komplett, immer mit Bestätigung.
-5. **Farben:** Grün als Hauptfarbe.
+5. **Farben:** Burgunderrot und Weiss (siehe `design/README.md`).
 6. **Eigene Themen:** zwei Wege: importieren (von KI erstellt) oder in der App von Hand erstellen und bearbeiten
    (Karten und Quizfragen). Von Hand Erstelltes wird ebenfalls als lernapp-v1 gespeichert.
 
