@@ -12,7 +12,10 @@ interface ImportPanel {
 }
 
 /** Bereich „Eigene Themen“ der Startseite. `onSaved` lädt die Themen neu. */
-export function createImportPanel(onSaved: () => Promise<void>): ImportPanel {
+export function createImportPanel(
+  onSaved: () => Promise<void>,
+  openCreate: () => void,
+): ImportPanel {
   const input = element("input");
   input.type = "file";
   input.accept = ".json,application/json";
@@ -109,8 +112,11 @@ export function createImportPanel(onSaved: () => Promise<void>): ImportPanel {
 
   const panel = element("section", [
     element("h2", "Eigene Themen"),
-    element("p", "Lerndatei von Claude oder Gemini importieren.", "hinweis"),
-    element("div", [button("Importieren", () => input.click())], "knoepfe gleich"),
+    element("p", "Lerndatei von Claude oder Gemini importieren oder ein Thema selbst anlegen.", "hinweis"),
+    element("div", [
+      button("Importieren", () => input.click()),
+      button("Thema erstellen", openCreate, "primaer"),
+    ], "knoepfe gleich"),
     input,
     output,
   ], "bereich");

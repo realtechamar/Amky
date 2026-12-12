@@ -369,9 +369,14 @@ p:empty {
   gap: 0.5rem;
 }
 
+.gleich {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
 .gleich button {
-  flex: 1 1 8rem;
   min-height: 3rem;
+  padding: 0.5rem 0.25rem;
 }
 
 .gleich button:not(.primaer) {
@@ -677,6 +682,33 @@ footer {
 
 .auswertung p {
   margin: 0.5rem 0 0.25rem;
+}
+
+/* Thema erstellen */
+
+.erstellen .bereich {
+  margin-bottom: 1.1rem;
+}
+
+.felder {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: 0.5rem 1rem;
+}
+
+textarea.feld {
+  display: block;
+  resize: vertical;
+}
+
+.erstellen h2 {
+  font-size: 1.1rem;
+}
+
+.antwortzeile {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
 }
 
 /* Audio */
