@@ -109,7 +109,11 @@ for name in ("eins.json", "ton.mp3"):
         shot("dateiauswahl")
         tap("Show roots")
         tap("Downloads")
-    tap(name)
+    for _ in range(3):  # Während sich die Liste aufbaut, geht ein Antippen verloren.
+        tap(name)
+        time.sleep(2)
+        if not find("Files in Downloads"):
+            break
     see("Gespeichert")
     shot("import")
 wait("MP3 vollständig kopiert", lambda: shell(f"stat -c %s {DATA}/audio/test/ton.mp3") == str(size))
