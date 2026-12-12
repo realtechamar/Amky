@@ -6,10 +6,10 @@ Die `.dc.html`-Dateien sind Entwürfe aus einem Design-Werkzeug und laufen nicht
 ## Farben
 | Name | Hell | Dunkel |
 |---|---|---|
-| Hintergrund | #ffffff | #160407 |
-| Fläche (Karten) | #faf6f7 | #220a10 |
-| Fläche weich / ausgewählt | #f4e6ea | #3a1019 |
-| Linie | #ead9dd | #4a1c27 |
+| Hintergrund | #f6e4e9 (hellrot, nicht weiss) | #160407 |
+| Fläche (Kacheln, Karten) | #ecccd5 | #2e1018 |
+| Fläche weich / ausgewählt | #e3b9c5 | #45172a |
+| Linie | #d8a9b6 | #5e2836 |
 | Text | #1f1416 | #f7eef0 |
 | Nebentext | #57474b | #c9b2b8 |
 | Akzent (Burgunderrot, Knöpfe) | #7a1f33 | #7a1f33 |
@@ -23,6 +23,9 @@ Ubuntu (400, 500, 700). Normaler Text 500, Titel und Knöpfe 700. Offline nutzba
 nicht von Google Fonts laden.
 
 ## Logo
+Dunkler Modus: Logo und Schriftzug «Amky» HELL (#f4e6ea), also die Variante `logo-auf-burgunderrot.svg`.
+Heller Modus: Logo burgunderrot (`logo-heller-hintergrund.svg`), Schriftzug #7a1f33.
+
 - `logo-heller-hintergrund.svg`: auf hellem Grund (Schnabel burgunderrot)
 - `logo-dunkler-hintergrund.svg`: auf dunklem Grund (Schnabel hellrot)
 - `logo-auf-burgunderrot.svg`: auf burgunderrotem Grund, gut als App-Icon

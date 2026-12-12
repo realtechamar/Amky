@@ -1,5 +1,6 @@
 // Rahmen jeder Seite: Kopfzeile mit Logo, Umschalter (Startseite) oder „Zurück“ (Unterseiten),
 // darunter die Leiste mit dem Pomodoro-Timer
+import { onBackButton } from "./platform.ts";
 import { timerPanel } from "./pomodoro-view.ts";
 
 const find = <T extends HTMLElement>(id: string) => document.querySelector<T>(`#${id}`)!;
@@ -18,7 +19,7 @@ let onLeave = () => {};
 export function setupShell(home: () => void): void {
   brand.addEventListener("click", home);
   backButton.addEventListener("click", () => goBack?.());
-  // Zurück-Taste von Android und Maus, Wischen auf dem iPhone
+  // Zurück-Taste der Maus, Wischen auf dem iPhone. Android: onBackButton
   addEventListener("popstate", () => {
     if (!removingEntry) goBack?.();
     removingEntry = false;
@@ -27,6 +28,7 @@ export function setupShell(home: () => void): void {
 
 /** Auf Unterseiten liegt genau ein Eintrag im Verlauf. Auf der Startseite schliesst „Zurück“ die App. */
 function updateHistory(subpage: boolean): void {
+  if (onBackButton(subpage ? () => goBack?.() : null)) return;
   if (subpage && !history.state) history.pushState("unterseite", "");
   else if (!subpage && history.state && !removingEntry) {
     removingEntry = true;
