@@ -39,7 +39,10 @@ export async function installLessons(onCopy: () => void): Promise<string[]> {
     const place = JSON.stringify(titles(chapter));
     const others = chapters.filter((other) => JSON.stringify(titles(other)) !== place);
     // Hat der Nutzer das Kapitel verschoben oder umbenannt, gibt es die ids schon.
-    if (findIdClash(chapter, others)) return true;
+    if (findIdClash(chapter, others)) {
+      known[path] ??= ""; // Löscht er es danach, kommt es nicht zurück.
+      return true;
+    }
     const saved = await loadChapter(chapter);
     if (known[path] === json) return saved !== null;
     const action = lessonAction(json, saved, known[path]);

@@ -38,6 +38,8 @@ pub fn run() {
             storage::load_chapter,
             storage::save_chapter,
             storage::move_chapter,
+            storage::delete_chapter,
+            storage::delete_media,
             storage::load_progress,
             storage::save_progress,
             storage::read_media,

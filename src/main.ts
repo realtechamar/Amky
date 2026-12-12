@@ -21,10 +21,7 @@ let suggestion = "";
 
 const place: Place = { library: () => library, reload: loadLibrary, home: showHome };
 
-const importer = createImportPanel(async () => {
-  await loadLibrary();
-  showHome();
-}, () => showCreate(library.chapters, async (chapter) => {
+const importer = createImportPanel(place, () => showCreate(library.chapters, async (chapter) => {
   await loadLibrary();
   showFolder(place, [chapter.topic, chapter.subtopic]);
 }, showHome));

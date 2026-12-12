@@ -1,10 +1,14 @@
-// Import von Lerndateien, Audios und Bildern, mit Rückfrage, wenn das Kapitel schon gespeichert ist
+// Import von Lerndateien, Audios und Bildern. „Wohin?“ fragt nach dem Ordner, danach folgt eine
+// Rückfrage, wenn es das Kapitel dort schon gibt.
 import { resolveConflict, type ConflictDecision } from "./conflict.ts";
-import { button, element, plural } from "./dom.ts";
+import { button, element, pageTitle, plural } from "./dom.ts";
+import { createFolderPicker } from "./folder-picker.ts";
 import { parseChapter, type Chapter } from "./format.ts";
 import { buildLibrary, findIdClash, formatPath, mediaPathsFor, titles } from "./library.ts";
 import { isAndroid } from "./platform.ts";
+import { showPage } from "./shell.ts";
 import { listChapters, loadChapter, saveChapter, saveMedia } from "./storage.ts";
+import type { Place } from "./topic.ts";
 
 interface ImportPanel {
   panel: HTMLElement;
@@ -20,11 +24,15 @@ interface Report {
   saved: boolean;
 }
 
-/** Bereich „Eigene Themen“ der Startseite. `onSaved` lädt die Themen neu. */
-export function createImportPanel(
-  onSaved: () => Promise<void>,
-  openCreate: () => void,
-): ImportPanel {
+/** Eine gültige Lerndatei, die auf ihren Ordner wartet */
+interface Incoming {
+  file: File;
+  chapter: Chapter;
+  json: string;
+}
+
+/** Bereich „Eigene Themen“ der Startseite */
+export function createImportPanel(place: Place, openCreate: () => void): ImportPanel {
   const input = element("input");
   input.type = "file";
   input.multiple = true;
@@ -58,12 +66,7 @@ export function createImportPanel(
     }
   }
 
-  async function importChapter(file: File): Promise<Report> {
-    const json = await file.text();
-    const result = parseChapter(json);
-    if (!result.ok) return failure(`${file.name} ist ungültig`, result.errors);
-    const { chapter } = result;
-
+  async function importChapter({ file, chapter, json }: Incoming): Promise<Report> {
     const saved = await loadChapter(chapter);
     const existing = saved === null ? null : parseChapter(saved);
 
@@ -121,31 +124,100 @@ export function createImportPanel(
     };
   }
 
+  /** Zeigt die Startseite mit den Meldungen. */
   async function show(changed: boolean): Promise<void> {
     const current = reports; // Das Neuzeichnen der Startseite leert die Meldungen.
-    if (changed) await onSaved();
+    if (changed) await place.reload();
+    place.home();
     reports = current;
     output.replaceChildren(...reports);
   }
 
-  input.addEventListener("change", async () => {
-    const isChapter = (file: File) => !MEDIA.test(file.name);
-    // Lerndateien zuerst: Erst sie sagen, wohin Audios und Bilder gehören.
-    const files = [...(input.files ?? [])].sort((a, b) => Number(isChapter(b)) - Number(isChapter(a)));
-    input.value = ""; // damit dieselbe Datei erneut gewählt werden kann
-    if (files.length === 0) return;
-    const results: Report[] = [];
-    for (const file of files) {
-      // Grosse Audios brauchen einige Sekunden.
-      output.replaceChildren(element("p", `${file.name} wird importiert …`));
+  async function importAll(
+    incoming: Incoming[],
+    media: File[],
+    failed: Report[],
+    onProgress: (text: string) => void,
+  ): Promise<void> {
+    const results = [...failed];
+    const run = async (file: File, action: () => Promise<Report>) => {
+      onProgress(`${file.name} wird importiert …`); // Grosse Audios brauchen einige Sekunden.
       try {
-        results.push(await (isChapter(file) ? importChapter(file) : importMedia(file)));
+        results.push(await action());
       } catch (error) {
         results.push(failure(`${file.name}: Import fehlgeschlagen`, [String(error)]));
       }
-    }
+    };
+    // Lerndateien zuerst: Erst sie sagen, wohin Audios und Bilder gehören.
+    for (const entry of incoming) await run(entry.file, () => importChapter(entry));
+    for (const file of media) await run(file, () => importMedia(file));
     reports = results.map(({ node }) => node);
     await show(results.some(({ saved }) => saved));
+  }
+
+  /** „Wohin?“: pro Lerndatei Thema und Unterthema, vorausgewählt ist, was in der Datei steht */
+  function askPlace(incoming: Incoming[], media: File[], failed: Report[]): void {
+    const { chapters } = place.library();
+    const status = element("div");
+    status.role = "status";
+    const entries = incoming.map((entry) => {
+      const { chapter } = entry;
+      const picker = createFolderPicker(2);
+      picker.update(chapters, [chapter.topic, chapter.subtopic]);
+      const content = `${plural(chapter.cards.length, "Karte", "Karten")} und ` +
+        plural(chapter.quiz.length, "Quizfrage", "Quizfragen");
+      const node = element("section", [
+        element("h2", chapter.chapter),
+        element("p", `${content} aus ${entry.file.name}`, "hinweis"),
+        picker.node,
+      ], "bereich");
+      return { entry, picker, node };
+    });
+
+    const submit = element("button", "Importieren", "primaer");
+    const form = element("form", [
+      ...entries.map(({ node }) => node),
+      status,
+      element("div", [submit, button("Abbrechen", place.home)], "knoepfe"),
+    ], "erstellen");
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const placed = entries.map(({ entry, picker }) => putInto(entry, picker.read()));
+      if (placed.some(({ chapter }) => !chapter.topic || !chapter.subtopic)) {
+        status.replaceChildren(element("p", "Gib dem neuen Ordner einen Namen.", "fehler"));
+        return;
+      }
+      for (const control of form.querySelectorAll<HTMLButtonElement>("button, select, input")) {
+        control.disabled = true;
+      }
+      void importAll(placed, media, failed, (text) => status.replaceChildren(element("p", text)));
+    });
+    showPage([
+      pageTitle("Importieren", "Wohin?",
+        "Vorausgewählt ist, was in der Datei steht. Wähle einen anderen Ordner oder lege einen neuen an."),
+      form,
+    ], place.home);
+  }
+
+  input.addEventListener("change", async () => {
+    const files = [...(input.files ?? [])];
+    input.value = ""; // damit dieselbe Datei erneut gewählt werden kann
+    if (files.length === 0) return;
+    const media = files.filter((file) => MEDIA.test(file.name));
+    const incoming: Incoming[] = [];
+    const failed: Report[] = [];
+    for (const file of files.filter((file) => !media.includes(file))) {
+      try {
+        const json = await file.text();
+        const result = parseChapter(json);
+        if (result.ok) incoming.push({ file, chapter: result.chapter, json });
+        else failed.push(failure(`${file.name} ist ungültig`, result.errors));
+      } catch (error) {
+        failed.push(failure(`${file.name}: Import fehlgeschlagen`, [String(error)]));
+      }
+    }
+    if (incoming.length > 0) askPlace(incoming, media, failed);
+    else await importAll([], media, failed, (text) => output.replaceChildren(element("p", text)));
   });
 
   const panel = element("section", [
@@ -159,4 +231,11 @@ export function createImportPanel(
     output,
   ], "bereich");
   return { panel, clear: () => output.replaceChildren(...(reports = [])) };
+}
+
+/** Die Lerndatei mit dem gewählten Ordner. Ohne Änderung bleibt sie Zeichen für Zeichen gleich. */
+function putInto(entry: Incoming, [topic, subtopic]: string[]): Incoming {
+  if (topic === entry.chapter.topic && subtopic === entry.chapter.subtopic) return entry;
+  const chapter = { ...entry.chapter, topic, subtopic };
+  return { ...entry, chapter, json: JSON.stringify(chapter, null, 2) };
 }

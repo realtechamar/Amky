@@ -112,6 +112,17 @@ try:
     wait("App zeigt den neuen Ort", lambda: js("return document.querySelector('.ort').textContent") == "Themen · Analysis")
     assert not (DATA / "inhalte/Mathe").exists(), "leerer Ordner bleibt liegen"
 
+    click("Umbenennen")
+    wait("Seite zum Umbenennen", lambda: js("return document.querySelector('h1').textContent") == "Unterthema umbenennen")
+    js("document.querySelector('input.feld').value='C/C++'")
+    click("Umbenennen")
+    wait("Unterthema umbenannt", lambda: js("return document.querySelector('h1').textContent") == "C/C++")
+    assert (DATA / "inhalte/Analysis/C_C++/Eins.json").exists()
+    click("Löschen")
+    click("Ja, löschen")
+    wait("Unterthema gelöscht", lambda: js("return document.querySelectorAll('.kachel').length") == 1)
+    assert not (DATA / "inhalte/Analysis").exists()
+
     js("document.querySelector('#marke').click()")
     click("Test")
     click("Audio")
