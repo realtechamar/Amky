@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Chapter } from "../src/format.ts";
-import { buildLibrary, chaptersIn, countContent, descend, findIdClash, folderAt, foldersIn, topicOrigin, type StoredFile } from "../src/library.ts";
+import { buildLibrary, chaptersIn, countContent, descend, findIdClash, folderAt, foldersIn, mediaPathsFor, topicOrigin, type StoredFile } from "../src/library.ts";
 
 function chapter(topic: string, subtopic: string, name: string): Chapter {
   return {
@@ -73,4 +73,17 @@ test("dieselbe id in zwei Kapiteln wird erkannt", () => {
   const library = buildLibrary([file(first), file(second)]);
   assert.equal(library.chapters.length, 1);
   assert.equal(library.problems.length, 1);
+});
+
+test("Audios und Bilder finden ihren Platz über den Dateinamen", () => {
+  const { chapters } = buildLibrary([["a", JSON.stringify({
+    format: "lernapp-v1", topic: "A", subtopic: "B", chapter: "C",
+    cards: [{ id: "1", front: "![x](bilder/netz/Plan.png)", back: "bilder/b/plan2.png `bilder/code.png`" }],
+    quiz: [{ id: "2", type: "typing", question: "bilder/a/x.png und bilder/b/x.png", answer: "1" }],
+    audio: "audio/a/Übung.mp3",
+  })]]);
+  assert.deepEqual(mediaPathsFor("plan.png", chapters), ["bilder/netz/Plan.png"]);
+  assert.deepEqual(mediaPathsFor("U\u0308bung.mp3", chapters), ["audio/a/Übung.mp3"]);
+  assert.equal(mediaPathsFor("x.png", chapters).length, 2);
+  assert.deepEqual(mediaPathsFor("code.png", chapters), []);
 });

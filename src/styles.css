@@ -36,7 +36,7 @@ body {
   box-sizing: border-box;
   max-width: 70rem;
   margin: 0 auto;
-  padding: 2rem 2rem 3rem;
+  padding: max(2rem, env(safe-area-inset-top)) 2rem max(3rem, env(safe-area-inset-bottom));
 }
 
 /* Kopfzeile */
@@ -862,7 +862,7 @@ pre code {
 
 @media (max-width: 40rem) {
   body {
-    padding: 1.25rem 1rem 2rem;
+    padding: max(1.25rem, env(safe-area-inset-top)) 1rem max(2rem, env(safe-area-inset-bottom));
   }
 
   h1,
@@ -881,5 +881,24 @@ pre code {
 
   .audio .umrandet {
     margin-left: 0;
+  }
+}
+
+.hinweis-box {
+  margin-bottom: 1.75rem;
+}
+
+/* Aussparung am Handy im Querformat */
+@supports (padding: env(safe-area-inset-left)) {
+  html {
+    padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  }
+}
+
+/* Unter 16 px vergrössert Safari auf dem iPhone beim Tippen die ganze Seite. */
+@media (pointer: coarse) {
+  .feld,
+  .antwort {
+    font-size: 16px;
   }
 }

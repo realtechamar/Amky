@@ -1,15 +1,16 @@
-// Verbindung zu den Rust-Commands in src-tauri/src/storage.rs
+// Speichern und Laden: in der App über Rust (src-tauri/src/storage.rs), im Browser über IndexedDB
 import type { Chapter } from "./format.ts";
 import type { StoredFile } from "./library.ts";
+import { tauri } from "./platform.ts";
 
 export type { StoredFile };
 
-type Invoke = <T>(command: string, args?: Record<string, unknown>) => Promise<T>;
-
-function call<T>(command: string, args?: Record<string, unknown>): Promise<T> {
-  const tauri = (window as { __TAURI__?: { core: { invoke: Invoke } } }).__TAURI__;
-  if (!tauri) return Promise.reject("Speichern geht bisher nur in der Desktop-App.");
-  return tauri.core.invoke<T>(command, args);
+async function call<T>(command: string, args: Record<string, unknown> = {}): Promise<T> {
+  const app = tauri();
+  if (app) return app.invoke<T>(command, args);
+  const commands = (await import("./storage-web.ts")).webCommands as unknown as
+    Record<string, (args: Record<string, unknown>) => Promise<T>>;
+  return commands[command](args);
 }
 
 const place = ({ topic, subtopic, chapter }: Chapter) => ({ topic, subtopic, chapter });
@@ -42,6 +43,19 @@ export const saveProgress = (json: string) => call<void>("save_progress", { json
 
 /** Liest eine Datei aus `bilder/` oder `audio/`. */
 export const readMedia = (path: string) => call<ArrayBuffer>("read_media", { path });
+
+const CHUNK_BYTES = 256 * 1024;
+
+/** Legt eine Datei in `bilder/` oder `audio/` ab, eine vorhandene wird ersetzt. */
+export async function saveMedia(path: string, file: Blob): Promise<void> {
+  if (!tauri()) return call("save_media", { path, bytes: await file.arrayBuffer() });
+  // In Stücken, damit grosse Audios nicht mehrfach ganz im RAM liegen
+  for (let start = 0; start === 0 || start < file.size; start += CHUNK_BYTES) {
+    const end = start + CHUNK_BYTES;
+    const bytes = Array.from(new Uint8Array(await file.slice(start, end).arrayBuffer()));
+    await call("save_media", { path, bytes, first: start === 0, last: end >= file.size });
+  }
+}
 
 /** Fragt nach dem Speicherort und kopiert das Audio dorthin; null = abgebrochen */
 export const saveAudio = (path: string) => call<string | null>("save_audio", { path });
