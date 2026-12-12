@@ -10,6 +10,12 @@ export function withKey(button: HTMLButtonElement, key: string): HTMLButtonEleme
   return button;
 }
 
+export function withoutKey(button: HTMLButtonElement): void {
+  delete button.dataset.key;
+  delete button.dataset.hint;
+  button.removeAttribute("aria-keyshortcuts");
+}
+
 export function setupShortcuts(): void {
   document.addEventListener("keydown", (event) => {
     if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
