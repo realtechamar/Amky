@@ -12,19 +12,21 @@ import { setupShortcuts } from "./shortcuts.ts";
 import { showStats } from "./stats-view.ts";
 import { getDataDir, getDevice, listChapters } from "./storage.ts";
 import { setupTheme } from "./theme.ts";
-import { showTopic } from "./topic.ts";
+import { showFolder, type Place } from "./topic.ts";
 
-let library: Library = { chapters: [], problems: [] };
+let library: Library = buildLibrary([]);
 /** null, solange das Gerät noch keinen Namen hat */
 let device: string | null = null;
 let suggestion = "";
+
+const place: Place = { library: () => library, reload: loadLibrary, home: showHome };
 
 const importer = createImportPanel(async () => {
   await loadLibrary();
   showHome();
 }, () => showCreate(library.chapters, async (chapter) => {
   await loadLibrary();
-  showTopic(library.chapters, [chapter.topic], showHome);
+  showFolder(place, [chapter.topic, chapter.subtopic]);
 }, showHome));
 
 async function loadLibrary(): Promise<void> {
@@ -32,7 +34,7 @@ async function loadLibrary(): Promise<void> {
     await getDataDir(); // legt den Ordner an, falls er fehlt
     library = buildLibrary(await listChapters());
   } catch (error) {
-    library = { chapters: [], problems: [String(error)] };
+    library = { ...buildLibrary([]), problems: [String(error)] };
   }
 }
 
@@ -45,7 +47,7 @@ function showHome(): void {
   showPage([
     ...installHint(),
     ...homeView(library, name, importer.panel, {
-      openTopic: (folder) => showTopic(library.chapters, folder.path, showHome),
+      openTopic: (folder) => showFolder(place, folder.path),
       openStats: () => void showStats(showHome),
       openSettings: () => showSettings(name, {
         onFolder: openFolder,
@@ -67,7 +69,9 @@ function installHint(): HTMLElement[] {
 
 /** Nach dem Start und nach einem Wechsel des Datenordners */
 async function openFolder(): Promise<void> {
-  const problems = await installLessons().catch((error) => [String(error)]);
+  const problems = await installLessons(() =>
+    showPage([element("p", "Lerninhalte werden eingerichtet …", "unterzeile")], null),
+  ).catch((error) => [String(error)]);
   await loadLibrary();
   // Ist der ganze Ordner nicht erreichbar, steht das schon da.
   library.problems.push(...problems.filter((problem) => !library.problems.includes(problem)));

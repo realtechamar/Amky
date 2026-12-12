@@ -108,6 +108,18 @@ export const webCommands = {
     return key;
   },
 
+  move_chapter: async ({ path, json, ...place }: Place & { path: string; json: string }) => {
+    const [from, to] = [`inhalte/${path}`, chapterKey(place)];
+    if (from !== to) {
+      if ((await read(to)) !== undefined) throw "Kapitel existiert bereits";
+      // In einem Schritt, damit das Kapitel nie doppelt oder gar nicht da ist
+      await run("readwrite", (store) => {
+        store.delete(from);
+        return store.put(json, to);
+      });
+    } else await write(to, json);
+  },
+
   load_progress: async () => {
     const own = `${await deviceName()}.json`;
     const files = await list("fortschritt");

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Chapter } from "../src/format.ts";
-import { buildLibrary, chaptersIn, countContent, descend, findIdClash, folderAt, foldersIn, mediaPathsFor, topicOrigin, type StoredFile } from "../src/library.ts";
+import { buildLibrary, chaptersIn, countContent, findIdClash, folderAt, foldersIn, mediaPathsFor, topicOrigin, type StoredFile } from "../src/library.ts";
 
 function chapter(topic: string, subtopic: string, name: string): Chapter {
   return {
@@ -30,14 +30,12 @@ test("Ordner sind auf jeder Ebene gruppiert und natürlich sortiert", () => {
   assert.equal(chaptersIn(chapters, ["Bash", "Dateien"]).length, 2);
 });
 
-test("Ebenen mit nur einem Ordner werden übersprungen", () => {
+test("jeder Ordner zählt alles, was darunter liegt", () => {
   const { chapters } = buildLibrary([
     file(chapter("Bash", "Dateien", "1")),
     file(chapter("KI", "Basis", "1")),
     file(chapter("KI", "Basis", "2")),
   ]);
-  assert.deepEqual(descend(chapters, ["Bash"]), ["Bash", "Dateien", "1"]);
-  assert.deepEqual(descend(chapters, ["KI"]), ["KI", "Basis"]);
   assert.deepEqual(countContent(folderAt(chapters, ["Bash"])), ["1 Karte", "0 Quizfragen"]);
   assert.deepEqual(countContent(folderAt(chapters, ["KI"])), ["2 Karten", "0 Quizfragen"]);
 });
@@ -45,8 +43,12 @@ test("Ebenen mit nur einem Ordner werden übersprungen", () => {
 test("ein Thema gilt nur als selbst erstellt, wenn alles darin selbst erstellt ist", () => {
   const imported = chapter("A", "B", "1");
   const own = { ...chapter("A", "B", "2"), cards: [{ id: "eigen-1", front: "a", back: "b" }] };
-  assert.equal(topicOrigin(folderAt([own], ["A"])), "Selbst erstellt");
-  assert.equal(topicOrigin(folderAt([own, imported], ["A"])), "Importiert");
+  const origin = (chapters: Chapter[], shipped: string[] = []) => topicOrigin(folderAt(chapters, ["A"]), new Set(shipped));
+  assert.equal(origin([own]), "Selbst erstellt");
+  assert.equal(origin([own, imported]), "Importiert");
+  assert.equal(origin([imported], ["A-B-1"]), "Vorinstalliert");
+  assert.equal(origin([own, imported], ["A-B-1"]), "Importiert");
+  assert.equal(origin([own, imported], ["A-B-1", "eigen-1"]), "Vorinstalliert");
 });
 
 test("gleichnamige Unterthemen verschiedener Themen bleiben getrennt", () => {

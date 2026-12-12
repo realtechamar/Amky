@@ -105,6 +105,44 @@ pub fn save_chapter(
     Ok(file.display().to_string())
 }
 
+/// Verschiebt ein Kapitel. `path` ist die Datei relativ zu `inhalte/`, `json` ihr neuer Inhalt.
+#[tauri::command]
+pub fn move_chapter(
+    app: AppHandle,
+    path: String,
+    topic: String,
+    subtopic: String,
+    chapter: String,
+    json: String,
+) -> Result<(), String> {
+    if path.is_empty() || !Path::new(&path).components().all(|p| matches!(p, Component::Normal(_))) {
+        return Err(format!("{path}: kein Pfad in inhalte/"));
+    }
+    let dir = configured_dir(&app)?;
+    let root = dir.join("inhalte");
+    let target = chapter_file(&dir, &topic, &subtopic, &chapter);
+    move_file(&root, &root.join(path), &target, &json).map_err(|e| describe(&target, e))
+}
+
+fn move_file(root: &Path, source: &Path, target: &Path, json: &str) -> io::Result<()> {
+    let from = fs::canonicalize(source)?;
+    if target.exists() && from == fs::canonicalize(target)? {
+        return write_atomic(source, json); // nur der Titel ändert sich, nicht der Dateiname
+    }
+    save(target, json, false)?;
+    if let Err(e) = fs::remove_file(source) {
+        let _ = fs::remove_file(target); // sonst gäbe es das Kapitel doppelt
+        return Err(e);
+    }
+    // Leere Ordner aufräumen. remove_dir löscht nie einen Ordner mit Inhalt.
+    for folder in source.ancestors().skip(1).take_while(|folder| *folder != root) {
+        if fs::remove_dir(folder).is_err() {
+            break;
+        }
+    }
+    Ok(())
+}
+
 /// Eigene Fortschrittsdatei und die der anderen Geräte.
 #[tauri::command]
 pub fn load_progress(app: AppHandle) -> Result<(Option<String>, Vec<StoredFile>), String> {
@@ -521,6 +559,30 @@ mod tests {
         fs::write(dir.join("fortschritt/IdeaPad-Xubuntu.json"), "{}").unwrap();
         assert_eq!(existing_progress(&dir, "ideapad-xubuntu").as_deref(), Some("IdeaPad-Xubuntu"));
         assert_eq!(existing_progress(&dir, "IdeaPad-Ubuntu"), None);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn chapters_move_between_folders() {
+        let dir = std::env::temp_dir().join(format!("amky-move-{}", std::process::id()));
+        prepare(&dir).unwrap();
+        let root = dir.join("inhalte");
+        let (a, b) = (chapter_file(&dir, "A", "B", "1"), chapter_file(&dir, "A", "B", "2"));
+        save(&a, "a", false).unwrap();
+        save(&b, "b", false).unwrap();
+
+        // Besetztes Ziel: nichts ändert sich.
+        assert!(move_file(&root, &a, &b, "neu").is_err());
+        assert_eq!(fs::read_to_string(&a).unwrap(), "a");
+        assert_eq!(fs::read_to_string(&b).unwrap(), "b");
+
+        move_file(&root, &a, &chapter_file(&dir, "X", "Y", "1"), "a2").unwrap();
+        assert_eq!(fs::read_to_string(root.join("X/Y/1.json")).unwrap(), "a2");
+        assert!(!a.exists() && b.exists());
+        move_file(&root, &b, &b, "b2").unwrap();
+        assert_eq!(fs::read_to_string(&b).unwrap(), "b2");
+        move_file(&root, &b, &chapter_file(&dir, "X", "Y", "2"), "b3").unwrap();
+        assert!(!root.join("A").exists() && root.exists());
         fs::remove_dir_all(&dir).unwrap();
     }
 
