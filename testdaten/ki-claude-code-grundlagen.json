@@ -1,0 +1,35 @@
+{
+  "format": "lernapp-v1",
+  "topic": "KI",
+  "subtopic": "Claude Code",
+  "chapter": "Grundlagen",
+  "cards": [
+    { "id": "ki-claude-code-grundlagen-001", "front": "Wie startest du Claude Code im Terminal?", "back": "`claude`" },
+    { "id": "ki-claude-code-grundlagen-002", "front": "Wie beendest du eine Claude-Code-Sitzung?", "back": "`/exit`" },
+    { "id": "ki-claude-code-grundlagen-003", "front": "Wie setzt du die letzte Sitzung im selben Ordner fort?", "back": "`claude --continue`" },
+    { "id": "ki-claude-code-grundlagen-004", "front": "Wie stellst du eine Zwischenfrage, ohne Claude Code zu unterbrechen?", "back": "`/btw`" },
+    { "id": "ki-claude-code-grundlagen-005", "front": "Mit welchem Befehl verbindest du eine Sitzung mit dem Handy?", "back": "`/remote-control`" },
+    { "id": "ki-claude-code-grundlagen-006", "front": "Wo änderst du Einstellungen wie Push-Nachrichten?", "back": "`/config`" },
+    { "id": "ki-claude-code-grundlagen-007", "front": "Mit welcher Tastenkombination wechselst du den Berechtigungsmodus?", "back": "Shift + Tab" },
+    { "id": "ki-claude-code-grundlagen-008", "front": "Welche Dateien liest Claude Code automatisch als Projektregeln?", "back": "`CLAUDE.md` oder `AGENTS.md`" },
+    { "id": "ki-claude-code-grundlagen-009", "front": "Was macht der Auto-Modus?", "back": "Claude prüft Befehle selbst und blockiert riskante." },
+    { "id": "ki-claude-code-grundlagen-010", "front": "Was bedeutet Autocompact?", "back": "Ältere Teile einer langen Sitzung werden automatisch zusammengefasst." },
+    { "id": "ki-claude-code-grundlagen-011", "front": "Was bestätigst du beim ersten Öffnen eines Ordners?", "back": "Dass du dem Ordner vertraust." },
+    { "id": "ki-claude-code-grundlagen-012", "front": "Mit welcher Taste unterbrichst du Claude Code während der Arbeit?", "back": "`Esc`" },
+    { "id": "ki-claude-code-grundlagen-013", "front": "Teilen sich Claude-Chat und Claude Code das Kontingent des Abos?", "back": "Ja." },
+    { "id": "ki-claude-code-grundlagen-014", "front": "Warum lohnt sich nach einer grossen Aufgabe eine neue Sitzung?", "back": "Sie braucht weniger Tokens und liest die Regeln frisch ein." },
+    { "id": "ki-claude-code-grundlagen-015", "front": "Was macht einen guten Auftrag an Claude aus?", "back": "Klar und konkret sagen, welches Ergebnis du willst." }
+  ],
+  "quiz": [
+    { "id": "ki-claude-code-grundlagen-q001", "type": "typing", "question": "Befehl zum Beenden einer Claude-Code-Sitzung?", "answer": "/exit" },
+    { "id": "ki-claude-code-grundlagen-q002", "type": "typing", "question": "Befehl für eine Zwischenfrage ohne Unterbrechung?", "answer": "/btw" },
+    { "id": "ki-claude-code-grundlagen-q003", "type": "typing", "question": "Befehl, um die letzte Sitzung im Terminal fortzusetzen?", "answer": "claude --continue" },
+    { "id": "ki-claude-code-grundlagen-q004", "type": "typing", "question": "Befehl für die Einstellungen in Claude Code?", "answer": "/config" },
+    { "id": "ki-claude-code-grundlagen-q005", "type": "choice", "question": "Welche Dateien liest Claude Code als Projektregeln?", "options": ["CLAUDE.md", "AGENTS.md", "README.txt", "config.ini"], "correct": [0, 1] },
+    { "id": "ki-claude-code-grundlagen-q006", "type": "choice", "question": "Was passiert im Auto-Modus?", "options": ["Claude prüft Befehle selbst und blockiert riskante", "Claude fragt bei jedem Befehl nach", "Claude führt alles ohne Prüfung aus", "Claude darf keine Befehle ausführen"], "correct": [0] },
+    { "id": "ki-claude-code-grundlagen-q007", "type": "choice", "question": "Welche Taste unterbricht Claude Code während der Arbeit?", "options": ["Esc", "Enter", "Tab", "F5"], "correct": [0] },
+    { "id": "ki-claude-code-grundlagen-q008", "type": "choice", "question": "Was spart Tokens?", "options": ["Nach grossen Aufgaben eine neue Sitzung starten", "Kurze, klare Aufträge geben", "Sehr lange Sitzungen ohne Pause", "Dieselbe Frage mehrmals stellen"], "correct": [0, 1] },
+    { "id": "ki-claude-code-grundlagen-q009", "type": "choice", "question": "Was brauchst du für Remote Control?", "options": ["Ein bezahltes Abo wie Pro", "Einen API-Schlüssel", "Einen Mac", "Ein Android-Handy"], "correct": [0] },
+    { "id": "ki-claude-code-grundlagen-q010", "type": "choice", "question": "Was tust du, bevor du einem fremden Ordner vertraust?", "options": ["Prüfen, was darin liegt", "Ihn löschen", "Ihn umbenennen", "Nichts, immer vertrauen"], "correct": [0] }
+  ]
+}
