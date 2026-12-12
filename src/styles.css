@@ -4,19 +4,25 @@
 /* Farben aus design/README.md. light-dark() folgt color-scheme, das src/theme.ts setzt. */
 :root {
   color-scheme: light dark;
-  --grund: light-dark(#ffffff, #160407);
-  --flaeche: light-dark(#faf6f7, #220a10);
-  --weich: light-dark(#f4e6ea, #3a1019);
-  --linie: light-dark(#ead9dd, #4a1c27);
-  --strich: light-dark(#d9bcc3, #6b3442);
+  --grund: light-dark(#f6e4e9, #160407);
+  --flaeche: light-dark(#ecccd5, #2e1018);
+  --weich: light-dark(#e3b9c5, #45172a);
+  --linie: light-dark(#d8a9b6, #5e2836);
+  --strich: light-dark(#c48d9d, #7a3a4b);
   --text: light-dark(#1f1416, #f7eef0);
   --leise: light-dark(#57474b, #c9b2b8);
   --akzent: #7a1f33;
   --auf-akzent: #ffffff;
   --ring: light-dark(#7a1f33, #e07a91);
-  --fehler: light-dark(#b3261e, #ff8a80);
-  --richtig: light-dark(#1b6e2c, #8fd19e);
+  --fehler: light-dark(#9c1710, #ff8a80);
+  --richtig: light-dark(#14582a, #8fd19e);
   --code: var(--weich);
+  /* Logo: hell wie logo-heller-hintergrund.svg, dunkel wie logo-auf-burgunderrot.svg */
+  --logo: light-dark(#7a1f33, #f4e6ea);
+  --logo-koerper: light-dark(#5e1727, #f4e6ea);
+  --logo-strich: light-dark(#d9bcc3, #f4e6ea);
+  --logo-innen: light-dark(#f4e6ea, #7a1f33);
+  --logo-auge: light-dark(#ffffff, #7a1f33);
   --radius: 0.75rem;
   accent-color: var(--ring);
   font: 500 0.9375rem/1.5 Ubuntu, system-ui, sans-serif;
@@ -62,7 +68,7 @@ body {
   padding: 0;
   border: none;
   background: none;
-  color: var(--ring);
+  color: var(--logo);
   font-size: 2.25rem;
   font-weight: 700;
   line-height: 1.2;
@@ -81,10 +87,6 @@ body {
 .unterseite #marke svg {
   width: 3rem;
   height: 3rem;
-}
-
-.schnabel {
-  fill: light-dark(#7a1f33, #f4e6ea);
 }
 
 #umschalter {
@@ -331,7 +333,7 @@ label {
 .etikett {
   padding: 0.1rem 0.6rem;
   border-radius: 1rem;
-  background: light-dark(#f4e6ea, #3a1019);
+  background: light-dark(#f4e6ea, #5e2836);
   color: light-dark(#7a1f33, #f4c6d1);
   font-size: 0.75rem;
 }
@@ -846,7 +848,7 @@ pre code {
 
 .hljs-keyword,
 .hljs-built_in {
-  color: light-dark(#a0217c, #f29bd4);
+  color: light-dark(#8a1a6a, #f29bd4);
 }
 
 .hljs-string {
@@ -855,7 +857,7 @@ pre code {
 
 .hljs-number,
 .hljs-variable {
-  color: light-dark(#1a5fb4, #99c1f1);
+  color: light-dark(#134a91, #99c1f1);
 }
 
 /* Schmale Fenster und iPhone */
