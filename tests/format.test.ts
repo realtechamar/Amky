@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { parseChapter } from "../src/format.ts";
+
+const json = readFileSync(
+  new URL("../testdaten/bash-dateien-grundbefehle.json", import.meta.url),
+  "utf8",
+);
+
+/** Ändert eine Kopie der Testdatei und gibt die gemeldeten Fehler zurück. */
+function errorsAfter(change: (data: any) => void): string[] {
+  const data = JSON.parse(json);
+  change(data);
+  const result = parseChapter(JSON.stringify(data));
+  return result.ok ? [] : result.errors;
+}
+
+test("Testdatei ist gültig", () => {
+  const result = parseChapter(json);
+  assert.ok(result.ok);
+  assert.equal(result.chapter.topic, "Bash");
+  assert.equal(result.chapter.cards.length, 10);
+  assert.equal(result.chapter.quiz.length, 5);
+});
+
+test("kaputtes JSON und fremdes Format werden abgelehnt", () => {
+  assert.equal(parseChapter("{").ok, false);
+  assert.equal(parseChapter("[]").ok, false);
+  assert.equal(errorsAfter((d) => (d.format = "lernapp-v2")).length, 1);
+});
+
+test("doppelte id wird auch zwischen Karten und Quiz erkannt", () => {
+  const errors = errorsAfter((d) => (d.quiz[0].id = d.cards[0].id));
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /doppelt/);
+});
+
+test("choice braucht genau 4 Optionen und gültige Indizes", () => {
+  assert.equal(errorsAfter((d) => d.quiz[2].options.pop()).length, 1);
+  for (const correct of [[], [4], [-1], [0, 0], ["0"]]) {
+    assert.equal(errorsAfter((d) => (d.quiz[2].correct = correct)).length, 1);
+  }
+});
+
+test("alle Fehler werden gesammelt", () => {
+  const errors = errorsAfter((d) => {
+    d.topic = "";
+    d.cards[0].back = " ";
+    d.quiz[0].type = "unbekannt";
+  });
+  assert.equal(errors.length, 3);
+});

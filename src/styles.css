@@ -1,0 +1,24 @@
+:root {
+  color-scheme: light dark;
+  --text: light-dark(#1c1c1e, #f2f2f2);
+  --flaeche: light-dark(#ffffff, #1c1c1e);
+  --fehler: light-dark(#b3261e, #ff8a80);
+  font-family: system-ui, sans-serif;
+  color: var(--text);
+  background: var(--flaeche);
+}
+
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+.fehler {
+  color: var(--fehler);
+}
