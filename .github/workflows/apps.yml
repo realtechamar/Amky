@@ -48,11 +48,17 @@ jobs:
       - name: Paket installieren
         run: |
           apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y ./paket/*.deb webkit2gtk-driver xvfb python3 dbus-x11
+          # Das Testwerkzeug heisst je nach System anders. Das Paket selbst zuerst und allein installieren:
+          # So fällt auf, wenn ihm eine Abhängigkeit fehlt.
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get install -y ./paket/*.deb
+          apt-get install -y xvfb python3 dbus-x11 pulseaudio
+          apt-get install -y webkitgtk-webdriver || apt-get install -y webkit2gtk-driver
       - name: App starten und prüfen
         env: { HOME: /tmp/amky-test, PYTHONIOENCODING: utf-8 }
         run: |
           mkdir -p "$HOME" bilder
+          pulseaudio --start --exit-idle-time=-1 || true # Ausgabe ins Leere, ein Container hat keinen Ton
           dbus-run-session -- xvfb-run -a python3 scripts/linux-test.py bilder
       - if: always()
         uses: actions/upload-artifact@v7
@@ -108,17 +114,37 @@ jobs:
           name: amky-android
           path: apk/amky-arm64.apk
           if-no-files-found: error
-      - name: Im Emulator prüfen
+      - uses: actions/upload-artifact@v7
+        with:
+          name: amky-android-emulator
+          path: apk/amky-x86_64.apk
+          retention-days: 1
+
+  android-test:
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: amky-android-emulator, path: apk }
+      - name: Emulator starten
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools" | tr ':' '\n' >> "$GITHUB_PATH"
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
-          yes | sdkmanager --install emulator platform-tools "system-images;android-35;google_apis;x86_64" > /dev/null
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME" bilder
+          df -h / | tail -1
+          yes | sdkmanager --install emulator platform-tools "system-images;android-35;google_apis;x86_64" > /dev/null || true
           echo no | avdmanager create avd -n test -k "system-images;android-35;google_apis;x86_64" -d pixel_6
-          emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
-          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
-          mkdir -p bilder
-          bash scripts/android-test.sh apk/amky-x86_64.apk bilder
+          emulator -accel-check || true
+          nohup emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect > bilder/emulator.log 2>&1 &
+          timeout 500 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' \
+            || { tail -60 bilder/emulator.log; exit 1; }
+      - name: App im Emulator prüfen
+        run: bash scripts/android-test.sh apk/amky-x86_64.apk bilder
       - if: always()
         uses: actions/upload-artifact@v7
         with:
