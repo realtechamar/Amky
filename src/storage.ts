@@ -75,6 +75,10 @@ export async function moveChapter(path: string, to: ChapterPlace): Promise<void>
   await call("move_chapter", { ...place(to), path, json: JSON.stringify(moved, null, 2) });
 }
 
+/** Speichert ein bearbeitetes Kapitel, auch unter neuem Namen. `path`: bisherige Datei relativ zu `inhalte/` */
+export const updateChapter = (path: string, chapter: Chapter) =>
+  call<void>("move_chapter", { ...place(chapter), path, json: JSON.stringify(chapter, null, 2) });
+
 /** Löscht ein Kapitel. `path`: Datei relativ zu `inhalte/` */
 export const deleteChapter = (path: string) => call<void>("delete_chapter", { path });
 

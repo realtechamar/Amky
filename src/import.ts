@@ -94,7 +94,7 @@ export function createImportPanel(place: Place, openCreate: () => void): ImportP
     const question = chapterReport(
       chapter,
       false,
-      element("p", "Dieses Kapitel ist schon gespeichert. Ersetzen?"),
+      element("p", "Dieses Kapitel ist schon gespeichert, aber mit anderem Inhalt. Ersetzen? Deine Änderungen daran gehen dabei verloren."),
       element("div", [
         button("Ersetzen", async () => answer(await save(chapter, json, true))),
         button("Behalten", () => void answer(kept())),

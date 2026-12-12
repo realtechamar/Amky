@@ -2,7 +2,8 @@
 import { showAudio } from "./audio-view.ts";
 import { showCards } from "./cards-view.ts";
 import { button, choice, element, pageTitle, plural } from "./dom.ts";
-import { CHAPTER_DEPTH, countContent, folderAt, foldersIn, formatPath, type Folder, type Library } from "./library.ts";
+import { CHAPTER_DEPTH, countContent, folderAt, foldersIn, formatPath, titles, type Folder, type Library } from "./library.ts";
+import { showEdit } from "./editor-view.ts";
 import { deleteControl, showMove, showRename } from "./manage-view.ts";
 import { startTimer, timerPanel } from "./pomodoro-view.ts";
 import { showQuiz } from "./quiz-view.ts";
@@ -50,13 +51,14 @@ export function showFolder(place: Place, path: string[]): void {
   ])];
 
   const manage = element("section", [], "verwalten");
+  const open = (moved: string[]) => showFolder(place, moved);
+  manage.append(button("Bearbeiten", () => {
+    if (isChapter) void showEdit(place, folder.chapters[0], (saved) => open(titles(saved)), here);
+    else showRename(place, folder, here, open);
+  }, "umrandet"));
   // Ein Thema liegt selbst in keinem Ordner.
   if (parent.length > 0) {
-    const open = (moved: string[]) => showFolder(place, moved);
-    manage.append(
-      button("In anderen Ordner verschieben", () => showMove(place, folder, here, open), "umrandet"),
-      button("Umbenennen", () => showRename(place, folder, here, open), "umrandet"),
-    );
+    manage.append(button("In anderen Ordner verschieben", () => showMove(place, folder, here, open), "umrandet"));
   }
   manage.append(resetControl(
     "Fortschritt zurücksetzen",
@@ -66,7 +68,7 @@ export function showFolder(place: Place, path: string[]): void {
     () => resetCardProgress(cardIds),
     cards,
   ));
-  if (parent.length > 0) manage.append(deleteControl(place, folder, back));
+  manage.append(deleteControl(place, folder, back));
 
   showPage([
     pageTitle(["Themen", ...parent].join(" · "), folder.name, countContent(folder).join(" und ")),

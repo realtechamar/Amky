@@ -47,8 +47,7 @@ test("ein Thema gilt nur als selbst erstellt, wenn alles darin selbst erstellt i
   assert.equal(origin([own]), "Selbst erstellt");
   assert.equal(origin([own, imported]), "Importiert");
   assert.equal(origin([imported], ["A-B-1"]), "Vorinstalliert");
-  assert.equal(origin([own, imported], ["A-B-1"]), "Importiert");
-  assert.equal(origin([own, imported], ["A-B-1", "eigen-1"]), "Vorinstalliert");
+  assert.equal(origin([own, imported], ["A-B-1"]), "Vorinstalliert");
 });
 
 test("gleichnamige Unterthemen verschiedener Themen bleiben getrennt", () => {

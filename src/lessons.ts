@@ -1,6 +1,6 @@
 // Richtet die mitgelieferten Lerninhalte (Ordner lerninhalte/) im Datenordner ein
 import { prepareLessons, lessonIdsOf, type Lesson } from "./lesson-prepare.ts";
-import { buildLibrary, findIdClash, titles } from "./library.ts";
+import { buildLibrary, findIdClash, mediaPaths, titles } from "./library.ts";
 import { getDataDir, listChapters, loadChapter, readMedia, saveChapter, saveMedia } from "./storage.ts";
 
 /** Alle `id`s der mitgelieferten Lerninhalte. Daran erkennt die Startseite „Vorinstalliert“. */
@@ -51,9 +51,14 @@ export async function installLessons(onCopy: () => void): Promise<string[]> {
     return saved !== null || action === "create";
   }
 
+  let used: Set<string> | undefined;
+
   async function installMedia(source: string, target: string): Promise<void> {
     const address = lessonMedia[source]; // ändert sich beim Bauen mit dem Inhalt
     if (known[target] === address) return;
+    // Hat der Nutzer das Audio ersetzt oder entfernt, braucht es niemand mehr.
+    used ??= mediaPaths(buildLibrary(await listChapters()).chapters);
+    if (!used.has(target)) return;
     // Beim ersten Mal nichts überschreiben, was schon da ist, z. B. von einem anderen Gerät
     const exists = known[target] === undefined && await readMedia(target).then(() => true, () => false);
     if (!exists) {
@@ -65,19 +70,22 @@ export async function installLessons(onCopy: () => void): Promise<string[]> {
     known[target] = address;
   }
 
-  for (const lesson of lessons) {
-    let name = lesson.chapter.chapter;
+  const attempt = async (name: string, action: () => Promise<void>) => {
     try {
-      if (!(await installChapter(lesson))) continue;
-      for (const [source, target] of lesson.media) {
-        name = target;
-        await installMedia(source, target);
-      }
+      await action();
     } catch (error) {
       problems.push(`„${name}“ liess sich nicht einrichten: ${error}`);
     } finally {
       localStorage.setItem(key, JSON.stringify(known));
     }
+  };
+  // Zuerst alle Kapitel: Erst sie sagen, welche Audios und Bilder gebraucht werden.
+  const media: Lesson["media"][number][] = [];
+  for (const lesson of lessons) {
+    await attempt(lesson.chapter.chapter, async () => {
+      if (await installChapter(lesson)) media.push(...lesson.media);
+    });
   }
+  for (const [source, target] of media) await attempt(target, () => installMedia(source, target));
   return problems;
 }

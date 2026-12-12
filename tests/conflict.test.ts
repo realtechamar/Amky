@@ -18,9 +18,15 @@ test("gleiche Fassung wird behalten", () => {
   assert.equal(decisionAfter(() => {}), "keep");
 });
 
-test("sind alle alten ids vorhanden, wird ersetzt", () => {
+test("kommt nur etwas dazu, wird ersetzt", () => {
   assert.equal(decisionAfter((c) => c.cards.push({ id: "neu", front: "a", back: "b" })), "replace");
-  assert.equal(decisionAfter((c) => (c.cards[0].back = "korrigiert")), "replace");
+  assert.equal(resolveConflict({ ...existing, audio: undefined }, { ...existing, audio: "audio/a.mp3" }), "replace");
+});
+
+test("eigene Änderungen gehen nie still verloren", () => {
+  assert.equal(decisionAfter((c) => (c.cards[0].back = "anders")), "ask");
+  assert.equal(resolveConflict({ ...existing, audio: "audio/eigen.mp3" }, { ...existing, audio: "audio/a.mp3" }), "ask");
+  assert.equal(resolveConflict({ ...existing, audio: "audio/eigen.mp3" }, { ...existing, audio: undefined }), "ask");
 });
 
 test("fehlt eine alte id bei Karten oder Quiz, wird gefragt", () => {

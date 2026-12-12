@@ -40,6 +40,6 @@ Wo ein Kapitel in der App erscheint, steht in der Lerndatei: `topic` (Thema), `s
 
 - Beim Bauen prüft Amky alle Dateien. Stimmt etwas nicht, bricht der Bau ab und nennt Datei und Fehler.
 - Änderst du hier eine Datei und installierst die neue App, ersetzt sie die alte Fassung. Was du in der App
-  gelöscht, verschoben oder selbst geändert hast, bleibt, wie es ist.
+  gelöscht, verschoben oder bearbeitet hast, bleibt, wie es ist.
 - Grosse MP3-Dateien machen den Installer grösser. Für einzelne neue Kapitel brauchst du keinen Neubau:
   „Importieren“ auf der Startseite genügt.

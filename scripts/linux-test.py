@@ -112,12 +112,26 @@ try:
     wait("App zeigt den neuen Ort", lambda: js("return document.querySelector('.ort').textContent") == "Themen · Analysis")
     assert not (DATA / "inhalte/Mathe").exists(), "leerer Ordner bleibt liegen"
 
-    click("Umbenennen")
-    wait("Seite zum Umbenennen", lambda: js("return document.querySelector('h1').textContent") == "Unterthema umbenennen")
+    click("Bearbeiten")
+    wait("Seite zum Bearbeiten", lambda: js("return document.querySelector('h1').textContent") == "Unterthema bearbeiten")
     js("document.querySelector('input.feld').value='C/C++'")
-    click("Umbenennen")
+    click("Speichern")
     wait("Unterthema umbenannt", lambda: js("return document.querySelector('h1').textContent") == "C/C++")
     assert (DATA / "inhalte/Analysis/C_C++/Eins.json").exists()
+
+    stored = lambda: json.loads((DATA / "inhalte/Analysis/C_C++/Eins.json").read_text("utf8"))
+    before = stored()
+    click("Eins")
+    click("Bearbeiten")
+    wait("Editor", lambda: js("return document.querySelector('h1').textContent") == "Kapitel bearbeiten")
+    js("document.querySelectorAll('textarea')[1].value='Geändert'")
+    shot("editor")
+    click("Speichern")
+    wait("Karte geändert", lambda: stored()["cards"][0]["back"] == "Geändert")
+    assert [card["id"] for card in stored()["cards"]] == [card["id"] for card in before["cards"]]
+    assert stored()["quiz"] == before["quiz"]
+    wait("Zurück im Kapitel", lambda: js("return document.querySelector('h1').textContent") == "Eins")
+    click("Zurück")
     click("Löschen")
     click("Ja, löschen")
     wait("Unterthema gelöscht", lambda: js("return document.querySelectorAll('.kachel').length") == 1)
