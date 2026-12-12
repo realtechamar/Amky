@@ -149,7 +149,7 @@ export function showAudio(folder: Folder, back: () => void): void {
   function updateControls(index = current): void {
     if (index < 0) return;
     const { play, rewind, forward, seek, position, duration } = players[index];
-    const ready = index === current && Number.isFinite(audio.duration);
+    const ready = index === current && Number.isFinite(audio.duration) && audio.duration > 0;
     const time = ready ? audio.currentTime : 0;
     for (const control of [rewind, forward, seek]) control.disabled = !ready;
     play.textContent = ready && !audio.paused ? "Anhalten" : "Abspielen";
@@ -167,6 +167,10 @@ export function showAudio(folder: Folder, back: () => void): void {
   for (const event of ["loadedmetadata", "durationchange", "seeked"]) {
     audio.addEventListener(event, () => updateControls());
   }
+  // WebKitGTK (Linux) meldet bei MP3 ohne Längenangabe zuerst 0 und danach still die richtige Dauer.
+  audio.addEventListener("loadedmetadata", () => {
+    if (audio.duration === 0) setTimeout(updateControls, 500);
+  });
   audio.addEventListener("timeupdate", () => {
     updateControls();
     if (listening && Date.now() - listening.since > SAVE_INTERVAL_MS) saveListening();

@@ -59,6 +59,7 @@ def click(text):
 
 
 def shot(name):
+    time.sleep(1)  # Schriften und Animationen abwarten
     (OUT / f"{name}.png").write_bytes(base64.b64decode(call("GET", f"/session/{session}/screenshot")))
 
 
