@@ -120,6 +120,14 @@ export const webCommands = {
     } else await write(to, json);
   },
 
+  delete_chapter: async ({ path }: { path: string }) => {
+    await run("readwrite", (store) => store.delete(`inhalte/${path}`));
+  },
+
+  delete_media: async ({ path }: { path: string }) => {
+    await run("readwrite", (store) => store.delete(path));
+  },
+
   load_progress: async () => {
     const own = `${await deviceName()}.json`;
     const files = await list("fortschritt");

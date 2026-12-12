@@ -60,7 +60,10 @@ Stand: 12.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 - **Thema erstellen** (`src/create-view.ts`): Karten, Tippfragen und Auswahlfragen von Hand, gespeichert als
   `lernapp-v1`. Zuerst wählt man den Ordner (`src/folder-picker.ts`). Bearbeiten von vorhandenen Themen fehlt noch
   (Vision, Punkt 6).
-- **Verschieben** (`src/move-view.ts`): Kapitel oder ganze Unterthemen in einen anderen Ordner. Der Fortschritt bleibt.
+- **Verschieben, Umbenennen, Löschen** (`src/manage-view.ts`): für jedes Kapitel und Unterthema, auch importierte. Beim
+  Verschieben und Umbenennen bleibt der Fortschritt. Gelöscht wird erst nach einer Bestätigung.
+- **Import mit „Wohin?“** (`src/import.ts`): Pro Lerndatei wählt man Thema und Unterthema, vorausgewählt ist, was in der
+  Datei steht.
 
 ### Windows-Installer
 - `npm run tauri build -- --bundles nsis` erstellt `src-tauri/target/release/bundle/nsis/Amky_<Version>_x64-setup.exe`
@@ -129,9 +132,8 @@ Dinge, die nur du machen kannst:
 - **Windows-Installer ausprobieren** (Installieren, Startmenü, Taskleiste, Deinstallieren). Geprüft ist, dass Installer,
   Programm, Verknüpfung und Fenster das neue Icon enthalten, installiert habe ich Amky auf deinem PC nicht.
 - **Die 17 alten Lektionen entfernen:** Sie liegen von deinem Test noch in deinem Datenordner. Neue Versionen bringen
-  sie nicht mehr mit, löschen aber auch nichts, sie tragen jetzt das Etikett „Importiert“. Wenn du sie nicht willst: App schliessen und in
-  `C:\Users\amarm\LernApp\inhalte` die Ordner „Boolesche Algebra“, „Digitaltechnik-Theorie“ und
-  „Regeln der Mathematik“ löschen.
+  sie nicht mehr mit, löschen aber auch nichts, sie tragen jetzt das Etikett „Importiert“. Wenn du sie nicht willst:
+  Thema öffnen, dann jedes Unterthema öffnen und „Löschen“ wählen.
 - **Eigene Lerninhalte** in `lerninhalte/` legen, siehe `lerninhalte/ANLEITUNG.md`, dann neu bauen.
 - **Android-Schlüssel anlegen, bevor du ernsthaft auf dem Handy lernst.** Ohne eigenen Schlüssel ist jedes APK anders
   signiert. Ein Update geht dann nur nach dem Deinstallieren, und das löscht deine Daten auf dem Handy.
@@ -239,6 +241,14 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
   lernen?“ aus der Vorlage.
 - **Verschieben** geht für Kapitel und Unterthemen, auch für importierte und vorinstallierte. Themen liegen in keinem
   Ordner, darum fehlt der Knopf dort. Leere Ordner verschwinden. Ein vorhandenes Kapitel wird nie überschrieben.
+- **„Wohin?“** ist eine Seite wie die anderen, kein schwebendes Fenster. Bei mehreren Lerndateien stehen alle auf einer
+  Seite. Reine MP3- und Bildimporte fragen nicht, ihr Platz steht in der Lerndatei.
+- **Umbenennen** auf einen Namen, den es im selben Ordner schon gibt, lehnt die App ab. Zusammenlegen geht über
+  „Verschieben“. Klappt ein Schritt nicht, kommt alles an den alten Platz zurück.
+- **Löschen** entfernt auch Audios und Bilder, die kein anderes Kapitel braucht. Der Lernstand der Karten bleibt in der
+  Fortschrittsdatei: Wer die Datei wieder importiert, macht dort weiter.
+- **Ganze Themen** haben weder „Umbenennen“ noch „Löschen“, weil du nur Kapitel und Unterthemen genannt hast. Ein Thema
+  verschwindet, sobald sein letztes Unterthema gelöscht ist.
 - **Neuer Ordner „bash“,** wenn es „Bash“ schon gibt: Es gilt der bestehende, weil Windows beide gleich behandelt.
 - **Xubuntu** meldet sich selbst als „Ubuntu“. Die App erkennt es an der Arbeitsumgebung XFCE. Ein Ubuntu mit
   nachinstalliertem XFCE heisst darum auch „Xubuntu“.
@@ -257,7 +267,6 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
 - Beim Deinstallieren gibt es das Kästchen „Lösche die Anwendungsdaten“. Es löscht nur die Einstellungen der App
   (Gerätename, Pfad zum Datenordner, Hell/Dunkel), nicht den Ordner `LernApp`.
 - Fehlt eine MP3-Datei, meldet das erst die Audio-Ansicht.
-- Themen lassen sich in der App nicht löschen. Am Computer geht es über den Ordner, auf iPhone und Android gar nicht.
 - Google AI Studio liefert vermutlich WAV statt MP3 (nicht geprüft). Dann braucht es einen Zwischenschritt.
 - Der Speichern-Dialog für Audios ist am Computer nur unter Windows getestet.
 - Beim stillen Ersetzen gehen Korrekturen verloren, die von Hand in der gespeicherten Datei gemacht wurden.

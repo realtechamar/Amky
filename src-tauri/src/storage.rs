@@ -115,13 +115,56 @@ pub fn move_chapter(
     chapter: String,
     json: String,
 ) -> Result<(), String> {
-    if path.is_empty() || !Path::new(&path).components().all(|p| matches!(p, Component::Normal(_))) {
-        return Err(format!("{path}: kein Pfad in inhalte/"));
-    }
     let dir = configured_dir(&app)?;
     let root = dir.join("inhalte");
+    let source = content_file(&root, &path)?;
     let target = chapter_file(&dir, &topic, &subtopic, &chapter);
-    move_file(&root, &root.join(path), &target, &json).map_err(|e| describe(&target, e))
+    move_file(&root, &source, &target, &json).map_err(|e| describe(&target, e))
+}
+
+/// Löscht ein Kapitel. `path` ist die Datei relativ zu `inhalte/`.
+#[tauri::command]
+pub fn delete_chapter(app: AppHandle, path: String) -> Result<(), String> {
+    let root = configured_dir(&app)?.join("inhalte");
+    let file = content_file(&root, &path)?;
+    delete_file(&root, &file).map_err(|e| describe(&file, e))
+}
+
+/// Löscht ein Audio oder Bild, das kein Kapitel mehr braucht.
+#[tauri::command]
+pub fn delete_media(app: AppHandle, path: String) -> Result<(), String> {
+    let file = media_file(&app, &path)?;
+    // is_media_path hat geprüft, dass der erste Teil bilder oder audio ist.
+    let folder = Path::new(&path).iter().next().unwrap_or_default();
+    delete_file(&configured_dir(&app)?.join(folder), &file).map_err(|e| describe(&file, e))
+}
+
+/// Nur Lerndateien innerhalb von `inhalte/`
+fn content_file(root: &Path, path: &str) -> Result<PathBuf, String> {
+    let relative = Path::new(path);
+    let inside = relative.components().all(|part| matches!(part, Component::Normal(_)));
+    if !inside || !relative.extension().is_some_and(|e| e.eq_ignore_ascii_case("json")) {
+        return Err(format!("{path}: keine Lerndatei in inhalte/"));
+    }
+    Ok(root.join(relative))
+}
+
+/// Eine Datei, die schon fehlt, gilt als gelöscht.
+fn delete_file(root: &Path, file: &Path) -> io::Result<()> {
+    match fs::remove_file(file) {
+        Err(e) if e.kind() != ErrorKind::NotFound => return Err(e),
+        _ => remove_empty_folders(root, file),
+    }
+    Ok(())
+}
+
+/// Räumt leere Ordner bis `root` auf. remove_dir löscht nie einen Ordner mit Inhalt.
+fn remove_empty_folders(root: &Path, file: &Path) {
+    for folder in file.ancestors().skip(1).take_while(|folder| *folder != root) {
+        if fs::remove_dir(folder).is_err() {
+            break;
+        }
+    }
 }
 
 fn move_file(root: &Path, source: &Path, target: &Path, json: &str) -> io::Result<()> {
@@ -134,12 +177,7 @@ fn move_file(root: &Path, source: &Path, target: &Path, json: &str) -> io::Resul
         let _ = fs::remove_file(target); // sonst gäbe es das Kapitel doppelt
         return Err(e);
     }
-    // Leere Ordner aufräumen. remove_dir löscht nie einen Ordner mit Inhalt.
-    for folder in source.ancestors().skip(1).take_while(|folder| *folder != root) {
-        if fs::remove_dir(folder).is_err() {
-            break;
-        }
-    }
+    remove_empty_folders(root, source);
     Ok(())
 }
 
@@ -582,6 +620,25 @@ mod tests {
         move_file(&root, &b, &b, "b2").unwrap();
         assert_eq!(fs::read_to_string(&b).unwrap(), "b2");
         move_file(&root, &b, &chapter_file(&dir, "X", "Y", "2"), "b3").unwrap();
+        assert!(!root.join("A").exists() && root.exists());
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn only_the_chosen_chapter_is_deleted() {
+        let dir = std::env::temp_dir().join(format!("amky-delete-{}", std::process::id()));
+        prepare(&dir).unwrap();
+        let root = dir.join("inhalte");
+        for path in ["", "..", "../fortschritt/PC.json", "A/../../x.json", "/x.json", "A", "A/x.txt"] {
+            assert!(content_file(&root, path).is_err(), "{path}");
+        }
+        let (a, b) = (chapter_file(&dir, "A", "B", "1"), chapter_file(&dir, "A", "C", "2"));
+        save(&a, "a", false).unwrap();
+        save(&b, "b", false).unwrap();
+        delete_file(&root, &content_file(&root, "A/B/1.json").unwrap()).unwrap();
+        assert!(!a.exists() && !root.join("A/B").exists() && b.exists());
+        delete_file(&root, &a).unwrap(); // schon weg
+        delete_file(&root, &b).unwrap();
         assert!(!root.join("A").exists() && root.exists());
         fs::remove_dir_all(&dir).unwrap();
     }

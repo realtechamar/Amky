@@ -11,6 +11,8 @@ interface Level {
   read: () => string;
   /** Setzt die Auswahlliste neu. Die Wahl bleibt, wenn es sie noch gibt. */
   update: (names: string[]) => void;
+  /** Wählt diesen Ordner vor. Gibt es ihn noch nicht, steht er als neuer Ordner da. */
+  choose: (folder: string) => void;
 }
 
 function level(label: string, onChange: () => void): Level {
@@ -60,6 +62,12 @@ function level(label: string, onChange: () => void): Level {
       select.value = names.length === 0 || chosen === NEW ? NEW : index < 0 ? "" : String(index);
       showName();
     },
+    choose: (folder) => {
+      const index = folders.findIndex((existing) => sameName(existing, folder));
+      select.value = index < 0 ? NEW : String(index);
+      if (index < 0) name.value = folder;
+      showName();
+    },
   };
 }
 
@@ -74,10 +82,13 @@ export function createFolderPicker(depth: 1 | 2) {
     node: element("div", depth === 1 ? [topic.node] : [topic.node, subtopic.node], "felder"),
     /** [Thema] oder [Thema, Unterthema] */
     read: () => (depth === 1 ? [topic.read()] : [topic.read(), subtopic.read()]),
-    update: (current: Chapter[]) => {
+    /** `preset`: [Thema, Unterthema], das vorausgewählt ist */
+    update: (current: Chapter[], preset: string[] = []) => {
       chapters = current;
       topic.update(names([]));
+      if (preset[0]) topic.choose(preset[0]);
       updateSubtopics();
+      if (preset[1]) subtopic.choose(preset[1]);
     },
   };
 }

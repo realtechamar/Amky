@@ -74,3 +74,9 @@ export async function moveChapter(path: string, to: ChapterPlace): Promise<void>
   const moved = { ...JSON.parse(json.replace(/^\uFEFF/, "")), ...place(to) };
   await call("move_chapter", { ...place(to), path, json: JSON.stringify(moved, null, 2) });
 }
+
+/** Löscht ein Kapitel. `path`: Datei relativ zu `inhalte/` */
+export const deleteChapter = (path: string) => call<void>("delete_chapter", { path });
+
+/** Löscht eine Datei aus `bilder/` oder `audio/`. */
+export const deleteMedia = (path: string) => call<void>("delete_media", { path });

@@ -54,7 +54,8 @@ Ein Nutzer, kein Login. Oberfläche auf Deutsch, Fachbegriffe auf Englisch.
   (je Lernkarten oder Quiz) oder **Audio**.
   Gewählt wird immer der ganze Inhalt unterhalb dieser Ebene (z. B. „Bash" = alle Bash-Kapitel).
 - „Thema erstellen“ fragt zuerst nach dem Ordner: bestehendes Thema und Unterthema oder neuer Ordner.
-  Kapitel und Unterthemen lassen sich später in einen anderen Ordner verschieben, die `id`s bleiben.
+  Beim Import fragt „Wohin?“ dasselbe, vorausgewählt ist, was in der Datei steht.
+- Jedes Kapitel und Unterthema lässt sich verschieben, umbenennen (die `id`s bleiben) und löschen (mit Bestätigung).
 - Methoden ohne Inhalt (z. B. kein Audio vorhanden) werden ausgegraut, nicht versteckt.
 
 ## Verhalten der App

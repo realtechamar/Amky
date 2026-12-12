@@ -1,25 +1,37 @@
-// Fortschritt zurücksetzen, immer mit Bestätigung
+// Knöpfe für alles, was sich nicht rückgängig machen lässt, immer mit Bestätigung
 import { button, element } from "./dom.ts";
 
-/** Knopf, der erst erklärt, was verloren geht, und dann nochmals fragt. */
-export function resetControl(
+export const resetControl = (
   label: string,
   warning: string,
   reset: () => Promise<void>,
+  enabled = true,
+) => confirmControl(label, warning, reset, {
+  confirm: "Ja, zurücksetzen",
+  done: "Fortschritt zurückgesetzt.",
+  failed: "Nicht zurückgesetzt",
+}, enabled);
+
+/** Knopf, der erst erklärt, was verloren geht, und dann nochmals fragt. */
+export function confirmControl(
+  label: string,
+  warning: string,
+  action: () => Promise<void>,
+  texts: { confirm: string; done: string; failed: string },
   enabled = true,
 ): HTMLElement {
   const box = element("div", [], "zuruecksetzen");
   box.ariaLive = "polite";
   const ask = button(label, () => {
-    const confirm = button("Ja, zurücksetzen", run, "gefahr");
+    const confirm = button(texts.confirm, run, "gefahr");
     const cancel = button("Abbrechen", () => showStart(""));
     async function run(): Promise<void> {
       confirm.disabled = cancel.disabled = true;
       try {
-        await reset();
-        showStart("Fortschritt zurückgesetzt.");
+        await action();
+        showStart(texts.done);
       } catch (error) {
-        showStart(`Nicht zurückgesetzt: ${error}`, true);
+        showStart(`${texts.failed}: ${error}`, true);
       }
     }
     box.replaceChildren(

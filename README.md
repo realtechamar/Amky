@@ -31,7 +31,7 @@ gh run download -n amky-linux -n amky-android # .deb und APK des letzten Laufs
 
 Installieren:
 
-- **Ubuntu und Xubuntu:** `sudo apt install ./Amky_0.1.0_amd64.deb`
+- **Ubuntu und Xubuntu:** `sudo apt install ./Amky_*_amd64.deb`
 - **Android:** APK aufs Handy kopieren, antippen und die Installation aus dieser Quelle erlauben.
 
 ### Android-Schlüssel
