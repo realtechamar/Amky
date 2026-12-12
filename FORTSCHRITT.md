@@ -1,6 +1,6 @@
 # Fortschritt
 
-Stand: 12.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
+Stand: 13.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 
 ## Fertig
 
@@ -9,8 +9,8 @@ Stand: 12.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 - `src/format.ts`: prüft `lernapp-v1` und meldet alle Fehler mit Fundstelle.
 - `src-tauri/src/storage.rs`: speichert Kapitel im Datenordner. Der Pfad ist in der App änderbar
   und steht pro Gerät in `datenordner.txt` im Einstellungsordner der App.
-- `src/conflict.ts`: Kapitel schon vorhanden? Gleich: behalten. Alle alten `id`s vorhanden: ersetzen.
-  Alte `id`s fehlen oder gespeicherte Datei beschädigt: nachfragen.
+- `src/conflict.ts`: Kapitel schon vorhanden? Gleich: behalten. Nur Ergänzungen: ersetzen. Würde sich Gespeichertes
+  ändern oder ist die gespeicherte Datei beschädigt: nachfragen.
 
 ### Schritt 2: Navigation mit Ordnern
 - `src/library.ts`: lädt alle Kapitel, gruppiert sie nach Thema → Unterthema → Kapitel und findet
@@ -94,7 +94,10 @@ Stand: 12.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 
 ### Android
 - Dieselbe App mit Tauri. Die Daten liegen im eigenen Ordner der App (`Documents/LernApp`).
-- Die Zurück-Taste führt auf jeder Ebene eine Seite hoch und schliesst auf der Startseite die App.
+- Die Zurück-Taste führt auf jeder Ebene eine Seite hoch und schliesst auf der Startseite die App. Das macht
+  `src-tauri/android/MainActivity.kt` zusammen mit `window.amkyBack` (`src/shell.ts`). Der Bau auf GitHub kopiert die
+  Datei nach `tauri android init` an ihren Platz. `onBackButtonPress` von Tauri wirkt nicht mehr, sobald Android die
+  Ansicht neu aufbaut, z. B. nach dem Ändern der Schriftgrösse: Dann schloss „Zurück“ die App.
 
 ### Linux (Ubuntu und Xubuntu)
 - Ein `.deb` für beide. Der Vorschlag für den Gerätenamen endet auf „Ubuntu“ oder „Xubuntu“.
@@ -114,14 +117,60 @@ Stand: 12.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 
 ## Läuft gerade
 
-Auftrag von Amar, 12.12.2026:
+Nichts. Claude Code (Redman) hat am 13.12.2026 aufgehört, auf Wunsch von Amar **übernimmt Helios** (Antigravity).
+Es gibt keinen angefangenen Code, alles ist auf `main`.
 
-1. Neue Farben: fertig
-2. App-Icons: fertig
-3. Eigene Lerninhalte statt der 17 Lektionen: fertig
-4. Navigation, Ordnerwahl, Verschieben: fertig
-5. Tests auf allen Systemen und GitHub-Release: fertig, siehe
-   [Release v0.1.0](https://github.com/realtechamar/Amky/releases/tag/v0.1.0)
+**Zuletzt fertig, Version 0.1.2:** Bearbeiten und Löschen auf jeder Ebene, ein Editor für Kapitel, „Wohin?“ beim
+Import, Zurück-Taste auf Android, längeres Warten auf die Audio-Dauer unter Linux. Windows-Installer:
+`src-tauri/target/release/bundle/nsis/Amky_0.1.2_x64-setup.exe` (nicht im Repo). Das
+[Release v0.1.0](https://github.com/realtechamar/Amky/releases/tag/v0.1.0) ist älter und enthält das alles noch nicht.
+
+**Geprüft für 0.1.2:**
+- Windows: gebaute App mit Testdaten durchgespielt, ohne Fehler. Installiert wurde sie nicht.
+- Ubuntu und Xubuntu, je 24.04 und 26.04: alle vier Tests grün
+  ([Lauf 49038713634](https://github.com/realtechamar/Amky/actions/runs/49038713634)).
+- Android, Zurück-Taste nach dem Neuaufbau: mit der alten Fassung rot, mit der neuen grün.
+
+**Noch offen bei 0.1.2:**
+- **`android-test` war mit der neuen Fassung noch nie ganz grün.** Im Lauf 49038713634 brach er beim Import ab: Laut Bild
+  war das Menü der Android-Dateiauswahl noch offen, als `scripts/android-test.py` die Datei antippte. Alles danach (Import,
+  Karten, Editor, Audio, Löschen) ist mit der neuen Zurück-Behandlung ungeprüft. Nächster Schritt: im Skript warten, bis
+  das Menü zu ist, dann `gh workflow run apps.yml`.
+- **Audio unter Linux:** „Audio geladen“ scheiterte vor der Änderung in zwei Läufen, danach in einem Lauf nicht mehr. Ob das
+  lange Warten die Ursache behebt, zeigen erst weitere Läufe.
+- Die Zweige `test-zurueck-alt` und `test-zurueck-neu` waren nur Versuche und werden nicht mehr gebraucht.
+
+## Als Nächstes
+
+Auftrag von Amar, 13.12.2026, **noch nicht begonnen**. Gilt für die Seite eines Themas und eines Unterthemas
+(`showFolder` in `src/topic.ts`): Der Bereich „Unterthemen“ wird zweigeteilt.
+
+**1. Links: Unterthemen**
+- Höchstens 2 Kacheln sichtbar, die 3. Kachel heisst „Mehr“ und zeigt alle, genau wie auf der Startseite
+  (`topicGrid` in `src/home.ts`, dort mit 4 Kacheln).
+- Bei vielen Unterthemen zusätzlich ein Suchfeld.
+
+**2. Rechts: „Material“**, eigene Sachen zum Thema:
+- PDFs und andere Dateien: werden in den Datenordner kopiert (z. B. `material/<Thema>/`) und öffnen sich mit dem
+  Standardprogramm.
+- Links, z. B. YouTube-Videos und Webseiten, mit Titel: öffnen sich im Browser, nicht eingebettet (spart RAM).
+- Quellen und kurze Notizen als Text.
+- Jeder Eintrag lässt sich bearbeiten und löschen (mit Bestätigung, `confirmControl` in `src/reset.ts`).
+- Materialien gehören zur jeweiligen Ebene (Thema oder Unterthema) und werden mit Syncthing synchronisiert wie alles andere.
+
+Gleiches Design wie die übrigen Seiten. Testen, committen, Installer neu bauen.
+
+**Vorschläge von Redman dazu** (nicht mit Amar abgesprochen, kein Code vorhanden):
+- Eine kleine JSON-Datei pro Eintrag statt einer Liste pro Thema. Sonst schreiben zwei Geräte dieselbe Datei, das
+  verbietet `AGENTS.md`. Kopierte Dateien bekommen einen eindeutigen Namen, wie ersetzte Audios (`newAudioPath` in
+  `src/editor-view.ts`).
+- Umbenennen, Verschieben und Löschen (`src/manage-view.ts`) müssen das Material mitnehmen. Ordner entstehen heute nur aus
+  Kapiteln (`foldersIn` in `src/library.ts`): Ohne Anpassung wird Material unsichtbar, wenn das letzte Kapitel weg ist.
+- `is_media_path` in `src-tauri/src/storage.rs` erlaubt nur `bilder/` und `audio/`. Neue Befehle braucht es in Rust und in
+  `src/storage-web.ts` (PWA).
+- Öffnen unter Android geht heute nicht, auch nicht der Link zu Google AI Studio (`open_tts_page`). Eine neue Abhängigkeit
+  wie `tauri-plugin-opener` braucht zuerst Amars Zustimmung. Ohne sie ginge es über `MainActivity.kt`.
+- Nur Links mit `http` und `https` öffnen. Programme und Skripte nicht direkt starten.
 
 Danach, zusammen mit Amar: Syncthing einrichten und mit zwei Geräten testen, Webadresse für die iPhone-Version.
 
