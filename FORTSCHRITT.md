@@ -142,9 +142,22 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
 - Audio und der Speichern-Dialog sind nur unter Windows getestet, nicht unter Ubuntu und Kali.
 - Beim stillen Ersetzen gehen Korrekturen verloren, die von Hand in der gespeicherten Datei gemacht wurden.
 - Design, Pomodoro und „Thema erstellen“ sind nur unter Windows getestet, nicht unter Ubuntu und Kali.
-- RAM im Release-Build vor dem neuen Design (privater Arbeitsspeicher, je eine Messung): 127 MB nach dem Start, aber 208 MB
-  nach einem schnellen automatischen Durchlauf mit Karten, Quiz und Audio und offenem Debug-Port.
-  Das Ziel von 150 MB wird nach dem Start erreicht, bei viel Nutzung nicht. Im Alltag nochmals messen.
+- **RAM** im Release-Build unter Windows, 12.12.2026, privater Arbeitsspeicher aller Prozesse der App
+  (nicht „zugesicherter“ Speicher, der liegt rund 60 MB höher):
+
+  | Zustand | MB |
+  |---|---|
+  | Start, vor dem neuen Design (Fenster 800 × 600) | 134 |
+  | Start, neues Design (Fenster 800 × 600) | 132 |
+  | Start, neues Design (Fenster 1200 × 760) | 140 |
+  | nach drei Runden Karten und Quiz | 189 |
+  | während Audio läuft (Testdatei nur 0.2 MB) | 242 |
+  | danach 60 s Ruhe | 197 |
+
+  Startwerte: Median aus drei Messungen, der Rest je eine Messung mit offenem Debug-Port. Das Ziel von 150 MB
+  wird nach dem Start erreicht, bei Benutzung nicht. Den grössten Teil braucht der Grafikprozess von WebView2
+  (80 bis 141 MB). Ohne Grafikbeschleunigung wären es 81 bis 104 MB, dafür mehr CPU.
+  **Entscheid von Amar: Die Grafikbeschleunigung bleibt an.**
 - Speichern geht bisher nur in der Desktop-App, nicht im Browser (PWA: Schritt 8).
 
 ## Prüfen
