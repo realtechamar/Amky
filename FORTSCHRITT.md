@@ -64,22 +64,28 @@ Stand: 12.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
   (2.6 MB, deutsch, nur für den angemeldeten Benutzer, ohne Administratorrechte).
 - Noch nicht ausprobiert: Installation und Deinstallation selbst.
 
+### Fortschritt zurücksetzen
+- Auf jeder Themenseite für den Inhalt dieser Ebene, in den Einstellungen für alles. `src/reset.ts` fragt immer nach.
+- `src/progress.ts`: Gespeichert wird nur der Zeitpunkt (`resets` in der Fortschrittsdatei). Ältere Stände zählen auf
+  allen Geräten nicht mehr. Es wird keine Datei gelöscht.
+
 ## Läuft gerade
 
-Nichts. Wartet darauf, dass Amar den Installer ausprobiert.
+Auftrag von Amar, 12.12.2026: Amky ohne Rückfragen fertig machen.
 
-## Als Nächstes
+1. Fortschritt zurücksetzen: fertig
+2. Drei vorinstallierte Lektionen
+3. iPhone-Version als PWA, mit Import über die Dateien-App
+4. Android-Version mit Tauri
+5. Linux-Build für Ubuntu und Kali
 
-Reihenfolge von Amar, 12.12.2026:
+Danach, zusammen mit Amar: Syncthing auf den Geräten einrichten und mit zwei Geräten testen.
 
-1. **Windows-Installer** bauen (gebaut, siehe oben).
-2. **Fortschritt zurücksetzen**, pro Thema und komplett, immer mit Bestätigung.
-3. **Vorinstallierte Lektionen** einbauen. Die Inhalte kommen von Claude (Chat), Amar prüft sie fachlich.
-4. **Schritt 8: Syncthing und iPhone-PWA**, zusammen mit Amar:
-   - Syncthing auf den Geräten einrichten und mit zwei Geräten testen.
-   - „In Safari öffnen“ und Herunterladen über „Teilen“ auf dem iPhone.
-   - Schon fertig: der Gerätename. `src/device.ts` fragt beim ersten Start danach, änderbar unter
-     „Einstellungen“. Er steht pro Gerät in `geraetename.txt` im Einstellungsordner der App.
+## Für Amar
+
+Dinge, die nur du machen kannst:
+
+- **Windows-Installer ausprobieren**, siehe oben.
 
 ## Zu prüfen
 
@@ -143,6 +149,12 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
 - **Fenster** startet mit 1200 × 760 statt 800 × 600, passend zur Vorlage.
 - **Leertaste bei Audio** (Play/Pause) steht nicht in AGENTS.md und ist dazugekommen.
 - **Leertaste auf einem Knopf** löst diesen Knopf aus, wie in jedem Programm.
+
+- **Thema zurücksetzen** setzt nur die Lernkarten auf neu. Punkte, Lernzeit und Serie sind nicht pro Thema gespeichert,
+  sie leert nur „Alles zurücksetzen“. Beides gilt auf allen Geräten.
+- **Alles zurücksetzen und andere Geräte:** Die Uhren der Geräte müssen ungefähr stimmen. Wurde auf einem anderen Gerät
+  am selben Tag gelernt, zählt dessen Tag nicht mehr, weil Tage ohne Uhrzeit gespeichert sind.
+- **Geräte mit einer älteren Amky-Version** kennen das Zurücksetzen nicht. Darum überall dieselbe Version nutzen.
 
 ## Offene Punkte
 

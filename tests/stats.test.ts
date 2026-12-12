@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addActivity, formatProgress, mergeProgress, parseProgress, type Days } from "../src/progress.ts";
+import { addActivity, emptyProgress, formatProgress, mergeProgress, parseProgress, type Days } from "../src/progress.ts";
 import { dayKey, formatDuration, formatTime, streak, summarize } from "../src/stats.ts";
 
 const today = new Date(2026, 2, 2, 0, 30); // kurz nach Mitternacht, nach einem Monatswechsel
@@ -33,14 +33,14 @@ test("Tage werden addiert, auch über mehrere Geräte", () => {
   addActivity(days, "2026-03-02", "quiz", activity(1, 2, 0.1));
   addActivity(days, "2026-03-02", "quiz", activity(1, 2, 0.2));
   assert.deepEqual(days, { "2026-03-02": { quiz: activity(2, 4, 0.3) } });
-  const merged = mergeProgress([{ cards: {}, days }, { cards: {}, days }]);
+  const merged = mergeProgress([{ ...emptyProgress(), days }, { ...emptyProgress(), days }]);
   assert.equal(merged.days["2026-03-02"].quiz?.total, 8);
 });
 
 test("alte Dateien ohne Tage bleiben lesbar, kaputte Tage nicht", () => {
-  assert.deepEqual(parseProgress('{"format":"amky-fortschritt-v1","cards":{}}'), { cards: {}, days: {} });
+  assert.deepEqual(parseProgress('{"format":"amky-fortschritt-v1","cards":{}}'), emptyProgress());
   assert.equal(parseProgress('{"format":"amky-fortschritt-v1","cards":{},"days":{"x":{"quiz":{}}}}'), null);
-  const progress = { cards: {}, days: { "2026-03-02": { cards: activity(1, 1) } } };
+  const progress = { ...emptyProgress(), days: { "2026-03-02": { cards: activity(1, 1) } } };
   assert.deepEqual(parseProgress(formatProgress(progress)), progress);
 });
 

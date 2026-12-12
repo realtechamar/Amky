@@ -6,12 +6,15 @@ import { countContent, descend, foldersIn, folderAt, formatPath, CHAPTER_DEPTH, 
 import type { Chapter } from "./format.ts";
 import { startTimer, timerPanel } from "./pomodoro-view.ts";
 import { showQuiz } from "./quiz-view.ts";
+import { resetCardProgress } from "./progress-store.ts";
+import { resetControl } from "./reset.ts";
 import { showPage } from "./shell.ts";
 
 export function showTopic(chapters: Chapter[], path: string[], back: () => void): void {
   const folder = folderAt(chapters, descend(chapters, path));
   const here = () => showTopic(chapters, path, back);
-  const cards = folder.chapters.some((chapter) => chapter.cards.length > 0);
+  const cardIds = folder.chapters.flatMap((chapter) => chapter.cards.map(({ id }) => id));
+  const cards = cardIds.length > 0;
   const quiz = folder.chapters.some((chapter) => chapter.quiz.length > 0);
   const audio = folder.chapters.some((chapter) => chapter.audio);
 
@@ -26,6 +29,14 @@ export function showTopic(chapters: Chapter[], path: string[], back: () => void)
         () => showAudio(folder, here), audio),
     ], "auswahl hervorgehoben"),
     ...parts(chapters, folder, here),
+    resetControl(
+      "Fortschritt zurücksetzen",
+      `${plural(cardIds.length, "Lernkarte", "Lernkarten")} von „${formatPath(folder.path)}“ ` +
+        `${cardIds.length === 1 ? "gilt" : "gelten"} danach auf allen Geräten wieder als neu. ` +
+        "Punkte, Lernzeit und Serie bleiben. Das lässt sich nicht rückgängig machen.",
+      () => resetCardProgress(cardIds),
+      cards,
+    ),
   ], back);
 }
 

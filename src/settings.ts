@@ -1,7 +1,8 @@
 // Einstellungen: Datenordner und Gerätename. Beides gilt nur für dieses Gerät.
 import { deviceForm } from "./device.ts";
 import { element, pageTitle } from "./dom.ts";
-import { afterUpdates } from "./progress-store.ts";
+import { afterUpdates, resetAllProgress } from "./progress-store.ts";
+import { resetControl } from "./reset.ts";
 import { showPage } from "./shell.ts";
 import { getDataDir, getDevice, setDataDir } from "./storage.ts";
 
@@ -12,10 +13,20 @@ interface Changes {
 
 export function showSettings(device: string, changes: Changes, back: () => void): void {
   showPage([
-    pageTitle("Nur für dieses Gerät", "Einstellungen"),
+    pageTitle("Datenordner und Gerätename gelten nur für dieses Gerät", "Einstellungen"),
     element("div", [
       element("section", [folderForm(changes.onFolder)], "bereich"),
       element("section", [deviceForm(device, "Umbenennen", changes.onDevice)], "bereich"),
+      element("section", [
+        element("h2", "Fortschritt"),
+        element("p", "Ein einzelnes Thema setzt du auf seiner Themenseite zurück.", "hinweis"),
+        resetControl(
+          "Alles zurücksetzen",
+          "Alle Lernkarten gelten danach auf allen Geräten wieder als neu. Punkte, Trefferquote, " +
+            "Lernzeit und Serie beginnen bei null. Deine Themen bleiben. Das lässt sich nicht rückgängig machen.",
+          resetAllProgress,
+        ),
+      ], "bereich"),
     ], "bereiche"),
   ], back);
 }
