@@ -6,7 +6,7 @@ Offline-Lern-App (Demo): Lernkarten, Quiz und Audio aus importierten Dateien.
 Ein Nutzer, kein Login. Oberfläche auf Deutsch, Fachbegriffe auf Englisch.
 
 ## Technik
-- Desktop: Tauri 2 (Windows, Ubuntu, Kali). iPhone: dieselbe Oberfläche als PWA.
+- Desktop: Tauri 2 (Windows, Ubuntu, Xubuntu). Android: ebenfalls Tauri 2. iPhone: dieselbe Oberfläche als PWA.
 - Frontend: HTML, CSS, TypeScript. Kein schweres Framework.
 - Bibliotheken: ts-fsrs, KaTeX, highlight.js. Neue Abhängigkeiten nur nach Rückfrage.
 - Muss flüssig auf 8 GB RAM laufen. Ziel: unter 150 MB RAM im Betrieb.

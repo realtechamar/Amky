@@ -1,6 +1,6 @@
 """Startet die installierte App unter Linux und prüft die wichtigsten Abläufe.
 
-Braucht: webkit2gtk-driver, xvfb. Aufruf: xvfb-run python3 scripts/linux-test.py <Ordner für Bilder>
+Braucht: webkit2gtk-driver, xvfb. Aufruf: xvfb-run python3 scripts/linux-test.py <Ordner für Bilder> <Ubuntu|Xubuntu>
 Achtung: benutzt den Datenordner ~/LernApp, darum nur auf einem Testsystem starten.
 """
 import base64
@@ -66,10 +66,12 @@ def shot(name):
 try:
     name = wait("fragt nach dem Gerätenamen", lambda: js("return document.querySelector('.feld')?.value"))
     print("Vorschlag:", name)
+    assert name.endswith(f"-{sys.argv[2]}"), f"Vorschlag passt nicht zu {sys.argv[2]}"
     assert len(list((DATA / "inhalte").rglob("*.json"))) == 17, "Lektionen fehlen"
     click("Weiter")
     wait("Startseite mit drei Themen", lambda: js("return document.querySelectorAll('.kachel').length") == 3)
     shot("start")
+    subprocess.run(["import", "-window", "root", str(OUT / "bildschirm.png")], check=True)
     click("Regeln der Mathematik")
     click("Klassisch")
     click("Lernkarten")

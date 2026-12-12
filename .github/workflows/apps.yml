@@ -39,31 +39,43 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        system: ["ubuntu:24.04", "ubuntu:26.04", "kalilinux/kali-rolling"]
-    container: ${{ matrix.system }}
+        system: [Ubuntu, Xubuntu]
+        version: ["24.04", "26.04"]
+    container: ubuntu:${{ matrix.version }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with: { name: amky-linux, path: paket }
       - name: Paket installieren
+        env: { SYSTEM: "${{ matrix.system }}" }
         run: |
           apt-get update
           # Das Testwerkzeug heisst je nach System anders. Das Paket selbst zuerst und allein installieren:
           # So fällt auf, wenn ihm eine Abhängigkeit fehlt.
           export DEBIAN_FRONTEND=noninteractive
           apt-get install -y ./paket/*.deb
-          apt-get install -y xvfb python3 dbus-x11 pulseaudio
+          apt-get install -y xvfb python3 dbus-x11 pulseaudio imagemagick
+          if [ "$SYSTEM" = Xubuntu ]; then apt-get install -y xubuntu-core; fi
           apt-get install -y webkitgtk-webdriver || apt-get install -y webkit2gtk-driver
       - name: App starten und prüfen
-        env: { HOME: /tmp/amky-test, PYTHONIOENCODING: utf-8 }
+        env: { HOME: /tmp/amky-test, PYTHONIOENCODING: utf-8, SYSTEM: "${{ matrix.system }}" }
         run: |
           mkdir -p "$HOME" bilder
           pulseaudio --start --exit-idle-time=-1 || true # Ausgabe ins Leere, ein Container hat keinen Ton
-          dbus-run-session -- xvfb-run -a python3 scripts/linux-test.py bilder
+          if [ "$SYSTEM" = Xubuntu ]; then
+            # Echte Xubuntu-Sitzung, damit Fenster, Design und Umgebungsvariablen stimmen
+            export XDG_CURRENT_DESKTOP=XFCE DESKTOP_SESSION=xubuntu XDG_CONFIG_DIRS=/etc/xdg/xdg-xubuntu:/etc/xdg
+            start='xfce4-session > bilder/sitzung.log 2>&1 & sleep 12;'
+          else
+            export XDG_CURRENT_DESKTOP=ubuntu:GNOME
+            start=''
+          fi
+          dbus-run-session -- xvfb-run -a -s "-screen 0 1440x900x24" \
+            bash -c "$start python3 scripts/linux-test.py bilder $SYSTEM"
       - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: bilder-linux-${{ strategy.job-index }}
+          name: bilder-${{ matrix.system }}-${{ matrix.version }}
           path: bilder
 
   android:
@@ -144,7 +156,7 @@ jobs:
           timeout 500 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' \
             || { tail -60 bilder/emulator.log; exit 1; }
       - name: App im Emulator prüfen
-        run: bash scripts/android-test.sh apk/amky-x86_64.apk bilder
+        run: PYTHONIOENCODING=utf-8 python3 scripts/android-test.py apk/amky-x86_64.apk bilder
       - if: always()
         uses: actions/upload-artifact@v7
         with:

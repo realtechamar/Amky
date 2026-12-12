@@ -93,7 +93,7 @@ Auftrag von Amar, 12.12.2026: Amky ohne Rückfragen fertig machen.
 2. Drei vorinstallierte Lektionen: fertig, Inhalte warten auf die Prüfung durch Amar
 3. iPhone-Version als PWA, mit Import über die Dateien-App: fertig, braucht noch eine Webadresse
 4. Android-Version mit Tauri
-5. Linux-Build für Ubuntu und Kali
+5. Linux-Build für Ubuntu und Xubuntu
 
 Danach, zusammen mit Amar: Syncthing auf den Geräten einrichten und mit zwei Geräten testen.
 
@@ -210,9 +210,9 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
 - Fehlt eine MP3-Datei, meldet das erst die Audio-Ansicht.
 - Themen lassen sich in der App nicht löschen. Am Computer geht es über den Ordner, auf iPhone und Android gar nicht.
 - Google AI Studio liefert vermutlich WAV statt MP3 (nicht geprüft). Dann braucht es einen Zwischenschritt.
-- Audio und der Speichern-Dialog sind nur unter Windows getestet, nicht unter Ubuntu und Kali.
+- Der Speichern-Dialog für Audios ist am Computer nur unter Windows getestet.
 - Beim stillen Ersetzen gehen Korrekturen verloren, die von Hand in der gespeicherten Datei gemacht wurden.
-- Design, Pomodoro und „Thema erstellen“ sind nur unter Windows getestet, nicht unter Ubuntu und Kali.
+- Pomodoro und „Thema erstellen“ sind in der Linux-App nicht eigens getestet.
 - **RAM** im Release-Build unter Windows, 12.12.2026, privater Arbeitsspeicher aller Prozesse der App
   (nicht „zugesicherter“ Speicher, der liegt rund 60 MB höher):
 
