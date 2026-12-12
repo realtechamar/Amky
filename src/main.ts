@@ -1,3 +1,4 @@
+import { showCards } from "./cards-view.ts";
 import { button, element } from "./dom.ts";
 import { homeView, type Method } from "./home.ts";
 import { setupImport } from "./import.ts";
@@ -17,12 +18,17 @@ function showHome(path: string[]): void {
   view.replaceChildren(...homeView(library, path, { open: showHome, start }));
 }
 
-function start(_method: Method, folder: Folder): void {
+function start(method: Method, folder: Folder): void {
   admin.hidden = true;
+  const exit = () => showHome(folder.path.slice(0, -1));
+  if (method === "cards") {
+    void showCards(view, folder, exit);
+    return;
+  }
   view.replaceChildren(
     element("h2", formatPath(folder.path)),
     element("p", "Diese Lernmethode ist noch nicht verfügbar."),
-    button("Zurück", () => showHome(folder.path.slice(0, -1))),
+    button("Zurück", exit),
   );
 }
 

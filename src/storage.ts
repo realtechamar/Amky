@@ -23,6 +23,16 @@ export const listChapters = () => call<StoredFile[]>("list_chapters");
 export const loadChapter = (chapter: Chapter) =>
   call<string | null>("load_chapter", place(chapter));
 
+/** Eigene Fortschrittsdatei (null = noch keine) und alle Fortschrittsdateien im Ordner. */
+export const loadProgress = () =>
+  call<[own: string | null, files: StoredFile[]]>("load_progress");
+
+/** Schreibt die Fortschrittsdatei dieses Geräts. */
+export const saveProgress = (json: string) => call<void>("save_progress", { json });
+
+/** Liest ein Bild aus dem Ordner `bilder/`. */
+export const readImage = (path: string) => call<ArrayBuffer>("read_image", { path });
+
 /** Gibt den Pfad der gespeicherten Datei zurück. */
 export const saveChapter = (chapter: Chapter, json: string, replace: boolean) =>
   call<string>("save_chapter", { ...place(chapter), json, replace });
