@@ -102,26 +102,32 @@ export async function showCards(view: HTMLElement, folder: Folder, exit: () => v
       const [question, answer] =
         direction === "front" ? [card.front, card.back] : [card.back, card.front];
       const controls = element("div", [], "knoepfe");
-      const face = element("div", [richText(question)], "karte");
+      const front = element("div", [richText(question)], "seite");
+      const back = element("div", [richText(question, "frage"), richText(answer)], "seite rueckseite");
+      back.tabIndex = -1;
+      back.inert = true; // die Antwort bleibt auch für Screenreader verdeckt
+      const sheet = element("div", [front, back], "blatt");
       const turn = () => {
-        const back = richText(answer);
-        back.tabIndex = -1;
-        face.append(element("hr"), back);
+        sheet.classList.add("umgedreht");
+        front.inert = true;
+        back.inert = false;
         controls.replaceChildren(
           withKey(button("Nicht gewusst", () => rate(false), "nicht-gewusst"), "1"),
           withKey(button("Gewusst", () => rate(true), "gewusst"), "2"),
         );
-        back.focus(); // sonst geht der Fokus mit dem Knopf verloren
+        back.focus({ preventScroll: true }); // sonst geht der Fokus mit dem Knopf verloren
       };
       const flip = withKey(button("Umdrehen", turn, "primaer"), " ");
       controls.append(flip);
       view.replaceChildren(
         title,
-        element("p", `Noch ${round.remaining} von ${round.total}`, "hinweis"),
-        face,
-        controls,
-        status,
-        button("Beenden", showSetup),
+        element("div", [
+          element("p", `Noch ${round.remaining} von ${round.total}`, "hinweis"),
+          element("div", [sheet], "lernkarte"),
+          controls,
+          status,
+          button("Beenden", showSetup),
+        ], "runde"),
       );
       flip.focus();
     };
