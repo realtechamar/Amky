@@ -6,6 +6,7 @@ import { createImportPanel } from "./import.ts";
 import { installLessons } from "./lessons.ts";
 import { buildLibrary, type Library } from "./library.ts";
 import { showSettings } from "./settings.ts";
+import { needsInstall, tauri } from "./platform.ts";
 import { setupShell, showPage } from "./shell.ts";
 import { setupShortcuts } from "./shortcuts.ts";
 import { showStats } from "./stats-view.ts";
@@ -41,8 +42,9 @@ function showHome(): void {
     return;
   }
   const name = device;
-  showPage(
-    homeView(library, name, importer.panel, {
+  showPage([
+    ...installHint(),
+    ...homeView(library, name, importer.panel, {
       openTopic: (folder) => showTopic(library.chapters, folder.path, showHome),
       openStats: () => void showStats(showHome),
       openSettings: () => showSettings(name, {
@@ -50,9 +52,17 @@ function showHome(): void {
         onDevice: (changed) => (device = changed),
       }, showHome),
     }),
-    null,
-    importer.clear,
-  );
+  ], null, importer.clear);
+}
+
+/** Im Safari-Tab kann das iPhone Daten nach sieben Tagen löschen, auf dem Home-Bildschirm nicht. */
+function installHint(): HTMLElement[] {
+  if (!needsInstall()) return [];
+  return [element("section", [
+    element("h2", "Amky auf den Home-Bildschirm legen"),
+    element("p", "Tippe in Safari auf „Teilen“ und dann auf „Zum Home-Bildschirm“. Öffne Amky danach immer von dort: " +
+      "Die App hat einen eigenen Speicher, im Safari-Tab Gelerntes ist dort nicht vorhanden."),
+  ], "bereich hinweis-box")];
 }
 
 /** Nach dem Start und nach einem Wechsel des Datenordners */
@@ -71,6 +81,7 @@ function askDeviceName(): void {
   });
   form.querySelector("button")!.className = "primaer";
   showPage([
+    ...installHint(),
     pageTitle("Willkommen bei Amky", "Wie heisst dieses Gerät?"),
     element("section", [form], "bereich"),
   ], null);
@@ -95,3 +106,5 @@ setupTheme({
 setupShell(showHome);
 setupShortcuts();
 void boot();
+
+if (import.meta.env.PROD && !tauri()) navigator.serviceWorker?.register("./sw.js").catch(console.error);

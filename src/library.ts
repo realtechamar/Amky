@@ -1,6 +1,7 @@
 // Alle gespeicherten Kapitel und ihre Ordnung: Thema → Unterthema → Kapitel
 import { plural } from "./dom.ts";
 import { parseChapter, type Chapter } from "./format.ts";
+import { tokenize } from "./text.ts";
 
 /** Pfad und Inhalt einer gespeicherten Datei; null = nicht lesbar */
 export type StoredFile = [path: string, json: string | null];
@@ -67,6 +68,30 @@ export function findIdClash(chapter: Chapter, others: Chapter[]): string | null 
     if (id !== undefined) return `id „${id}“ gibt es schon in „${formatPath(titles(other))}“.`;
   }
   return null;
+}
+
+/** Alle Pfade zu Bildern und Audios, die in den Kapiteln vorkommen */
+function mediaPaths(chapters: Chapter[]): Set<string> {
+  const paths = new Set<string>();
+  for (const { cards, quiz, audio } of chapters) {
+    if (audio) paths.add(audio);
+    const texts = [
+      ...cards.flatMap(({ front, back }) => [front, back]),
+      ...quiz.flatMap((q) => (q.type === "choice" ? [q.question, ...q.options] : [q.question])),
+    ];
+    for (const token of texts.flatMap(tokenize)) {
+      if (token.type === "image") paths.add(token.path);
+    }
+  }
+  return paths;
+}
+
+/** Wohin eine importierte Datei gehört: die Pfade in den Kapiteln, die auf ihren Namen enden */
+export function mediaPathsFor(fileName: string, chapters: Chapter[]): string[] {
+  const normal = (name: string) => name.normalize("NFC").toLowerCase();
+  return [...mediaPaths(chapters)].filter(
+    (path) => normal(path.split("/").pop()!) === normal(fileName),
+  );
 }
 
 /** Alle Kapitel unterhalb eines Pfads, z. B. ["Bash"] = alle Bash-Kapitel. */

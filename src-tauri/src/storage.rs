@@ -1,7 +1,7 @@
 //! Datenordner: Pfad merken, Ordner anlegen, Kapitel lesen und schreiben.
 
 use std::fs;
-use std::io::{self, ErrorKind};
+use std::io::{self, ErrorKind, Write};
 use std::path::{Component, Path, PathBuf};
 
 use tauri::ipc::Response;
@@ -135,6 +135,33 @@ pub fn save_progress(app: AppHandle, json: String) -> Result<(), String> {
 pub async fn read_media(app: AppHandle, path: String) -> Result<Response, String> {
     let file = media_file(&app, &path)?;
     fs::read(&file).map(Response::new).map_err(|e| describe(&file, e))
+}
+
+/// Schreibt ein Stück einer Datei nach `bilder/` oder `audio/`. Erst nach dem letzten Stück
+/// ersetzt sie eine vorhandene Datei, ein abgebrochener Import macht also nichts kaputt.
+#[tauri::command]
+pub async fn save_media(
+    app: AppHandle,
+    path: String,
+    bytes: Vec<u8>,
+    first: bool,
+    last: bool,
+) -> Result<(), String> {
+    let file = media_file(&app, &path)?;
+    write_part(&file, &bytes, first, last).map_err(|e| describe(&file, e))
+}
+
+fn write_part(file: &Path, bytes: &[u8], first: bool, last: bool) -> io::Result<()> {
+    let temporary = file.with_extension("tmp");
+    if first {
+        if let Some(parent) = file.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        fs::write(&temporary, bytes)?;
+    } else {
+        fs::OpenOptions::new().append(true).open(&temporary)?.write_all(bytes)?;
+    }
+    if last { fs::rename(&temporary, file) } else { Ok(()) }
 }
 
 /// Fragt nach dem Speicherort und kopiert das Audio dorthin. `None` heisst abgebrochen.
@@ -403,6 +430,19 @@ mod tests {
         assert!(!is_media_path("inhalte/a.png"));
         assert!(!is_media_path("/bilder/a.png"));
         assert!(!is_media_path(""));
+    }
+
+    #[test]
+    fn media_arrives_in_parts() {
+        let dir = std::env::temp_dir().join(format!("amky-media-{}", std::process::id()));
+        let file = dir.join("audio/bash/a.mp3");
+        write_part(&file, b"alt", true, true).unwrap();
+        write_part(&file, b"ne", true, false).unwrap();
+        assert_eq!(fs::read(&file).unwrap(), b"alt");
+        write_part(&file, b"u", false, true).unwrap();
+        assert_eq!(fs::read(&file).unwrap(), b"neu");
+        assert_eq!(fs::read_dir(file.parent().unwrap()).unwrap().count(), 1);
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

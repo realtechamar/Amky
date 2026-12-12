@@ -1,6 +1,7 @@
 // Einstellungen: Datenordner und Gerätename. Beides gilt nur für dieses Gerät.
 import { deviceForm } from "./device.ts";
 import { element, pageTitle } from "./dom.ts";
+import { hasDataFolder } from "./platform.ts";
 import { afterUpdates, resetAllProgress } from "./progress-store.ts";
 import { resetControl } from "./reset.ts";
 import { showPage } from "./shell.ts";
@@ -13,9 +14,12 @@ interface Changes {
 
 export function showSettings(device: string, changes: Changes, back: () => void): void {
   showPage([
-    pageTitle("Datenordner und Gerätename gelten nur für dieses Gerät", "Einstellungen"),
+    pageTitle(
+      `${hasDataFolder() ? "Datenordner und Gerätename gelten" : "Der Gerätename gilt"} nur für dieses Gerät`,
+      "Einstellungen",
+    ),
     element("div", [
-      element("section", [folderForm(changes.onFolder)], "bereich"),
+      ...(hasDataFolder() ? [element("section", [folderForm(changes.onFolder)], "bereich")] : []),
       element("section", [deviceForm(device, "Umbenennen", changes.onDevice)], "bereich"),
       element("section", [
         element("h2", "Fortschritt"),

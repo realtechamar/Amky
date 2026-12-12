@@ -75,13 +75,23 @@ Stand: 12.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 - `src/lessons.ts` kopiert sie beim ersten Start in den Datenordner. Korrigiert ein Update eine Lektion, wird sie
   ersetzt, ausser sie wurde von Hand geändert. Gelöschte Lektionen kommen nicht zurück.
 
+### iPhone-Version (PWA)
+- `npm run build` erzeugt in `dist/` dieselbe Oberfläche für den Browser, mit Manifest, Icons (`public/`) und
+  Service Worker (`src/service-worker.js`). Nach dem ersten Öffnen läuft sie offline.
+- `src/storage-web.ts`: dieselben Befehle wie in Rust, gespeichert in IndexedDB unter denselben Pfaden.
+  `src/platform.ts` entscheidet, wo die App läuft.
+- **Import** nimmt jetzt mehrere Dateien auf einmal, auch MP3 und Bilder, auf allen Geräten. Sie kommen dorthin, wo ein
+  Kapitel sie erwartet. Auf dem iPhone geht das über die Dateien-App.
+- Geprüft in Chromium und WebKit (Browserkern von Safari) in iPhone-Grösse, in Chromium auch bei beendetem Server.
+  Nicht geprüft: echtes iPhone.
+
 ## Läuft gerade
 
 Auftrag von Amar, 12.12.2026: Amky ohne Rückfragen fertig machen.
 
 1. Fortschritt zurücksetzen: fertig
 2. Drei vorinstallierte Lektionen: fertig, Inhalte warten auf die Prüfung durch Amar
-3. iPhone-Version als PWA, mit Import über die Dateien-App
+3. iPhone-Version als PWA, mit Import über die Dateien-App: fertig, braucht noch eine Webadresse
 4. Android-Version mit Tauri
 5. Linux-Build für Ubuntu und Kali
 
@@ -92,6 +102,12 @@ Danach, zusammen mit Amar: Syncthing auf den Geräten einrichten und mit zwei Ge
 Dinge, die nur du machen kannst:
 
 - **Windows-Installer ausprobieren**, siehe oben.
+- **Webadresse für die iPhone-Version wählen.** Eine PWA braucht eine HTTPS-Adresse, und die ist öffentlich. Darum habe
+  ich nichts veröffentlicht. Öffentlich wären nur die App und die drei Lektionen, deine Lerndaten bleiben auf dem iPhone.
+  Vorschlag: Konto bei Cloudflare Pages oder Netlify (kostenlos) und den Ordner `dist/` hochladen. GitHub Pages ginge
+  auch, verlangt bei einem privaten Repo aber ein Bezahl-Abo.
+- **Auf dem iPhone testen:** Adresse in Safari öffnen, „Teilen“ → „Zum Home-Bildschirm“, dann dort: Lerndatei und MP3
+  importieren, Audio abspielen, Flugmodus, „Herunterladen“ in die Dateien-App.
 - **Lektionen fachlich prüfen.** Redman hat sie selbst geschrieben. Am einfachsten in der App, die Dateien liegen in
   `src/lektionen/`. 207 von 338 Einträgen sind mit Wahrheitstabellen oder Zahlen nachgerechnet, 131 sind reines Wissen
   (Begriffe, Definitionen) und nur von dir prüfbar. Bitte melden, wenn deine Schule andere Zeichen oder Namen benutzt:
@@ -172,6 +188,15 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
   am selben Tag gelernt, zählt dessen Tag nicht mehr, weil Tage ohne Uhrzeit gespeichert sind.
 - **Geräte mit einer älteren Amky-Version** kennen das Zurücksetzen nicht. Darum überall dieselbe Version nutzen.
 
+- **„In Safari öffnen“ gibt es nicht**, obwohl es in AGENTS.md steht. Home-Bildschirm-Apps haben auf dem iPhone einen
+  eigenen Speicher, in Safari wäre das Audio nicht vorhanden. Stattdessen gibt „Herunterladen“ die MP3 über „Teilen“
+  weiter, z. B. an Dateien oder VLC, dort läuft sie auch bei gesperrtem Bildschirm.
+- **Im Safari-Tab** zeigt Amky auf dem iPhone einen Hinweis, es auf den Home-Bildschirm zu legen.
+- **iPhone und Syncthing:** Die PWA hat keinen Ordner, den Syncthing abgleichen könnte. Der Fortschritt auf dem iPhone
+  bleibt vorerst dort. Vorschlag für später: Fortschritt als Datei teilen und importieren.
+- **Audios und Bilder importieren:** Zugeordnet wird über den Dateinamen. Passt er zu mehreren Kapiteln, lehnt die App
+  ab. Eine vorhandene Datei wird ersetzt.
+- **Updates der PWA** gelten beim übernächsten Öffnen, damit sich alte und neue Dateien nie mischen.
 - **Lektionen korrigieren:** Die `id`s bleiben gleich, sonst geht der Fortschritt verloren. Kapitel nicht umbenennen.
 - **Lektionen auf mehreren Geräten:** Wer eine Lektion löscht und danach Amky auf einem neuen Gerät startet, bekommt sie
   wieder, weil sich jedes Gerät nur merkt, was es selbst kopiert hat.
@@ -182,8 +207,8 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
 - Der Installer ist nicht signiert. Windows SmartScreen warnt darum vermutlich beim Öffnen.
 - Beim Deinstallieren gibt es das Kästchen „Lösche die Anwendungsdaten“. Es löscht nur die Einstellungen der App
   (Gerätename, Pfad zum Datenordner, Hell/Dunkel), nicht den Ordner `LernApp`.
-- MP3-Dateien muss man von Hand in den Ordner `audio/` legen, die App importiert nur JSON.
-  Fehlt die Datei, meldet das erst die Audio-Ansicht.
+- Fehlt eine MP3-Datei, meldet das erst die Audio-Ansicht.
+- Themen lassen sich in der App nicht löschen. Am Computer geht es über den Ordner, auf iPhone und Android gar nicht.
 - Google AI Studio liefert vermutlich WAV statt MP3 (nicht geprüft). Dann braucht es einen Zwischenschritt.
 - Audio und der Speichern-Dialog sind nur unter Windows getestet, nicht unter Ubuntu und Kali.
 - Beim stillen Ersetzen gehen Korrekturen verloren, die von Hand in der gespeicherten Datei gemacht wurden.
@@ -207,7 +232,6 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
 - **Audio streamen (später):** Heute liegt die ganze MP3-Datei im RAM. Vorschlag: das Asset-Protokoll von Tauri
   (`protocol-asset`), freigegeben nur für `audio/` im Datenordner, dann lädt der Player Stücke von höchstens 1 MB.
   Lohnt sich bei langen Audios. Unter Linux braucht es das GStreamer-Modul, das Tauri ab 2.13.0 beim Bauen lädt.
-- Speichern geht bisher nur in der Desktop-App, nicht im Browser (PWA: Schritt 8).
 
 ## Prüfen
 

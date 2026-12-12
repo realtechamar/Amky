@@ -34,6 +34,7 @@ pub fn run() {
             storage::load_progress,
             storage::save_progress,
             storage::read_media,
+            storage::save_media,
             storage::save_audio,
             open_tts_page,
         ])

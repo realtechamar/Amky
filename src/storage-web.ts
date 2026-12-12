@@ -1,0 +1,155 @@
+// Speicher im Browser (PWA): dieselben Befehle wie src-tauri/src/storage.rs, aber in IndexedDB.
+// Die Schlüssel sind die Pfade, die die Dateien im Datenordner hätten.
+import type { StoredFile } from "./library.ts";
+
+const STORE = "dateien";
+const DEVICE = "einstellungen/geraetename";
+const TTS_PAGE = "https://aistudio.google.com/generate-speech";
+
+let database: Promise<IDBDatabase> | undefined;
+
+function open(): Promise<IDBDatabase> {
+  database ??= new Promise((resolve, reject) => {
+    const request = indexedDB.open("amky", 1);
+    request.onupgradeneeded = () => request.result.createObjectStore(STORE);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(new Error(`Speicher nicht verfügbar: ${request.error?.message}`));
+  });
+  // Nach einem Fehler beim nächsten Mal neu versuchen
+  database.catch(() => (database = undefined));
+  return database;
+}
+
+/** Erst fertig, wenn die Änderung wirklich gespeichert ist */
+async function run<T>(
+  mode: IDBTransactionMode,
+  action: (store: IDBObjectStore) => IDBRequest<T>,
+): Promise<T> {
+  const transaction = (await open()).transaction(STORE, mode);
+  const request = action(transaction.objectStore(STORE));
+  return new Promise((resolve, reject) => {
+    transaction.oncomplete = () => resolve(request.result);
+    transaction.onabort = transaction.onerror = () =>
+      reject(transaction.error ?? request.error ?? new Error("Speichern abgebrochen"));
+  });
+}
+
+const read = <T>(key: string) => run<T | undefined>("readonly", (store) => store.get(key));
+const write = (key: string, value: string | ArrayBuffer) =>
+  run("readwrite", (store) => store.put(value, key));
+
+async function list(folder: string): Promise<StoredFile[]> {
+  // "0" ist das Zeichen nach "/": alles, was mit „folder/“ beginnt
+  const range = IDBKeyRange.bound(`${folder}/`, `${folder}0`, false, true);
+  const transaction = (await open()).transaction(STORE);
+  const store = transaction.objectStore(STORE);
+  const [keys, values] = [store.getAllKeys(range), store.getAll(range)];
+  await new Promise((resolve, reject) => {
+    transaction.oncomplete = resolve;
+    transaction.onabort = transaction.onerror = () => reject(transaction.error);
+  });
+  return keys.result.map((key, i) => [String(key).slice(folder.length + 1), values.result[i]]);
+}
+
+const FORBIDDEN = /[<>:"/\\|?*\p{Cc}]/gu;
+
+const safe = (title: string) => title.replace(FORBIDDEN, "_").trim();
+
+const chapterKey = ({ topic, subtopic, chapter }: Place) =>
+  `inhalte/${safe(topic)}/${safe(subtopic)}/${safe(chapter)}.json`;
+
+const progressKey = (device: string) => `fortschritt/${device}.json`;
+
+interface Place {
+  topic: string;
+  subtopic: string;
+  chapter: string;
+}
+
+async function deviceName(): Promise<string> {
+  const name = await read<string>(DEVICE);
+  if (!name) throw "Dieses Gerät hat noch keinen Namen.";
+  return name;
+}
+
+export const webCommands = {
+  get_data_dir: async () => "Speicher dieser App",
+
+  get_device: async () => {
+    const system = /iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1
+      ? "iPad"
+      : (/iPhone|Android|Windows|Linux|Mac/.exec(navigator.userAgent)?.[0] ?? "Geraet");
+    return [(await read<string>(DEVICE)) ?? null, `${system}-Web`, false];
+  },
+
+  set_device_name: async ({ name, confirmed }: { name: string; confirmed: boolean }) => {
+    const wanted = name.trim();
+    if (!wanted) throw "Bitte einen Gerätenamen angeben.";
+    if ([...wanted].length > 50) throw "Der Gerätename darf höchstens 50 Zeichen haben.";
+    if (safe(wanted) !== wanted || wanted.endsWith(".")) {
+      throw 'Nicht erlaubt sind < > : " / \\ | ? * und ein Punkt am Ende.';
+    }
+    const used = (await read(progressKey(wanted))) !== undefined;
+    if (used && !confirmed && (await read<string>(DEVICE)) !== wanted) return null;
+    await write(DEVICE, wanted);
+    // Bittet den Browser, die Daten bei Platzmangel nicht zu löschen
+    await navigator.storage?.persist?.().catch(() => false);
+    return wanted;
+  },
+
+  list_chapters: () => list("inhalte"),
+
+  load_chapter: async (place: Place) => (await read<string>(chapterKey(place))) ?? null,
+
+  save_chapter: async ({ json, replace, ...place }: Place & { json: string; replace: boolean }) => {
+    const key = chapterKey(place);
+    if (!replace && (await read(key)) !== undefined) throw "Kapitel existiert bereits";
+    await write(key, json);
+    return key;
+  },
+
+  load_progress: async () => {
+    const own = `${await deviceName()}.json`;
+    const files = await list("fortschritt");
+    return [
+      files.find(([path]) => path === own)?.[1] ?? null,
+      files.filter(([path]) => path !== own),
+    ];
+  },
+
+  save_progress: async ({ json }: { json: string }) => {
+    await write(progressKey(await deviceName()), json);
+  },
+
+  read_media: async ({ path }: { path: string }) => {
+    const bytes = await read<ArrayBuffer>(path);
+    if (!bytes) throw `${path} fehlt`;
+    return bytes;
+  },
+
+  save_media: async ({ path, bytes }: { path: string; bytes: ArrayBuffer }) => {
+    await write(path, bytes);
+  },
+
+  /** iPhone: über „Teilen“ in Dateien sichern oder in VLC öffnen. Sonst normaler Download. */
+  save_audio: async ({ path }: { path: string }) => {
+    const name = path.split("/").pop()!;
+    const file = new File([await webCommands.read_media({ path })], name, { type: "audio/mpeg" });
+    if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file] }).catch((error: Error) => {
+        if (error.name !== "AbortError") throw error;
+      });
+      return null; // Das Teilen-Menü zeigt selbst, was geschehen ist.
+    }
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(file);
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+    return name;
+  },
+
+  open_tts_page: async () => {
+    window.open(TTS_PAGE, "_blank", "noopener");
+  },
+};
