@@ -101,6 +101,14 @@ Stand: 12.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 - `scripts/linux-test.py` bedient die installierte App auf Ubuntu und Xubuntu, je 24.04 und 26.04, Xubuntu mit echter
   XFCE-Sitzung. `scripts/android-test.py` bedient sie im Emulator.
 
+### Geprüft für v0.1.0
+- **Windows:** gebaute App mit Testkennung: Import (MP3 mit 10 MB in 5 s), Audio, Karten, Quiz mit Pomodoro, Erstellen,
+  Verschieben, Zurücksetzen, Neustart, mitgelieferte Inhalte. Nicht geprüft: das Installieren selbst.
+- **Ubuntu und Xubuntu, 24.04 und 26.04:** Paket installiert, Gerätename, Karten, Verschieben, Audio.
+- **Android (Emulator):** Import über die Dateiauswahl, Karten, Zurück-Taste, Audio, Herunterladen, Neustart.
+- **iPhone-Version:** in Chromium und WebKit in iPhone-Grösse, offline nur in Chromium. WebKit spielt die MP3 in der
+  Testumgebung nicht ab, das zeigt erst ein echtes iPhone.
+
 ## Läuft gerade
 
 Auftrag von Amar, 12.12.2026:
@@ -109,7 +117,8 @@ Auftrag von Amar, 12.12.2026:
 2. App-Icons: fertig
 3. Eigene Lerninhalte statt der 17 Lektionen: fertig
 4. Navigation, Ordnerwahl, Verschieben: fertig
-5. Tests auf allen Systemen und GitHub-Release: läuft
+5. Tests auf allen Systemen und GitHub-Release: fertig, siehe
+   [Release v0.1.0](https://github.com/realtechamar/Amky/releases/tag/v0.1.0)
 
 Danach, zusammen mit Amar: Syncthing einrichten und mit zwei Geräten testen, Webadresse für die iPhone-Version.
 
@@ -127,11 +136,12 @@ Dinge, die nur du machen kannst:
 - **Android-Schlüssel anlegen, bevor du ernsthaft auf dem Handy lernst.** Ohne eigenen Schlüssel ist jedes APK anders
   signiert. Ein Update geht dann nur nach dem Deinstallieren, und das löscht deine Daten auf dem Handy.
   Anleitung: [README.md](README.md), Abschnitt „Android-Schlüssel“.
-- **Auf echten Geräten testen:** APK auf dem Handy, `.deb` auf deinem Ubuntu und Xubuntu. Geprüft ist beides nur im
+- **Auf echten Geräten testen** (Dateien im [Release v0.1.0](https://github.com/realtechamar/Amky/releases/tag/v0.1.0)): APK auf dem Handy, `.deb` auf deinem Ubuntu und Xubuntu. Geprüft ist beides nur im
   Emulator und in Containern, also ohne echten Ton und ohne echte Grafikkarte.
 - **Webadresse für die iPhone-Version wählen.** Eine PWA braucht eine HTTPS-Adresse, und die ist öffentlich. Darum habe
   ich nichts veröffentlicht. Öffentlich wären die App und alles in `lerninhalte/`, deine Lerndaten bleiben auf dem iPhone.
-  Vorschlag: Konto bei Cloudflare Pages oder Netlify (kostenlos) und den Ordner `dist/` hochladen. GitHub Pages ginge
+  Vorschlag: Konto bei Cloudflare Pages oder Netlify (kostenlos) und den Inhalt von
+  `Amky_0.1.0_iPhone-PWA.zip` aus dem Release hochladen. GitHub Pages ginge
   auch, verlangt bei einem privaten Repo aber ein Bezahl-Abo.
 - **Auf dem iPhone testen:** Adresse in Safari öffnen, „Teilen“ → „Zum Home-Bildschirm“, dann dort: Lerndatei und MP3
   importieren, Audio abspielen, Flugmodus, „Herunterladen“ in die Dateien-App.

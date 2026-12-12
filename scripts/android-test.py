@@ -65,6 +65,14 @@ def find(text, exact=False):
     return min(found)[1] if found else None
 
 
+def soon(text, seconds=10):
+    """Wie find, wartet aber kurz, weil die Dateiauswahl ihre Liste nachlädt."""
+    end = time.time() + seconds
+    while not (found := find(text)) and time.time() < end:
+        time.sleep(1)
+    return found
+
+
 def tap(text, exact=False):
     x, y = wait(f"tippen: {text}", lambda: find(text, exact))
     shell(f"input tap {x} {y}")
@@ -105,7 +113,9 @@ with tempfile.TemporaryDirectory() as folder:
 for name in ("eins.json", "ton.mp3"):
     scroll()
     tap("Importieren")
-    if not find(name):  # Die Dateiauswahl zeigt nicht immer zuerst „Downloads“.
+    for _ in range(3):  # Die Dateiauswahl zeigt nicht immer zuerst „Downloads“.
+        if soon(name):
+            break
         shot("dateiauswahl")
         tap("Show roots")
         tap("Downloads")
