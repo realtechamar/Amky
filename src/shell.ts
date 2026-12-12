@@ -1,6 +1,6 @@
 // Rahmen jeder Seite: Kopfzeile mit Logo, Umschalter (Startseite) oder „Zurück“ (Unterseiten),
 // darunter die Leiste mit dem Pomodoro-Timer
-import { onBackButton } from "./platform.ts";
+import { isAndroidApp } from "./platform.ts";
 import { timerPanel } from "./pomodoro-view.ts";
 
 const find = <T extends HTMLElement>(id: string) => document.querySelector<T>(`#${id}`)!;
@@ -19,7 +19,13 @@ let onLeave = () => {};
 export function setupShell(home: () => void): void {
   brand.addEventListener("click", home);
   backButton.addEventListener("click", () => goBack?.());
-  // Zurück-Taste der Maus, Wischen auf dem iPhone. Android: onBackButton
+  // Android fragt hier bei jedem „Zurück“ nach, false = App schliessen (src-tauri/android/MainActivity.kt).
+  (window as { amkyBack?: () => boolean }).amkyBack = () => {
+    if (!goBack) return false;
+    goBack();
+    return true;
+  };
+  // Zurück-Taste der Maus, Wischen auf dem iPhone
   addEventListener("popstate", () => {
     if (!removingEntry) goBack?.();
     removingEntry = false;
@@ -28,7 +34,8 @@ export function setupShell(home: () => void): void {
 
 /** Auf Unterseiten liegt genau ein Eintrag im Verlauf. Auf der Startseite schliesst „Zurück“ die App. */
 function updateHistory(subpage: boolean): void {
-  if (onBackButton(subpage ? () => goBack?.() : null)) return;
+  // Dort reicht der Verlauf nicht: Chromium überspringt Einträge, die ohne Antippen entstanden sind.
+  if (isAndroidApp()) return;
   if (subpage && !history.state) history.pushState("unterseite", "");
   else if (!subpage && history.state && !removingEntry) {
     removingEntry = true;

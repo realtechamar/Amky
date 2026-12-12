@@ -101,6 +101,18 @@ tap("Weiter")
 see("Noch keine Themen")
 shot("startseite")
 
+# Andere Schriftgrösse: Android baut die Ansicht neu auf. Danach muss „Zurück“ noch gehen.
+for scale in ("1.15", "1.0"):
+    shell(f"settings put system font_scale {scale}")
+    time.sleep(5)
+    see("Noch keine Themen")
+scroll()
+tap("Einstellungen")
+see("Alles zurücksetzen")
+back()
+see("Was möchtest du lernen?")
+print("ok: Zurück-Taste nach dem Neuaufbau", flush=True)
+
 with tempfile.TemporaryDirectory() as folder:
     chapter = pathlib.Path(folder, "eins.json")
     chapter.write_text(json.dumps({
