@@ -22,3 +22,21 @@ label {
 .fehler {
   color: var(--fehler);
 }
+
+#ergebnis {
+  overflow-wrap: anywhere;
+}
+
+#ordner-form {
+  margin-top: 3rem;
+}
+
+#ordner {
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 0.5rem;
+}
+
+button + button {
+  margin-left: 0.5rem;
+}
