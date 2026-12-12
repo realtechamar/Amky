@@ -35,7 +35,7 @@ export function homeView(
 
 function topicGrid(topics: Folder[], open: Actions["openTopic"]): HTMLElement {
   if (topics.length === 0) {
-    return element("p", "Noch keine Themen. Importiere unten eine Lerndatei.", "unterzeile");
+    return element("p", "Noch keine Themen. Importiere unten eine Lerndatei oder erstelle ein Thema.", "unterzeile");
   }
   const grid = element("div", [], "kacheln");
   const render = () => {

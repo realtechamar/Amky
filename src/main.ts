@@ -1,3 +1,4 @@
+import { showCreate } from "./create-view.ts";
 import { deviceForm } from "./device.ts";
 import { element, pageTitle } from "./dom.ts";
 import { homeView } from "./home.ts";
@@ -19,7 +20,10 @@ let suggestion = "";
 const importer = createImportPanel(async () => {
   await loadLibrary();
   showHome();
-});
+}, () => showCreate(library.chapters, async (chapter) => {
+  await loadLibrary();
+  showTopic(library.chapters, [chapter.topic], showHome);
+}, showHome));
 
 async function loadLibrary(): Promise<void> {
   try {
