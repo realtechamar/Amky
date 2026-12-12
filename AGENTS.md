@@ -2,7 +2,7 @@
 
 ## Projekt
 Name: **Amky** (Logo: ein Pfau, folgt später).
-Offline-Lern-App (Demo): Lernkarten und Quiz aus importierten JSON-Dateien.
+Offline-Lern-App (Demo): Lernkarten, Quiz und Audio aus importierten Dateien.
 Ein Nutzer, kein Login. Oberfläche auf Deutsch, Fachbegriffe auf Englisch.
 
 ## Technik
@@ -13,9 +13,11 @@ Ein Nutzer, kein Login. Oberfläche auf Deutsch, Fachbegriffe auf Englisch.
 - Lernen funktioniert vollständig offline.
 
 ## Daten
-- Alle Daten als sichtbare JSON-Dateien im Ordner `LernApp/`:
+- Alle Daten als sichtbare JSON-Dateien im Ordner `LernApp/`, ausserhalb des Projekts.
+  Standard: `C:\Users\<Name>\LernApp` (nicht in OneDrive!), in der App änderbar (Pfad gilt pro Gerät):
   - `inhalte/<Thema>/<Unterthema>/<Kapitel>.json`
   - `bilder/`
+  - `audio/<Thema>/` (MP3-Dateien)
   - `fortschritt/<Gerätename>.json` (jedes Gerät schreibt nur seine eigene Datei)
   - `import/`
 - Synchronisation über Syncthing. Nie dieselbe Datei von zwei Geräten aus schreiben.
@@ -34,15 +36,29 @@ Ein Nutzer, kein Login. Oberfläche auf Deutsch, Fachbegriffe auf Englisch.
     { "id": "bash-q001", "type": "typing", "question": "Befehl für das aktuelle Verzeichnis?", "answer": "pwd" },
     { "id": "bash-q002", "type": "choice", "question": "Welche Befehle löschen Dateien?",
       "options": ["rm", "ls", "unlink", "cd"], "correct": [0, 2] }
-  ]
+  ],
+  "audio": "audio/bash/grundbefehle.mp3"
 }
 ```
 - Jede `id` ist eindeutig und ändert sich nie.
 - Rückseite (`back`) enthält nur die Antwort, keine Erklärung.
 - Formeln in KaTeX zwischen `$…$`, Code in Markdown-Backticks, Bilder als Pfad in `bilder/`.
 - `choice`: genau 4 Optionen, eine oder mehrere richtig.
+- `audio`: optional, relativer Pfad zu einer MP3-Datei im Datenordner.
+
+## Navigation (Startseite)
+- Die Startseite zeigt die Themen als Ordner: Thema → Unterthema → Kapitel.
+- Auf JEDER Ebene kann eine Lernmethode gewählt werden: **Lernkarten**, **Quiz** oder **Audio**.
+  Gewählt wird immer der ganze Inhalt unterhalb dieser Ebene (z. B. „Bash" = alle Bash-Kapitel).
+- Methoden ohne Inhalt (z. B. kein Audio vorhanden) werden ausgegraut, nicht versteckt.
 
 ## Verhalten der App
+- Audio: Abspielen von MP3 mit Play/Pause, Vor-/Zurückspulen und Fortschrittsbalken. Keine neue Bibliothek
+  (HTML-`<audio>` reicht). Dazu ein Link zu Google AI Studio (TTS), um neue Audios zu erstellen.
+- Audio herunterladen: Jedes Audio hat einen Knopf „Herunterladen", der die MP3-Datei speichert
+  (Desktop: Speicherort wählen; iPhone: über „Teilen" in Dateien sichern, z. B. für VLC).
+- iPhone (PWA): Audio stoppt dort beim Sperren. Darum bietet die App auf iOS zusätzlich „In Safari öffnen" an,
+  dort läuft es im Hintergrund weiter.
 - Karten: Bewertung „gewusst" / „nicht gewusst", Wiederholung mit FSRS, beide Richtungen abfragbar.
 - Quiz: Tippantwort exakt 1:1 (Gross-/Kleinschreibung zählt), nur Leerzeichen am Anfang/Ende ignorieren.
 - Auswertung erst am Ende, ohne Erklärungen, ohne Zeitlimit, Reihenfolge nicht gemischt.
@@ -51,10 +67,29 @@ Ein Nutzer, kein Login. Oberfläche auf Deutsch, Fachbegriffe auf Englisch.
 - Design: hell und dunkel (folgt System), schlicht, wenige Animationen.
 - Tastenkürzel: Leertaste = umdrehen, 1 = nicht gewusst, 2 = gewusst, Enter = absenden.
 
+## Namen
+Amar nennt die Beteiligten so:
+- **Redman** = Claude Code (baut die App)
+- **Helios** = Google Antigravity
+- **Claude** = Claude-Chat (Planung)
+- **Gemini** = Gemini-Chat (Lerninhalte)
+
 ## Aufgabenteilung
-- Claude Code: Architektur, Hauptcode, Datenformat, diese Datei pflegen.
-- Gemini Antigravity: App im Browser testen, Code prüfen, Lerninhalte im Format lernapp-v1 erstellen.
+- **Claude Code baut die Demo allein.** Architektur, Hauptcode, Datenformat, diese Datei pflegen.
+- **Gemini Antigravity schreibt vorerst keinen Code.** Ausnahmen: (1) Amar sagt ausdrücklich, dass
+  Antigravity übernimmt (z. B. wenn das Claude-Limit erreicht ist), (2) Code-Review oder Test im Browser
+  nach Auftrag von Amar. Lerninhalte im Format lernapp-v1 erstellen ist immer erlaubt.
+- **Nie arbeiten beide gleichzeitig am Code.**
 - Änderungen an Datenformat oder Architektur nur nach Absprache mit Amar.
+
+## Übergabe zwischen den Agenten
+- `FORTSCHRITT.md` im Projekt: was fertig ist, was gerade läuft, was als Nächstes kommt.
+- Wer arbeitet, aktualisiert sie nach jedem abgeschlossenen Schritt und committet.
+- Wer übernimmt, liest zuerst `AGENTS.md`, `FORTSCHRITT.md` und `git log`, dann geht es weiter.
+
+## Reihenfolge der Demo
+1. Import und Speichern (fertig) · 2. Navigation mit Ordnern · 3. Lernkarten mit FSRS ·
+4. Quiz · 5. Punkte und Statistiken · 6. Audio · 7. Design und Tastenkürzel · 8. Syncthing und iPhone-PWA
 
 ## Arbeitsweise
 - Kleine, nachvollziehbare Commits mit klarer Beschreibung.
