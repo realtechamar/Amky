@@ -1,9 +1,10 @@
 // Thema von Hand erstellen: Karten und Quizfragen, gespeichert als lernapp-v1
 import { button, element, pageTitle } from "./dom.ts";
+import { createFolderPicker } from "./folder-picker.ts";
 import { parseChapter, type Card, type Chapter, type QuizQuestion } from "./format.ts";
-import { foldersIn, OWN_ID_PREFIX } from "./library.ts";
+import { OWN_ID_PREFIX, samePlace } from "./library.ts";
 import { showPage } from "./shell.ts";
-import { loadChapter, saveChapter } from "./storage.ts";
+import { saveChapter } from "./storage.ts";
 
 type Entry = { kind: "card"; value: Card } | { kind: "quiz"; value: QuizQuestion };
 
@@ -13,7 +14,8 @@ interface Row {
 }
 
 /** Bleibt bis zum Speichern erhalten, damit beim Verlassen der Seite nichts verloren geht. */
-let draft: { form: HTMLFormElement; topics: HTMLDataListElement } | null = null;
+let draft: { form: HTMLFormElement; picker: ReturnType<typeof createFolderPicker> } | null = null;
+let existing: Chapter[] = [];
 let onSaved: (chapter: Chapter) => Promise<void>;
 
 export function showCreate(
@@ -23,13 +25,8 @@ export function showCreate(
 ): void {
   onSaved = saved;
   draft ??= createForm();
-  draft.topics.replaceChildren(
-    ...foldersIn(chapters, []).map(({ name }) => {
-      const option = element("option");
-      option.value = name;
-      return option;
-    }),
-  );
+  existing = chapters;
+  draft.picker.update(chapters);
   showPage([
     pageTitle("Eigene Themen", "Thema erstellen",
       "Code steht zwischen `…`, Formeln zwischen $…$. Dein Entwurf bleibt erhalten, bis du die App schliesst."),
@@ -39,11 +36,7 @@ export function showCreate(
 
 function createForm(): NonNullable<typeof draft> {
   const rows: Row[] = [];
-  const topics = element("datalist");
-  topics.id = "themen";
-  const topic = textField("Thema");
-  topic.input.setAttribute("list", topics.id);
-  const subtopic = textField("Unterthema");
+  const picker = createFolderPicker(2);
   const chapter = textField("Kapitel");
   const list = element("div");
   const status = element("div", [], "fehler");
@@ -65,10 +58,11 @@ function createForm(): NonNullable<typeof draft> {
 
   function read(): Chapter {
     const entries = rows.map((row) => row.read());
+    const [topic, subtopic] = picker.read();
     return {
       format: "lernapp-v1",
-      topic: topic.input.value.trim(),
-      subtopic: subtopic.input.value.trim(),
+      topic,
+      subtopic,
       chapter: chapter.input.value.trim(),
       cards: entries.flatMap((entry) => (entry.kind === "card" ? [entry.value] : [])),
       quiz: entries.flatMap((entry) => (entry.kind === "quiz" ? [entry.value] : [])),
@@ -84,8 +78,8 @@ function createForm(): NonNullable<typeof draft> {
     }
     submit.disabled = true;
     try {
-      if ((await loadChapter(created)) !== null) {
-        throw "Dieses Kapitel gibt es schon. Wähle einen anderen Kapitelnamen.";
+      if (existing.some((other) => samePlace(other, created))) {
+        throw "Dieses Kapitel gibt es in diesem Ordner schon. Wähle einen anderen Namen.";
       }
       await saveChapter(created, JSON.stringify(created, null, 2), false);
       draft = null;
@@ -100,8 +94,9 @@ function createForm(): NonNullable<typeof draft> {
   const submit = element("button", "Speichern", "primaer");
   const form = element("form", [
     element("section", [
-      element("div", [topic.label, subtopic.label, chapter.label], "felder"),
-      topics,
+      element("h2", "In welchen Ordner?"),
+      picker.node,
+      element("div", [chapter.label], "felder"),
     ], "bereich"),
     list,
     element("div", [
@@ -117,7 +112,7 @@ function createForm(): NonNullable<typeof draft> {
     void save();
   });
   add(cardRow());
-  return { form, topics };
+  return { form, picker };
 }
 
 function findErrors(chapter: Chapter): string[] {

@@ -1,8 +1,10 @@
 // Startseite: Themen als Kacheln, eigene Themen, Statistik
 import { button, element, plural } from "./dom.ts";
-import { countContent, foldersIn, topicOrigin, type Folder, type Library } from "./library.ts";
+import { foldersIn, topicOrigin, type Folder, type Library } from "./library.ts";
+import { lessonIds } from "./lessons.ts";
 import { readProgress } from "./progress-store.ts";
 import { formatDuration, formatRate, streak, summarize } from "./stats.ts";
+import { folderTile } from "./topic.ts";
 
 interface Actions {
   openTopic: (folder: Folder) => void;
@@ -65,14 +67,8 @@ function topicGrid(topics: Folder[], open: Actions["openTopic"]): HTMLElement {
 }
 
 function topicTile(topic: Folder, open: Actions["openTopic"]): HTMLElement {
-  const tile = button("", () => open(topic), "kachel");
-  const origin = topicOrigin(topic);
-  tile.append(
-    element("span", topic.name, "kachel-name"),
-    element("span", countContent(topic).join(" · "), "kachel-info"),
-    element("span", origin, `etikett ${BADGES[origin]}`),
-  );
-  return tile;
+  const origin = topicOrigin(topic, lessonIds);
+  return folderTile(topic, () => open(topic), element("span", origin, `etikett ${BADGES[origin]}`));
 }
 
 function problems(list: string[]): HTMLElement[] {

@@ -67,12 +67,27 @@ try:
     name = wait("fragt nach dem Gerätenamen", lambda: js("return document.querySelector('.feld')?.value"))
     print("Vorschlag:", name)
     assert name.endswith(f"-{sys.argv[2]}"), f"Vorschlag passt nicht zu {sys.argv[2]}"
-    assert len(list((DATA / "inhalte").rglob("*.json"))) == 17, "Lektionen fehlen"
     click("Weiter")
-    wait("Startseite mit drei Themen", lambda: js("return document.querySelectorAll('.kachel').length") == 3)
+    wait("Startseite ohne Themen", lambda: js("return document.body.innerText.includes('Noch keine Themen')"))
+
+    # Dateien direkt in den Datenordner, wie Syncthing es tut. Audio: 5 Sekunden stille MP3-Daten
+    (DATA / "audio/test").mkdir(parents=True)
+    (DATA / "audio/test/ton.mp3").write_bytes((b"\xff\xfb\x90\x00" + b"\0" * 413) * 192)
+    for topic, cards, extra in (("Mathe", 4, {}), ("Test", 1, {"audio": "audio/test/ton.mp3"})):
+        folder = DATA / "inhalte" / topic / "Teil"
+        folder.mkdir(parents=True)
+        (folder / "Eins.json").write_text(json.dumps({
+            "format": "lernapp-v1", "topic": topic, "subtopic": "Teil", "chapter": "Eins", "quiz": [],
+            "cards": [{"id": f"{topic}-{i}", "front": "$x^2$", "back": "`ls`"} for i in range(cards)], **extra}))
+    js("location.reload()")
+    wait("Startseite mit zwei Themen", lambda: js("return document.querySelectorAll('.kachel').length") == 2)
     shot("start")
     subprocess.run(["import", "-window", "root", str(OUT / "bildschirm.png")], check=True)
-    click("Regeln der Mathematik")
+
+    click("Mathe")
+    click("Teil")
+    click("Eins")
+    shot("kapitel")
     click("Klassisch")
     click("Lernkarten")
     click("Alle lernen")
@@ -83,15 +98,20 @@ try:
         (DATA / "fortschritt" / f"{name}.json").read_text())["cards"]) == 3)
     shot("karten")
 
-    # Audio: 5 Sekunden stille MP3-Daten
-    (DATA / "audio/test").mkdir(parents=True)
-    (DATA / "audio/test/ton.mp3").write_bytes((b"\xff\xfb\x90\x00" + b"\0" * 413) * 192)
-    folder = DATA / "inhalte/Test/Teil"
-    folder.mkdir(parents=True)
-    (folder / "Eins.json").write_text(json.dumps({
-        "format": "lernapp-v1", "topic": "Test", "subtopic": "Teil", "chapter": "Eins",
-        "cards": [{"id": "t1", "front": "a", "back": "b"}], "quiz": [], "audio": "audio/test/ton.mp3"}))
-    js("location.reload()")
+    js("document.querySelector('#marke').click()")
+    click("Mathe")
+    click("Teil")
+    click("In anderen Ordner verschieben")
+    js("const s=document.querySelector('select');s.value='1';s.dispatchEvent(new Event('change'))")
+    click("Verschieben")
+    wait("Kapitel gibt es dort schon", lambda: js("return document.querySelector('.fehler')?.innerText.includes('gibt es schon')"))
+    js("const s=document.querySelector('select');s.value='neu';s.dispatchEvent(new Event('change'));"
+       "document.querySelector('input.feld').value='Analysis'")
+    click("Verschieben")
+    wait("Unterthema verschoben", (DATA / "inhalte/Analysis/Teil/Eins.json").exists)
+    assert not (DATA / "inhalte/Mathe").exists(), "leerer Ordner bleibt liegen"
+
+    js("document.querySelector('#marke').click()")
     click("Test")
     click("Audio")
     wait("Audio geladen", lambda: js("return document.querySelector('.zeiten span:last-child').textContent") == "0:05")

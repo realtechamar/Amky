@@ -1,0 +1,83 @@
+// Auswahl eines Ordners: ein bestehendes Thema und Unterthema oder ein neuer Ordner
+import { element } from "./dom.ts";
+import type { Chapter } from "./format.ts";
+import { foldersIn, sameName } from "./library.ts";
+
+const NEW = "neu";
+
+interface Level {
+  node: HTMLElement;
+  /** Name des gewählten oder neuen Ordners, leer = noch nichts gewählt */
+  read: () => string;
+  /** Setzt die Auswahlliste neu. Die Wahl bleibt, wenn es sie noch gibt. */
+  update: (names: string[]) => void;
+}
+
+function level(label: string, onChange: () => void): Level {
+  const select = element("select", "", "feld");
+  select.required = true;
+  select.ariaLabel = label;
+  const name = element("input", "", "feld");
+  name.type = "text";
+  name.autocomplete = "off";
+  name.placeholder = `Name für das neue ${label}`;
+  name.ariaLabel = name.placeholder;
+  let folders: string[] = [];
+
+  const showName = () => {
+    name.hidden = select.value !== NEW;
+    name.required = !name.hidden;
+  };
+  select.addEventListener("change", () => {
+    showName();
+    if (!name.hidden) name.focus();
+    onChange();
+  });
+  name.addEventListener("input", onChange);
+
+  return {
+    node: element("div", [element("label", [label, select]), name]),
+    read: () => {
+      if (select.value !== NEW) return folders[Number(select.value)] ?? "";
+      const typed = name.value.trim();
+      // „bash“ und „Bash“ wären unter Windows derselbe Ordner.
+      return folders.find((folder) => sameName(folder, typed)) ?? typed;
+    },
+    update: (names) => {
+      const chosen = select.value === NEW ? (name.value.trim() && NEW) : folders[Number(select.value || NaN)];
+      folders = names;
+      const option = (text: string, value: string) => {
+        const node = element("option", text);
+        node.value = value;
+        return node;
+      };
+      select.replaceChildren(
+        option("Bitte wählen", ""),
+        ...names.map((folder, i) => option(folder, String(i))),
+        option("Neuer Ordner …", NEW),
+      );
+      const index = names.indexOf(chosen ?? "");
+      select.value = names.length === 0 || chosen === NEW ? NEW : index < 0 ? "" : String(index);
+      showName();
+    },
+  };
+}
+
+/** `depth` 1 = nur das Thema, 2 = Thema und Unterthema */
+export function createFolderPicker(depth: 1 | 2) {
+  let chapters: Chapter[] = [];
+  const names = (path: string[]) => foldersIn(chapters, path).map((folder) => folder.name);
+  const updateSubtopics = () => subtopic.update(topic.read() ? names([topic.read()]) : []);
+  const topic = level("Thema", updateSubtopics);
+  const subtopic = level("Unterthema", () => {});
+  return {
+    node: element("div", depth === 1 ? [topic.node] : [topic.node, subtopic.node], "felder"),
+    /** [Thema] oder [Thema, Unterthema] */
+    read: () => (depth === 1 ? [topic.read()] : [topic.read(), subtopic.read()]),
+    update: (current: Chapter[]) => {
+      chapters = current;
+      topic.update(names([]));
+      updateSubtopics();
+    },
+  };
+}

@@ -8,6 +8,8 @@ export type StoredFile = [path: string, json: string | null];
 
 export interface Library {
   chapters: Chapter[];
+  /** Wo jedes Kapitel liegt, relativ zu `inhalte/` */
+  paths: Map<Chapter, string>;
   /** Dateien, die nicht geladen wurden, mit Grund */
   problems: string[];
 }
@@ -18,12 +20,21 @@ export interface Folder {
   chapters: Chapter[];
 }
 
+export type ChapterPlace = Pick<Chapter, "topic" | "subtopic" | "chapter">;
+
 /** Ein Kapitel liegt auf der dritten Ebene und lässt sich nicht weiter öffnen. */
 export const CHAPTER_DEPTH = 3;
 
 const compare = new Intl.Collator("de", { numeric: true }).compare;
 
-export const titles = ({ topic, subtopic, chapter }: Chapter) => [topic, subtopic, chapter];
+export const titles = ({ topic, subtopic, chapter }: ChapterPlace) => [topic, subtopic, chapter];
+
+/** Unter Windows zählt Gross-/Kleinschreibung in Ordnernamen nicht. */
+export const sameName = (a: string, b: string) =>
+  a.normalize("NFC").toLowerCase() === b.normalize("NFC").toLowerCase();
+
+export const samePlace = (a: ChapterPlace, b: ChapterPlace) =>
+  titles(a).every((title, i) => sameName(title, titles(b)[i]));
 
 export const formatPath = (path: string[]) => path.join(" · ");
 
@@ -31,6 +42,7 @@ export const allIds = ({ cards, quiz }: Chapter) => [...cards, ...quiz].map(({ i
 
 export function buildLibrary(files: StoredFile[]): Library {
   const chapters: Chapter[] = [];
+  const paths = new Map<Chapter, string>();
   const problems: string[] = [];
   const sorted = [...files].sort(([a], [b]) => compare(a, b));
 
@@ -51,13 +63,14 @@ export function buildLibrary(files: StoredFile[]): Library {
       continue;
     }
     chapters.push(result.chapter);
+    paths.set(result.chapter, path);
   }
 
   chapters.sort((a, b) => {
     const other = titles(b);
     return titles(a).reduce((order, title, i) => order || compare(title, other[i]), 0);
   });
-  return { chapters, problems };
+  return { chapters, paths, problems };
 }
 
 /** Beschreibt die erste id, die schon in einem anderen Kapitel vorkommt, oder null. */
@@ -71,7 +84,7 @@ export function findIdClash(chapter: Chapter, others: Chapter[]): string | null 
 }
 
 /** Alle Pfade zu Bildern und Audios, die in den Kapiteln vorkommen */
-function mediaPaths(chapters: Chapter[]): Set<string> {
+export function mediaPaths(chapters: Chapter[]): Set<string> {
   const paths = new Set<string>();
   for (const { cards, quiz, audio } of chapters) {
     if (audio) paths.add(audio);
@@ -106,13 +119,6 @@ export const folderAt = (chapters: Chapter[], path: string[]): Folder => ({
   chapters: chaptersIn(chapters, path),
 });
 
-/** Geht so weit hinunter, wie es auf jeder Ebene nur einen Ordner gibt. */
-export function descend(chapters: Chapter[], path: string[]): string[] {
-  if (path.length === CHAPTER_DEPTH) return path;
-  const folders = foldersIn(chapters, path);
-  return folders.length === 1 ? descend(chapters, folders[0].path) : path;
-}
-
 /** Kurzinfo, z. B. ["10 Karten", "5 Quizfragen"] */
 export function countContent({ chapters }: Folder): string[] {
   const count = (key: "cards" | "quiz") => chapters.reduce((sum, c) => sum + c[key].length, 0);
@@ -122,14 +128,17 @@ export function countContent({ chapters }: Folder): string[] {
 /** In der App erstellte Karten und Fragen erkennt man an ihrer id, damit das Format gleich bleibt. */
 export const OWN_ID_PREFIX = "eigen-";
 
-/** Anfang der `id`s in den vorinstallierten Lektionen */
-const LESSON_ID_PREFIX = "amky-";
-
-/** Herkunft eines Themas. Sobald etwas Importiertes dabei ist, gilt es als importiert. */
-export function topicOrigin({ chapters }: Folder): "Selbst erstellt" | "Vorinstalliert" | "Importiert" {
+/**
+ * Herkunft eines Themas. Sobald etwas Importiertes dabei ist, gilt es als importiert.
+ * `lessonIds`: alle `id`s der mitgelieferten Lerninhalte
+ */
+export function topicOrigin(
+  { chapters }: Folder,
+  lessonIds: ReadonlySet<string>,
+): "Selbst erstellt" | "Vorinstalliert" | "Importiert" {
   const ids = chapters.flatMap(allIds);
-  if (ids.every((id) => id.startsWith(OWN_ID_PREFIX))) return "Selbst erstellt";
-  return ids.every((id) => id.startsWith(LESSON_ID_PREFIX)) ? "Vorinstalliert" : "Importiert";
+  if (ids.length > 0 && ids.every((id) => lessonIds.has(id))) return "Vorinstalliert";
+  return ids.every((id) => id.startsWith(OWN_ID_PREFIX)) ? "Selbst erstellt" : "Importiert";
 }
 
 /** Die Ordner direkt unterhalb eines Pfads. */

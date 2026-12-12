@@ -87,37 +87,17 @@ def scroll():
 
 adb("install", APK)
 shell(f"am start -W -n {APP}/.MainActivity")
-wait("17 Lektionen kopiert", lambda: shell(f"find {DATA}/inhalte -name '*.json' | wc -l") == "17", 120)
+see("Wie heisst dieses Gerät?")
 shot("start")
 tap("Weiter")
-see("Was möchtest du lernen?")
+see("Noch keine Themen")
 shot("startseite")
-
-tap("Regeln der Mathematik")
-tap("Klassisch")
-tap("Lernkarten")
-tap("Alle lernen")
-tap("Umdrehen")
-shot("karte")
-tap("Gewusst")
-saved = lambda: shell(f"cat {DATA}/fortschritt/Handy-Android.json")
-wait("Fortschritt gespeichert", lambda: '"amky-mathe-' in saved())
-
-back()
-see("Welche Seite zuerst?")
-back()
-see("Lernkarten oder Quiz?")
-back()
-see("Wie willst du lernen?")
-back()
-see("Was möchtest du lernen?")
-print("ok: Zurück-Taste geht Ebene für Ebene", flush=True)
 
 with tempfile.TemporaryDirectory() as folder:
     chapter = pathlib.Path(folder, "eins.json")
     chapter.write_text(json.dumps({
         "format": "lernapp-v1", "topic": "Test", "subtopic": "Teil", "chapter": "Eins",
-        "cards": [{"id": "t1", "front": "a", "back": "b"}], "quiz": [], "audio": "audio/test/ton.mp3"}))
+        "cards": [{"id": "t1", "front": "$x^2$", "back": "`ls`"}, {"id": "t2", "front": "a", "back": "b"}], "quiz": [], "audio": "audio/test/ton.mp3"}))
     sound = pathlib.Path(folder, "ton.mp3")
     sound.write_bytes((b"\xff\xfb\x90\x00" + b"\0" * 413) * 1000)  # 26 Sekunden Stille
     adb("push", str(chapter), str(sound), "/sdcard/Download/")
@@ -136,6 +116,24 @@ wait("MP3 vollständig kopiert", lambda: shell(f"stat -c %s {DATA}/audio/test/to
 
 shell("input swipe 540 700 540 2000 300")
 shell("input swipe 540 700 540 2000 300")
+saved = lambda: shell(f"cat {DATA}/fortschritt/Handy-Android.json")
+tap("Test")
+tap("Teil")
+tap("Eins")
+see("Hier lernen")
+shot("kapitel")
+tap("Klassisch")
+tap("Lernkarten")
+tap("Alle lernen")
+tap("Umdrehen")
+shot("karte")
+tap("Gewusst")
+wait("Fortschritt gespeichert", lambda: '"t1"' in saved())
+for page in ("Welche Seite zuerst?", "Lernkarten oder Quiz?", "Nur dieses Kapitel", "Kapitel", "Unterthemen", "Was möchtest du lernen?"):
+    back()
+    see(page)
+print("ok: Zurück-Taste geht Ebene für Ebene", flush=True)
+
 tap("Test")
 tap("Audio")
 see("0:26")
@@ -155,6 +153,9 @@ wait("MP3 heruntergeladen", lambda: str(size) in shell("stat -c %s /sdcard/Downl
 tap("Amky, zur Startseite")
 back()
 wait("Zurück auf der Startseite schliesst die App", lambda: APP not in shell("dumpsys activity activities | grep -i resumedactivity"))
+shell("input swipe 540 1900 540 500 200")  # alle Apps, um das Icon zu sehen
+time.sleep(2)
+shot("apps")
 shell(f"am start -W -n {APP}/.MainActivity")
 see("Was möchtest du lernen?")
 shot("neustart")

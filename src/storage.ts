@@ -1,6 +1,6 @@
 // Speichern und Laden: in der App über Rust (src-tauri/src/storage.rs), im Browser über IndexedDB
 import type { Chapter } from "./format.ts";
-import type { StoredFile } from "./library.ts";
+import type { ChapterPlace, StoredFile } from "./library.ts";
 import { tauri } from "./platform.ts";
 
 export type { StoredFile };
@@ -13,7 +13,7 @@ async function call<T>(command: string, args: Record<string, unknown> = {}): Pro
   return commands[command](args);
 }
 
-const place = ({ topic, subtopic, chapter }: Chapter) => ({ topic, subtopic, chapter });
+const place = ({ topic, subtopic, chapter }: ChapterPlace) => ({ topic, subtopic, chapter });
 
 export const getDataDir = () => call<string>("get_data_dir");
 
@@ -66,3 +66,11 @@ export const openTtsPage = () => call<void>("open_tts_page");
 /** Gibt den Pfad der gespeicherten Datei zurück. */
 export const saveChapter = (chapter: Chapter, json: string, replace: boolean) =>
   call<string>("save_chapter", { ...place(chapter), json, replace });
+
+/** Verschiebt ein Kapitel in einen anderen Ordner. `path`: Datei relativ zu `inhalte/` */
+export async function moveChapter(path: string, to: ChapterPlace): Promise<void> {
+  const json = (await listChapters()).find(([file]) => file === path)?.[1];
+  if (!json) throw `${path}: Datei ist nicht mehr da.`;
+  const moved = { ...JSON.parse(json.replace(/^\uFEFF/, "")), ...place(to) };
+  await call("move_chapter", { ...place(to), path, json: JSON.stringify(moved, null, 2) });
+}
