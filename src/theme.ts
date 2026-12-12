@@ -14,8 +14,9 @@ function chosen(): Theme | null {
 export function setupTheme(buttons: Record<Theme, HTMLButtonElement>): void {
   const apply = () => {
     const theme = chosen() ?? (system.matches ? "dark" : "light");
-    // Die Farben in styles.css nutzen light-dark() und folgen color-scheme.
-    document.documentElement.style.colorScheme = theme;
+    // Als Attribut, nicht als Inline-Stil: Vite übersetzt light-dark() beim Bauen so, dass nur
+    // color-scheme aus dem Stylesheet zählt.
+    document.documentElement.dataset.theme = theme;
     buttons.light.ariaPressed = String(theme === "light");
     buttons.dark.ariaPressed = String(theme === "dark");
   };
