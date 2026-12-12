@@ -6,7 +6,7 @@ use std::path::{Component, Path, PathBuf};
 
 use tauri::ipc::Response;
 use tauri::{AppHandle, Manager, WebviewWindow};
-use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_dialog::{DialogExt, FilePath};
 
 const SUBFOLDERS: [&str; 5] = ["inhalte", "bilder", "audio", "fortschritt", "import"];
 
@@ -175,18 +175,37 @@ pub async fn save_audio(
     let source = media_file(&app, &path)?;
     fs::metadata(&source).map_err(|e| describe(&source, e))?;
     let name = source.file_name().unwrap_or_default().to_string_lossy();
-    let choice = app
-        .dialog()
-        .file()
-        .set_parent(&window)
+    let dialog = app.dialog().file();
+    #[cfg(desktop)]
+    let dialog = dialog.set_parent(&window);
+    #[cfg(mobile)]
+    let _ = window;
+    let choice = dialog
         .set_title("Audio speichern")
         .set_file_name(name)
         .add_filter("MP3", &["mp3"])
         .blocking_save_file();
     let Some(choice) = choice else { return Ok(None) };
+    save_copy(&app, &source, choice).map(Some)
+}
+
+#[cfg(not(target_os = "android"))]
+fn save_copy(_: &AppHandle, source: &Path, choice: FilePath) -> Result<String, String> {
     let target = choice.into_path().map_err(|e| e.to_string())?;
-    copy(&source, &target).map_err(|e| describe(&target, e))?;
-    Ok(Some(target.display().to_string()))
+    copy(source, &target).map_err(|e| describe(&target, e))?;
+    Ok(target.display().to_string())
+}
+
+/// Android gibt statt eines Pfads eine `content://`-Adresse zurück.
+#[cfg(target_os = "android")]
+fn save_copy(app: &AppHandle, source: &Path, choice: FilePath) -> Result<String, String> {
+    use tauri_plugin_fs::{FsExt, OpenOptions};
+    let mut options = OpenOptions::new();
+    options.write(true).truncate(true);
+    fs::File::open(source)
+        .and_then(|mut from| io::copy(&mut from, &mut app.fs().open(choice, options)?))
+        .map_err(|e| describe(source, e))?;
+    Ok(source.file_name().unwrap_or_default().to_string_lossy().into_owned())
 }
 
 /// Kopiert eine Datei. Auf sich selbst kopiert würde sie sonst geleert.
@@ -254,13 +273,16 @@ fn existing_progress(dir: &Path, name: &str) -> Option<String> {
 fn suggested_name() -> String {
     let system = if cfg!(windows) {
         "Windows".into()
+    } else if cfg!(target_os = "android") {
+        "Android".into()
     } else {
         fs::read_to_string("/etc/os-release")
             .ok()
             .and_then(|text| distribution(&text))
             .unwrap_or_else(|| "Linux".into())
     };
-    let computer = computer_name().unwrap_or_else(|| "Geraet".into());
+    let computer = computer_name()
+        .unwrap_or_else(|| if cfg!(mobile) { "Handy" } else { "Geraet" }.into());
     safe_name(&format!("{computer}-{system}"))
 }
 
@@ -298,8 +320,10 @@ fn configured_dir(app: &AppHandle) -> Result<PathBuf, String> {
         Some(path) => Ok(PathBuf::from(path)),
         None => {
             // Nicht „Dokumente“: Dieser Ordner liegt unter Windows oft in OneDrive.
-            let home = app.path().home_dir().map_err(|e| e.to_string())?;
-            Ok(home.join("LernApp"))
+            // Auf Android ist „Dokumente“ der eigene Ordner der App, ausserhalb darf sie nicht schreiben.
+            let paths = app.path();
+            let parent = if cfg!(mobile) { paths.document_dir() } else { paths.home_dir() };
+            Ok(parent.map_err(|e| e.to_string())?.join("LernApp"))
         }
     }
 }

@@ -21,6 +21,10 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 
+# Zum Speichern von Audios in einen gewählten Ordner. Das Dialog-Plugin braucht es ohnehin.
+[target.'cfg(target_os = "android")'.dependencies]
+tauri-plugin-fs = "2"
+
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]

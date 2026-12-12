@@ -11,11 +11,27 @@ const themeSwitch = find("umschalter");
 const backButton = find<HTMLButtonElement>("zurueck");
 
 let goBack: (() => void) | null = null;
+/** Wir nehmen den Eintrag im Verlauf selbst weg, das ist kein „Zurück“ des Nutzers. */
+let removingEntry = false;
 let onLeave = () => {};
 
 export function setupShell(home: () => void): void {
   brand.addEventListener("click", home);
   backButton.addEventListener("click", () => goBack?.());
+  // Zurück-Taste von Android und Maus, Wischen auf dem iPhone
+  addEventListener("popstate", () => {
+    if (!removingEntry) goBack?.();
+    removingEntry = false;
+  });
+}
+
+/** Auf Unterseiten liegt genau ein Eintrag im Verlauf. Auf der Startseite schliesst „Zurück“ die App. */
+function updateHistory(subpage: boolean): void {
+  if (subpage && !history.state) history.pushState("unterseite", "");
+  else if (!subpage && history.state && !removingEntry) {
+    removingEntry = true;
+    history.back();
+  }
 }
 
 /**
@@ -26,6 +42,7 @@ export function showPage(content: Node[], back: (() => void) | null, leave = () 
   onLeave();
   onLeave = leave;
   goBack = back;
+  updateHistory(back !== null);
   themeSwitch.hidden = back !== null;
   backButton.hidden = back === null;
   document.body.classList.toggle("unterseite", back !== null);

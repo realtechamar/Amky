@@ -1,0 +1,126 @@
+# Baut und testet Amky für Linux und Android. Start von Hand: GitHub → Actions → „Apps bauen“ → „Run workflow“.
+name: Apps bauen
+on: workflow_dispatch
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    # Ältestes unterstütztes Ubuntu: Das Paket läuft auch auf allen neueren Systemen.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            src-tauri/target
+          key: linux-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+      - run: npm ci
+      - run: npm test
+      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - run: npm run tauri build -- --bundles deb
+      - uses: actions/upload-artifact@v7
+        with:
+          name: amky-linux
+          path: src-tauri/target/release/bundle/deb/*.deb
+          if-no-files-found: error
+
+  linux-test:
+    needs: linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        system: ["ubuntu:24.04", "ubuntu:26.04", "kalilinux/kali-rolling"]
+    container: ${{ matrix.system }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: amky-linux, path: paket }
+      - name: Paket installieren
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y ./paket/*.deb webkit2gtk-driver xvfb python3 dbus-x11
+      - name: App starten und prüfen
+        env: { HOME: /tmp/amky-test, PYTHONIOENCODING: utf-8 }
+        run: |
+          mkdir -p "$HOME" bilder
+          dbus-run-session -- xvfb-run -a python3 scripts/linux-test.py bilder
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: bilder-linux-${{ strategy.job-index }}
+          path: bilder
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.gradle/caches
+            src-tauri/target
+          key: android-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - run: npm ci
+      - run: rustup target add aarch64-linux-android x86_64-linux-android
+      - name: APK bauen
+        run: |
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          npx tauri android init --ci --skip-targets-install
+          npx tauri icon src-tauri/icons/app-icon.svg
+          npx tauri android build --ci --apk --split-per-abi --target aarch64 x86_64
+      - name: APK signieren
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          mkdir -p apk
+          if [ -n "$KEYSTORE" ]; then
+            echo "$KEYSTORE" | base64 -d > amky.jks
+          else
+            echo "::warning::Kein eigener Schlüssel hinterlegt, siehe README. Dieses APK ist nur zum Ausprobieren."
+            PASSWORD=nur-zum-testen
+            keytool -genkeypair -keystore amky.jks -storepass "$PASSWORD" -alias amky -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Amky Test"
+          fi
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          for abi in arm64 x86_64; do
+            file=$(find src-tauri/gen/android -name "app-$abi-release-unsigned.apk")
+            "$tools/zipalign" -P 16 -f 4 "$file" "apk/amky-$abi.apk"
+            PASSWORD="$PASSWORD" "$tools/apksigner" sign --ks amky.jks --ks-pass env:PASSWORD "apk/amky-$abi.apk"
+          done
+          rm amky.jks
+          ls -la apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: amky-android
+          path: apk/amky-arm64.apk
+          if-no-files-found: error
+      - name: Im Emulator prüfen
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          yes | sdkmanager --install emulator platform-tools "system-images;android-35;google_apis;x86_64" > /dev/null
+          echo no | avdmanager create avd -n test -k "system-images;android-35;google_apis;x86_64" -d pixel_6
+          emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          mkdir -p bilder
+          bash scripts/android-test.sh apk/amky-x86_64.apk bilder
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: bilder-android
+          path: bilder
