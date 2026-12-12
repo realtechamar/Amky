@@ -483,6 +483,82 @@ footer {
   font-weight: 500;
 }
 
+/* Pomodoro-Timer: gross auf seiner Seite, als schmale Leiste auf allen anderen */
+
+.timer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  margin-bottom: 1.1rem;
+  padding: 1.75rem;
+  border: 1px solid var(--linie);
+  border-radius: 1.1rem;
+  background: var(--weich);
+}
+
+.timer.pause {
+  border-color: var(--ring);
+}
+
+.timer-anzeige {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.timer-phase,
+.timer-hinweis {
+  color: var(--leise);
+  font-size: 0.875rem;
+}
+
+.pause .timer-hinweis {
+  color: var(--text);
+}
+
+.timer-zeit {
+  color: var(--ring);
+  font-size: 4.5rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer .knoepfe {
+  margin: 0;
+}
+
+#timer .timer {
+  margin: -0.75rem 0 1.5rem;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 0.5rem 0.5rem 1.1rem;
+}
+
+#timer .timer.bereit {
+  display: none;
+}
+
+#timer .timer-anzeige {
+  flex: 1;
+  flex-flow: wrap;
+  align-items: baseline;
+  gap: 0 1rem;
+}
+
+#timer .timer-zeit {
+  order: -1;
+  font-size: 1.5rem;
+  letter-spacing: 0;
+}
+
+#timer button {
+  min-height: 2.25rem;
+  padding: 0 0.9rem;
+}
+
 /* Lernkarten: zwei Seiten übereinander, beim Umdrehen dreht sich das ganze Blatt */
 
 .runde {
