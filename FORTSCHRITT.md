@@ -206,9 +206,22 @@ Stand: 13.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
   `200` aus dem Cache; Startseite (Ubuntu-Schrift), Lernkarten inkl. KaTeX-Formel ($a^2+b^2=c^2$), Quiz, Backup («Backup jetzt»)
   und Export («Amky-ZIP») liefen 100 % offline mit 0 Konsolenfehlern.
 
+### Stufe 2 · Layout v2: Gerüst & Beherrschung (Schritte 5–6, Helios, 13.12.2026)
+- **Beherrschung (`src/mastery.ts`, `tests/mastery.test.ts`):** Zentrale Berechnung der vier Stufen (Neu = nie gelernt,
+  Lernen = Stabilität < 7 Tage, Sicher = 7–30 Tage, Gemeistert = > 30 Tage), Prozentaufteilung für gestapelte Balken und
+  Erkennung schwieriger Karten (`isDifficultCard`).
+- **Layout-v2-Rahmen (`index.html`, `src/shell.ts`, `src/styles.css`, `src/main.ts`):**
+  - Desktop/Tablet (≥ 760 px): 232-px-Seitenleiste links mit 60-px-Pfau-Logo + 30-px-«Amky», 5 Navigationspunkten
+    (Start · Bibliothek · Fortschritt · + Erstellen / Import · Info), unten «Gerät: …» und «Einstellungen».
+  - Obere Leiste: zentrierte globale Suche (`src/search.ts`, `src/search-view.ts`, Tastenkürzel `/`, durchsucht Themen,
+    Unterthemen, Kapitel, Karten und Material) + dauerhaft sichtbarer Hell/Dunkel-Umschalter.
+  - Handy (< 760 px): feste Tab-Leiste unten (Start · Bibliothek · (+) · Fortschritt · Info) + kompakte obere Leiste.
+  - Vollbild-Lernmodus (`body.vollbild` mit «✕» oben links) vorbereitet.
+- **Tests:** 85/85 Node-Tests (`tests/mastery.test.ts`, `tests/search.test.ts`), `npx tsc --noEmit`, `npm run build` grün.
+
 ## Läuft gerade
 
-**Fahrplan (Helios, 13.12.2026):** Priorität A (A1–A5) abgeschlossen; **Release v0.2.0** wird gebaut (Windows-Installer, Android-APK, Linux-`.deb`, iPhone-PWA-ZIP). Als Nächstes: Schritt 5 (Layout v2 Gerüst) und Schritt 6 (`mastery.ts`).
+**Fahrplan (Helios, 13.12.2026):** Priorität A (A1–A5) sowie Schritte 5–6 (Layout-v2-Gerüst, globale Suche & `mastery.ts`) abgeschlossen; **Release v0.2.0** wartet noch auf CI-Artefakte. Als Nächstes: Schritt 7 (Startseite neu).
 
 **Zuletzt fertig, Version 0.1.4 (Helios, 13.12.2026):**
 - Alle fünf `/pruefen`-Verbesserungen, Material-Bereich + zweigeteilte Themen-/Unterthemenseite sowie Audit-Korrekturen für
