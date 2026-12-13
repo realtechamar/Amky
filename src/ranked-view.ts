@@ -314,7 +314,7 @@ export function showRanked(folder: Folder, back: () => void): void {
           body,
           feedback,
         ], "fragen"),
-      ], showSetup, stopTimers);
+      ], back, stopTimers, { fullscreen: true });
 
       const focusTarget = body.querySelector<HTMLElement>("input, button");
       focusTarget?.focus();

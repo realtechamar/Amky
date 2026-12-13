@@ -177,7 +177,7 @@ export function showMemory(folder: Folder, cards: Card[], back: () => void): voi
       element("div", [pairsLabel, movesLabel, timeLabel], "ranked-leiste"),
       status,
       board,
-    ], showSetup, stopAll);
+    ], back, stopAll, { fullscreen: true });
   }
 
   function showMemoryResult(pairs: number, moves: number, seconds: number, pairCount: number): void {
@@ -336,7 +336,7 @@ export function showCloze(folder: Folder, cards: Card[], back: () => void): void
           form,
           feedback,
         ], "fragen"),
-      ], showSetup);
+      ], back, undefined, { fullscreen: true });
       input.focus();
     };
 

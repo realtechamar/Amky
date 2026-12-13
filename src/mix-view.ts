@@ -1,14 +1,16 @@
 // Ansicht für den Mix-Modus (Interleaving): Themen/Unterthemen wählen und gemischt lernen
-import { CardRound, dueCards, review } from "./cards.ts";
+import { alreadyReviewedToday, CardRound, dueCards, review, type ReviewGrade } from "./cards.ts";
+import { renderFullscreenProgress } from "./cards-view.ts";
 import { button, element, pageTitle, plural } from "./dom.ts";
 import type { Chapter } from "./format.ts";
 import { foldersIn } from "./library.ts";
 import { collectMixGroups, interleaveCards, subtopicKey, type MixedCard } from "./mix.ts";
+import { loadPreferences } from "./preferences.ts";
 import { addActivity, setSchedule, type CardProgress, type Direction } from "./progress.ts";
 import { readProgress, updateProgress } from "./progress-store.ts";
 import { flagCard, getFlaggedCards, unflagCard } from "./ranked-store.ts";
 import { richText } from "./render.ts";
-import { showPage } from "./shell.ts";
+import { fullscreenMeta, showPage } from "./shell.ts";
 import { withKey } from "./shortcuts.ts";
 import { dayKey, Stopwatch } from "./stats.ts";
 
@@ -192,24 +194,31 @@ export async function showMix(
   function run(mixed: MixedCard[]): void {
     const labels = new Map(mixed.map((entry) => [entry.card.id, entry.label]));
     const round = new CardRound(mixed.map((entry) => entry.card));
+    const fourSteps = loadPreferences().fourStepRating;
     const status = element("p", "", "fehler");
     status.hidden = true;
     const stopwatch = new Stopwatch();
 
-    const rate = (known: boolean) => {
+    const rate = (grade: ReviewGrade) => {
       const now = new Date();
+      const known = grade !== "again";
       const currentId = round.current?.id;
       const card = round.answer(known);
       if (currentId) {
         if (known) unflagCard(currentId);
         else flagCard(currentId);
       }
+      const countForFsrs = Boolean(
+        card && !alreadyReviewedToday(progress[card.id]?.[direction], now),
+      );
       const activity = {
         correct: card && known ? 1 : 0,
         total: card ? 1 : 0,
         seconds: stopwatch.lap(),
       };
-      const schedule = card && review(progress[card.id]?.[direction], known, now);
+      const schedule = card && countForFsrs
+        ? review(progress[card.id]?.[direction], grade, now)
+        : null;
       if (card && schedule) setSchedule(progress, card.id, direction, schedule);
       const side = direction;
       updateProgress((own) => {
@@ -235,10 +244,12 @@ export async function showMix(
       if (!card) {
         const again = button("Neue Mix-Runde", showSetup, "primaer");
         showPage([
-          pageTitle(place, "Geschafft", `${round.knownAtOnce} von ${round.total} beim ersten Mal gewusst.`),
-          status,
-          element("div", [again], "knoepfe"),
-        ], back);
+          element("div", [
+            pageTitle(place, "Geschafft", `${round.knownAtOnce} von ${round.total} beim ersten Mal gewusst.`),
+            status,
+            element("div", [again, button("Fertig", back)], "knoepfe"),
+          ], "runde"),
+        ], back, undefined, { fullscreen: true });
         again.focus();
         return;
       }
@@ -250,27 +261,41 @@ export async function showMix(
       reverse.tabIndex = -1;
       reverse.inert = true;
       const sheet = element("div", [front, reverse], "blatt");
+      let turned = false;
       const turn = () => {
+        if (turned) return;
+        turned = true;
         sheet.classList.add("umgedreht");
         front.inert = true;
         reverse.inert = false;
-        controls.replaceChildren(
-          withKey(button("Nicht gewusst", () => rate(false), "nicht-gewusst"), "1"),
-          withKey(button("Gewusst", () => rate(true), "gewusst"), "2"),
-        );
+        if (fourSteps) {
+          controls.replaceChildren(
+            withKey(button("Nochmal", () => rate("again"), "nicht-gewusst"), "1"),
+            withKey(button("Schwer", () => rate("hard"), "stufe-schwer"), "2"),
+            withKey(button("Gut", () => rate("good"), "gewusst"), "3"),
+            withKey(button("Leicht", () => rate("easy"), "stufe-leicht"), "4"),
+          );
+        } else {
+          controls.replaceChildren(
+            withKey(button("Nochmal", () => rate("again"), "nicht-gewusst"), "1"),
+            withKey(button("Gut", () => rate("good"), "gewusst"), "2"),
+          );
+        }
         reverse.focus({ preventScroll: true });
       };
-      const flip = withKey(button("Umdrehen", turn, "primaer"), " ");
+      sheet.addEventListener("click", turn);
+      const flip = withKey(button("Antwort zeigen", turn, "primaer"), " ");
       controls.append(flip);
       showPage([
         element("div", [
-          element("p", `${place} · ${labels.get(card.id) ?? ""}`, "ort"),
-          element("p", `Noch ${round.remaining} von ${round.total}`, "hinweis"),
           element("div", [sheet], "lernkarte"),
           controls,
           status,
         ], "runde"),
-      ], showSetup);
+      ], back, undefined, { fullscreen: true });
+      fullscreenMeta().replaceChildren(
+        renderFullscreenProgress(round.completed, round.total, labels.get(card.id) ?? "Mix"),
+      );
       flip.focus();
     };
     showCard();

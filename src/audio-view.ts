@@ -208,6 +208,6 @@ export function showAudio(folder: Folder, back: () => void): void {
     ...players.map(({ card }) => card),
     create,
     linkStatus,
-  ], back, unload);
+  ], back, unload, { fullscreen: true });
   void load(0, false);
 }

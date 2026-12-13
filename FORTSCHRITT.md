@@ -240,9 +240,22 @@ Stand: 13.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
     «Nur schwierige» (`isDifficultCard`) und Seitenlimit für grosse Themen.
 - **Tests:** 85/85 Node-Tests, `npx tsc --noEmit`, `npm run build` grün.
 
+### Stufe 2 · Layout v2: Vollbild-Lern-Bildschirm & B1 «Nochmal in derselben Runde» (Schritt 9, Helios, 13.12.2026)
+- **B1 Lernen in der Runde (`src/cards.ts`, `tests/cards.test.ts`):**
+  - Nicht gewusste («Nochmal») Karten kommen jetzt nach 3–5 anderen Karten in derselben Runde wieder (statt erst ganz am Ende),
+    bis sie gewusst wurden.
+  - **FSRS zählt nur die erste Bewertung pro Karte und Tag** (`alreadyReviewedToday`), auch bei mehreren Runden am selben Tag.
+  - Optional vier Bewertungsstufen (`Nochmal / Schwer / Gut / Leicht`) in `review(...)` unterstützt, in den Einstellungen
+    (`src/preferences.ts`, `src/settings.ts`) umschaltbar (Standard: 2 Stufen `Nochmal (1) · Gut (2)`).
+- **Vollbild-Lern-Bildschirm (`src/cards-view.ts`, `src/mix-view.ts`, `src/quiz-view.ts`, `src/ranked-view.ts`, `src/games-view.ts`, `src/audio-view.ts`):**
+  - Alle Lernmodi laufen im Vollbild ohne Seitenleiste/Tabs (`✕` oben links beendet).
+  - Karteikarten & Mix zeigen oben `X / Y` und Fortschrittsbalken, in der Mitte die klickbare 3D-Karte, «Antwort zeigen»
+    (Leertaste), Bewertung `Nochmal (1) · Gut (2)` (oder 4 Stufen) und am Ende «Weiter mit fälligen Karten» / «Fertig».
+- **Tests (TDD):** 3 neue B1-Tests in `tests/cards.test.ts` (gesamt 88/88 grün), `npx tsc --noEmit`, `npm run build` grün.
+
 ## Läuft gerade
 
-**Fahrplan (Helios, 13.12.2026):** Schritte 1–8 abgeschlossen; **Release v0.2.0** CI-Lauf läuft noch (`linux` bereits grün). Als Nächstes: Schritt 9 (Lern-Bildschirm neu + B1 «Nochmal in derselben Runde»).
+**Fahrplan (Helios, 13.12.2026):** Schritte 1–9 abgeschlossen; **Release v0.2.0** CI-Lauf läuft noch (`linux` grün, `android` läuft). Als Nächstes: Prüfung Stopp-Regel für Schritt 10 (Bibliothek mit Ordnern & `material/`-Format).
 
 **Zuletzt fertig, Version 0.1.4 (Helios, 13.12.2026):**
 - Alle fünf `/pruefen`-Verbesserungen, Material-Bereich + zweigeteilte Themen-/Unterthemenseite sowie Audit-Korrekturen für

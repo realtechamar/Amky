@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CardRound, dueCards, review } from "../src/cards.ts";
+import { alreadyReviewedToday, CardRound, dueCards, review } from "../src/cards.ts";
 import { emptyProgress, formatProgress, mergeProgress, parseProgress, type CardProgress } from "../src/progress.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -58,4 +58,43 @@ test("beim Zusammenführen gilt die letzte Bewertung", () => {
   const devices = [{ a: { front: recent } }, { a: { front: old, back: other } }];
   const merged = mergeProgress(devices.map((cards) => ({ ...emptyProgress(), cards })));
   assert.deepEqual(merged.cards, { a: { front: recent, back: other } });
+});
+
+test("B1: Nicht gewusste Karte kommt nach 3 bis 5 anderen Karten wieder (nicht erst ganz am Ende)", () => {
+  const ten = Array.from({ length: 10 }, (_, i) => ({ id: `k${i + 1}`, front: `F${i + 1}`, back: `A${i + 1}` }));
+  const round = new CardRound(ten);
+  // k1 nicht gewusst -> muss nach 3..5 anderen Karten erneut auftauchen
+  assert.equal(round.answer(false)?.id, "k1");
+  const seenBeforeRepeat: string[] = [];
+  while (round.current && round.current.id !== "k1") {
+    seenBeforeRepeat.push(round.current.id);
+    round.answer(true);
+  }
+  assert.equal(round.current?.id, "k1");
+  assert.ok(
+    seenBeforeRepeat.length >= 3 && seenBeforeRepeat.length <= 5,
+    `Erwartet 3–5 Karten dazwischen, bekommen: ${seenBeforeRepeat.length}`,
+  );
+  // Zweite Bewertung derselben Karte in der Runde zählt nicht mehr für FSRS
+  assert.equal(round.answer(true), null);
+});
+
+test("B1: alreadyReviewedToday erkennt doppelte Bewertung am selben Tag", () => {
+  const morning = new Date(2026, 4, 10, 8, 30);
+  const evening = new Date(2026, 4, 10, 22, 15);
+  const nextMorning = new Date(2026, 4, 11, 7, 0);
+  const sched = review(undefined, false, morning);
+  assert.equal(alreadyReviewedToday(undefined, morning), false);
+  assert.equal(alreadyReviewedToday(sched, evening), true);
+  assert.equal(alreadyReviewedToday(sched, nextMorning), false);
+});
+
+test("Vier Bewertungsstufen (again, hard, good, easy) planen gültige Abstände", () => {
+  const again = review(undefined, "again", now);
+  const hard = review(undefined, "hard", now);
+  const good = review(undefined, "good", now);
+  const easy = review(undefined, "easy", now);
+  assert.ok(Date.parse(again.dueAt) <= Date.parse(hard.dueAt));
+  assert.ok(Date.parse(hard.dueAt) <= Date.parse(good.dueAt));
+  assert.ok(Date.parse(good.dueAt) <= Date.parse(easy.dueAt));
 });
