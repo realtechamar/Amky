@@ -421,6 +421,61 @@ fn save_copy(app: &AppHandle, source: &Path, choice: FilePath) -> Result<String,
     Ok(source.file_name().unwrap_or_default().to_string_lossy().into_owned())
 }
 
+/// Fragt nach dem Speicherort und schreibt eine Export-Datei (ZIP oder CSV). `None` heisst abgebrochen.
+#[tauri::command]
+pub async fn save_export_file(
+    app: AppHandle,
+    window: WebviewWindow,
+    file_name: String,
+    bytes: Vec<u8>,
+) -> Result<Option<String>, String> {
+    let clean_name = safe_name(&file_name);
+    let extension = Path::new(&clean_name)
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("zip")
+        .to_lowercase();
+    let dialog = app.dialog().file();
+    #[cfg(desktop)]
+    let dialog = dialog.set_parent(&window);
+    #[cfg(mobile)]
+    let _ = window;
+    let choice = dialog
+        .set_title("Export speichern")
+        .set_file_name(&clean_name)
+        .add_filter(extension.to_uppercase(), &[extension.as_str()])
+        .blocking_save_file();
+    let Some(choice) = choice else { return Ok(None) };
+    write_export_choice(&app, &clean_name, &bytes, choice).map(Some)
+}
+
+#[cfg(not(target_os = "android"))]
+fn write_export_choice(
+    _: &AppHandle,
+    _: &str,
+    bytes: &[u8],
+    choice: FilePath,
+) -> Result<String, String> {
+    let target = choice.into_path().map_err(|e| e.to_string())?;
+    fs::write(&target, bytes).map_err(|e| describe(&target, e))?;
+    Ok(target.display().to_string())
+}
+
+#[cfg(target_os = "android")]
+fn write_export_choice(
+    app: &AppHandle,
+    name: &str,
+    bytes: &[u8],
+    choice: FilePath,
+) -> Result<String, String> {
+    use tauri_plugin_fs::{FsExt, OpenOptions};
+    let mut options = OpenOptions::new();
+    options.write(true).truncate(true);
+    let mut file = app.fs().open(choice, options).map_err(|e| e.to_string())?;
+    file.write_all(bytes).map_err(|e| e.to_string())?;
+    Ok(name.to_string())
+}
+
 /// Kopiert eine Datei. Auf sich selbst kopiert würde sie sonst geleert.
 fn copy(source: &Path, target: &Path) -> io::Result<()> {
     if target.exists() && fs::canonicalize(source)? == fs::canonicalize(target)? {

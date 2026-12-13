@@ -173,11 +173,20 @@ Stand: 13.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
   `npm run build` (114 kB Start-Bundle) und kompletter Browser-Durchlauf (Backup jetzt, Umbenennen, Wiederherstellen inkl.
   Sicherheits-Backup, Reload am selben Tag ohne Doppel-Backup, Hell/Dunkel, 0 Konsolenfehler).
 
+### Stufe 2 · A2 Export (Helios, 13.12.2026)
+- **Amky-ZIP (`lernapp-v1`) & Anki-CSV** (`src/export.ts`, `src/export-view.ts`): Export pro Kapitel, Unterthema, Thema
+  (`src/topic.ts`) oder für alle Themen (`src/settings.ts`). ZIP enthält die Kapitel-JSONs, verknüpfte Bilder und auf Wunsch
+  die Audios. Anki-CSV schreibt `Vorderseite;Rückseite` in UTF-8 mit Semikolon und korrektem Quoting.
+- **ZIP-Re-Import (`src/import.ts`):** «Importieren» nimmt jetzt direkt `.zip`-Dateien entgegen, entpackt alle Kapitel-JSONs
+  samt Medien (mit Zip-Slip-Schutz) und führt sie durch den normalen «Wohin?»- und Konflikt-Ablauf.
+- **Speichern auf allen Plattformen:** Desktop/Android über `save_export_file` (`src-tauri/src/storage.rs`, Dialog +
+  `tauri_plugin_fs`), iPhone-PWA über «Teilen» (`navigator.share`) direkt in die Dateien-App (`src/storage-web.ts`).
+- **Tests (TDD):** 6 neue Node-Tests (`tests/export.test.ts`, inkl. Export→Import-Roundtrip, CSV-Sonderzeichen, Zip-Slip und
+  7-Tage-Export-Erinnerung; gesamt 80/80 grün), 16/16 Rust-Tests, `npm run build` (119 kB Start-Bundle).
+
 ## Läuft gerade
 
-**Stufe 2 (Helios, 13.12.2026):** Auftrag [design/stufe-2.md](design/stufe-2.md).
-- **A1 (Automatische Backups)** ist fertig, getestet und auf `main`.
-- **Als Nächstes:** A2 (Export: lernapp-v1-ZIP + Anki-CSV + Re-Import-Test + iPhone-Teilen), dann A3–A5 für Release v0.2.0.
+**Fahrplan (Helios, 13.12.2026):** Schritt 1 (A2 Export) fertig. Weiter mit Schritt 2 (A3 Android-Signatur vorbereiten) und Schritt 3 (A4 iPhone-PWA).
 
 **Zuletzt fertig, Version 0.1.4 (Helios, 13.12.2026):**
 - Alle fünf `/pruefen`-Verbesserungen, Material-Bereich + zweigeteilte Themen-/Unterthemenseite sowie Audit-Korrekturen für
@@ -220,7 +229,8 @@ Layout: [design/layout-v2.md](design/layout-v2.md), Vorlage `design/layout-v2-en
 
 ## Entscheidungen
 
-(Helios trägt hier kleine Entscheidungen ein, die er selbst getroffen hat.)
+- **A2 ZIP-Export & Medien:** Verknüpfte Bilder werden im Amky-ZIP immer mitgepackt; Audio-Dateien sind per Checkbox optional zuschaltbar (Standard aus, damit Exporte klein bleiben). Anki-CSV nutzt UTF-8 ohne BOM, Semikolon und RFC-4180-Quoting.
+- **A2 Export-Datum:** Der Zeitpunkt des letzten Exports wird lokal in `localStorage` (`amky-letzter-export`) gemerkt (Basis für die 7-Tage-Erinnerung in A4).
 
 ## Für Amar
 

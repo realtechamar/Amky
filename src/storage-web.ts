@@ -232,6 +232,34 @@ export const webCommands = {
     return name;
   },
 
+  /** Export-Datei (ZIP oder CSV) speichern; auf iPhone/Touch über „Teilen“ in die Dateien-App. */
+  save_export_file: async ({
+    fileName,
+    bytes,
+    mimeType,
+  }: {
+    fileName: string;
+    bytes: Uint8Array | number[];
+    mimeType?: string;
+  }) => {
+    const raw = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    const buffer = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer;
+    const type = mimeType ?? (fileName.endsWith(".csv") ? "text/csv;charset=utf-8" : "application/zip");
+    const file = new File([buffer], fileName, { type });
+    if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file] }).catch((error: Error) => {
+        if (error.name !== "AbortError") throw error;
+      });
+      return null;
+    }
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(file);
+    link.download = fileName;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+    return fileName;
+  },
+
   open_tts_page: async () => {
     window.open(TTS_PAGE, "_blank", "noopener");
   },
