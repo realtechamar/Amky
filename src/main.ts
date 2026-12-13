@@ -9,7 +9,6 @@ import { homeView } from "./home.ts";
 import { createImportPanel } from "./import.ts";
 import { installLessons } from "./lessons.ts";
 import { buildLibrary, type Library } from "./library.ts";
-import { showMix } from "./mix-view.ts";
 import { isIosWeb, needsInstall, requestStoragePersist, tauri } from "./platform.ts";
 import { afterUpdates } from "./progress-store.ts";
 import { searchResultsView } from "./search-view.ts";
@@ -84,17 +83,14 @@ function showHome(): void {
   }
   currentSection = "start";
   setShellDevice(device);
-  const name = device;
   showPage([
     ...installHint(),
     ...exportHint(),
-    ...homeView(library, name, importer.panel, {
+    ...homeView(library, {
       openTopic: (folder) => showFolder(place, folder.path),
-      openMix: () => void showMix(library.chapters, [], showHome),
-      openStats: () => navigateTo("fortschritt"),
-      openSettings,
+      openCreate: () => navigateTo("erstellen"),
     }),
-  ], null, importer.clear, { nav: "start" });
+  ], null, undefined, { nav: "start" });
 }
 
 function showBibliothek(): void {
