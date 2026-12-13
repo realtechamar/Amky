@@ -1,7 +1,7 @@
 // Alle gespeicherten Kapitel und ihre Ordnung: Thema → Unterthema → Kapitel
 import { plural } from "./dom.ts";
 import { parseChapter, type Chapter } from "./format.ts";
-import { parseMaterial, type MaterialItem } from "./material.ts";
+import { parseMaterial, parseMaterialFolder, type MaterialFolder, type MaterialItem } from "./material.ts";
 import { tokenize } from "./text.ts";
 
 /** Pfad und Inhalt einer gespeicherten Datei; null = nicht lesbar */
@@ -11,8 +11,10 @@ export interface Library {
   chapters: Chapter[];
   /** Wo jedes Kapitel liegt, relativ zu `inhalte/` */
   paths: Map<Chapter, string>;
-  /** Material-Einträge (Dateien, Links, Notizen) auf Themen- und Unterthemen-Ebene */
+  /** Material-Einträge (Dateien, Links, Notizen) aus Bibliothek & Themen */
   materials: MaterialItem[];
+  /** Eigene Bibliotheks-Ordner (`material/ordner-<id>.json`) */
+  materialFolders: MaterialFolder[];
   /** Dateien, die nicht geladen wurden, mit Grund */
   problems: string[];
 }
@@ -47,6 +49,7 @@ export function buildLibrary(files: StoredFile[], materialFiles: StoredFile[] = 
   const chapters: Chapter[] = [];
   const paths = new Map<Chapter, string>();
   const materials: MaterialItem[] = [];
+  const materialFolders: MaterialFolder[] = [];
   const problems: string[] = [];
   const sorted = [...files].sort(([a], [b]) => compare(a, b));
 
@@ -76,11 +79,16 @@ export function buildLibrary(files: StoredFile[], materialFiles: StoredFile[] = 
       continue;
     }
     const item = parseMaterial(json);
-    if (!item) {
-      problems.push(`material/${path}: Ungültiges Material-Format.`);
+    if (item) {
+      materials.push(item);
       continue;
     }
-    materials.push(item);
+    const folder = parseMaterialFolder(json);
+    if (folder) {
+      materialFolders.push(folder);
+      continue;
+    }
+    problems.push(`material/${path}: Ungültiges Material-Format.`);
   }
 
   chapters.sort((a, b) => {
@@ -88,7 +96,8 @@ export function buildLibrary(files: StoredFile[], materialFiles: StoredFile[] = 
     return titles(a).reduce((order, title, i) => order || compare(title, other[i]), 0);
   });
   materials.sort((a, b) => compare(a.title, b.title));
-  return { chapters, paths, materials, problems };
+  materialFolders.sort((a, b) => compare(a.name, b.name));
+  return { chapters, paths, materials, materialFolders, problems };
 }
 
 /** Beschreibt die erste id, die schon in einem anderen Kapitel vorkommt, oder null. */

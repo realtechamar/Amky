@@ -287,6 +287,7 @@ function showMaterialEditor(
         format: MATERIAL_FORMAT,
         id,
         path,
+        ...(existing?.folder ? { folder: existing.folder } : {}),
         kind,
         title,
         ...(kind === "file"

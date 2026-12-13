@@ -2,14 +2,20 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { buildLibrary, foldersIn } from "../src/library.ts";
 import {
+  DEFAULT_LIBRARY_FOLDERS,
+  defaultLibraryFolder,
+  inAppPreviewKind,
   isAllowedMaterialFile,
   isSafeUrl,
   isValidMaterialFilePath,
+  libraryFolderOf,
+  MATERIAL_FOLDER_FORMAT,
   MATERIAL_FORMAT,
   materialsAt,
   materialsUnder,
   newMaterialFilePath,
   parseMaterial,
+  parseMaterialFolder,
   relocateMaterials,
   unusedMaterialFiles,
   type MaterialItem,
@@ -147,4 +153,92 @@ test("Ordner mit Material bleiben auch ohne Kapitel sichtbar", () => {
   assert.equal(library.materials.length, 1);
   assert.deepEqual(foldersIn(library.chapters, [], library.materials).map((f) => f.name), ["Mathe"]);
   assert.deepEqual(foldersIn(library.chapters, ["Mathe"], library.materials).map((f) => f.name), ["Algebra"]);
+});
+
+test("Bibliothek sortiert bestehende und neue Einträge automatisch in die 4 Standardordner ein", () => {
+  assert.deepEqual([...DEFAULT_LIBRARY_FOLDERS], ["YouTube-Links", "Dateien", "Audio", "Websites"]);
+  assert.equal(
+    defaultLibraryFolder({ kind: "link", url: "https://www.youtube.com/watch?v=123" }),
+    "YouTube-Links",
+  );
+  assert.equal(
+    defaultLibraryFolder({ kind: "link", url: "https://youtu.be/abc" }),
+    "YouTube-Links",
+  );
+  assert.equal(
+    defaultLibraryFolder({ kind: "link", url: "https://ss64.com/bash/" }),
+    "Websites",
+  );
+  assert.equal(
+    defaultLibraryFolder({ kind: "file", fileName: "Vortrag.mp3", file: "material/dateien/v-1.mp3" }),
+    "Audio",
+  );
+  assert.equal(
+    defaultLibraryFolder({ kind: "file", fileName: "Aufnahme.WAV", file: "material/dateien/a-1.wav" }),
+    "Audio",
+  );
+  assert.equal(
+    defaultLibraryFolder({ kind: "file", fileName: "Skript.pdf", file: "material/dateien/s-1.pdf" }),
+    "Dateien",
+  );
+  assert.equal(defaultLibraryFolder({ kind: "note" }), "Dateien");
+
+  const moved: MaterialItem = {
+    format: MATERIAL_FORMAT,
+    id: "m-moved",
+    path: [],
+    folder: "Prüfung",
+    kind: "note",
+    title: "Checkliste",
+    text: "Alles wiederholen",
+    createdAt: "2026-12-13T10:00:00.000Z",
+  };
+  assert.equal(libraryFolderOf(moved), "Prüfung");
+  assert.equal(libraryFolderOf({ ...moved, folder: undefined }), "Dateien");
+});
+
+test("parseMaterial akzeptiert path: [] und optionales folder; parseMaterialFolder lädt eigene Ordner", () => {
+  const standaloneJson = JSON.stringify({
+    format: MATERIAL_FORMAT,
+    id: "mat-lib-1",
+    path: [],
+    folder: "Prüfung",
+    kind: "link",
+    title: "Mathe-Video",
+    url: "https://youtu.be/xyz",
+    createdAt: "2026-12-13T10:00:00.000Z",
+  });
+  const parsed = parseMaterial(standaloneJson);
+  assert.deepEqual(parsed?.path, []);
+  assert.equal(parsed?.folder, "Prüfung");
+
+  const folderJson = JSON.stringify({
+    format: MATERIAL_FOLDER_FORMAT,
+    id: "ordner-1",
+    name: "Prüfung",
+    createdAt: "2026-12-13T10:00:00.000Z",
+  });
+  const folder = parseMaterialFolder(folderJson);
+  assert.equal(folder?.name, "Prüfung");
+  assert.equal(parseMaterialFolder('{"format":"amky-ordner-v1","id":"o","name":""}'), null);
+
+  const lib = buildLibrary([], [
+    ["mat-lib-1.json", standaloneJson],
+    ["ordner-1.json", folderJson],
+  ]);
+  assert.equal(lib.materials.length, 1);
+  assert.equal(lib.materialFolders.length, 1);
+  assert.equal(lib.problems.length, 0);
+  // Standalone-Einträge mit path: [] erzeugen kein leeres Thema
+  assert.equal(foldersIn(lib.chapters, [], lib.materials).length, 0);
+});
+
+test("inAppPreviewKind unterscheidet PDF, Foto, Audio, Notiz und externe Dateien/Links", () => {
+  const base = { format: MATERIAL_FORMAT, id: "x", path: [], title: "T", createdAt: "2026-12-13T10:00:00.000Z" };
+  assert.equal(inAppPreviewKind({ ...base, kind: "note", text: "hi" }), "note");
+  assert.equal(inAppPreviewKind({ ...base, kind: "link", url: "https://example.com" }), "external");
+  assert.equal(inAppPreviewKind({ ...base, kind: "file", fileName: "a.pdf", file: "material/dateien/a-1.pdf" }), "pdf");
+  assert.equal(inAppPreviewKind({ ...base, kind: "file", fileName: "a.jpg", file: "material/dateien/a-1.jpg" }), "image");
+  assert.equal(inAppPreviewKind({ ...base, kind: "file", fileName: "a.mp3", file: "material/dateien/a-1.mp3" }), "audio");
+  assert.equal(inAppPreviewKind({ ...base, kind: "file", fileName: "a.docx", file: "material/dateien/a-1.docx" }), "external");
 });

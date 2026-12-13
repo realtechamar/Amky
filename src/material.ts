@@ -4,11 +4,16 @@ import { sameName } from "./library.ts";
 
 export type MaterialKind = "file" | "link" | "note";
 
+export const DEFAULT_LIBRARY_FOLDERS = ["YouTube-Links", "Dateien", "Audio", "Websites"] as const;
+export type DefaultLibraryFolder = (typeof DEFAULT_LIBRARY_FOLDERS)[number];
+
 export interface MaterialItem {
   format: "amky-material-v1";
   id: string;
-  /** [Thema] (Tiefe 1) oder [Thema, Unterthema] (Tiefe 2) */
+  /** [] (nur in Bibliothek), [Thema] (Tiefe 1) oder [Thema, Unterthema] (Tiefe 2) */
   path: string[];
+  /** Optionaler Bibliotheks-Ordner (ohne Angabe wird automatisch nach Typ einsortiert). */
+  folder?: string;
   kind: MaterialKind;
   title: string;
   /** Relativer Pfad im Datenordner, z. B. material/dateien/skript-a1b2c3d4.pdf */
@@ -23,6 +28,15 @@ export interface MaterialItem {
 }
 
 export const MATERIAL_FORMAT = "amky-material-v1";
+export const MATERIAL_FOLDER_FORMAT = "amky-ordner-v1";
+
+/** Eigener (auch leerer) Bibliotheks-Ordner als eigene Datei `material/ordner-<id>.json`. */
+export interface MaterialFolder {
+  format: "amky-ordner-v1";
+  id: string;
+  name: string;
+  createdAt: string;
+}
 
 /** Ausführbare Programme und Skripte dürfen nicht als Material direkt gestartet werden. */
 export const BLOCKED_EXTENSIONS = new Set([
@@ -82,6 +96,79 @@ export function newMaterialId(): string {
   return `mat-${crypto.randomUUID()}`;
 }
 
+export function newMaterialFolderId(): string {
+  return `ordner-${crypto.randomUUID()}`;
+}
+
+export function isYouTubeUrl(rawUrl: string): boolean {
+  try {
+    const host = new URL(rawUrl.trim()).hostname.toLowerCase();
+    return host === "youtu.be" || host === "youtube.com" || host.endsWith(".youtube.com");
+  } catch {
+    return false;
+  }
+}
+
+function fileExtension(name: string | undefined): string {
+  if (!name) return "";
+  const parts = name.trim().split(".");
+  return parts.length >= 2 ? parts.pop()!.toLowerCase() : "";
+}
+
+/** Automatische Einsortierung bestehender und neuer Materialien in die 4 Standardordner. */
+export function defaultLibraryFolder(
+  item: Pick<MaterialItem, "kind" | "url" | "fileName" | "file">,
+): DefaultLibraryFolder {
+  if (item.kind === "link") {
+    return item.url && isYouTubeUrl(item.url) ? "YouTube-Links" : "Websites";
+  }
+  if (item.kind === "file") {
+    const ext = fileExtension(item.fileName ?? item.file);
+    if (ext === "mp3" || ext === "wav") return "Audio";
+  }
+  return "Dateien";
+}
+
+/** Zielordner in der Bibliothek: manuell gewählter Ordner oder automatischer Standardordner. */
+export function libraryFolderOf(item: MaterialItem): string {
+  return item.folder?.trim() || defaultLibraryFolder(item);
+}
+
+const IMAGE_EXTENSIONS = new Set(["png", "jpg", "jpeg", "gif", "webp", "svg"]);
+
+/** Entscheidet, ob ein Eintrag direkt in der App geöffnet wird (PDF, Foto, Audio, Notiz) oder über das System. */
+export function inAppPreviewKind(
+  item: MaterialItem,
+): "pdf" | "image" | "audio" | "note" | "external" {
+  if (item.kind === "note") return "note";
+  if (item.kind === "link") return "external";
+  const ext = fileExtension(item.fileName ?? item.file);
+  if (ext === "pdf") return "pdf";
+  if (IMAGE_EXTENSIONS.has(ext)) return "image";
+  if (ext === "mp3" || ext === "wav") return "audio";
+  return "external";
+}
+
+/** Liest eine eigene Ordner-Datei (`material/ordner-<id>.json`). */
+export function parseMaterialFolder(json: string): MaterialFolder | null {
+  let data: unknown;
+  try {
+    data = JSON.parse(json.replace(/^\uFEFF/, ""));
+  } catch {
+    return null;
+  }
+  if (!isObject(data) || data.format !== MATERIAL_FOLDER_FORMAT) return null;
+  if (!isNonEmpty(data.id) || !/^[A-Za-z0-9_-]{1,80}$/.test(data.id)) return null;
+  if (!isNonEmpty(data.name) || data.name.trim().length > 80) return null;
+  if (typeof data.createdAt !== "string" || Number.isNaN(Date.parse(data.createdAt))) return null;
+  return {
+    format: MATERIAL_FOLDER_FORMAT,
+    id: data.id,
+    name: data.name.trim(),
+    createdAt: data.createdAt,
+  };
+}
+
 /** Liest eine Material-JSON-Datei und prüft alle Pflichtfelder. */
 export function parseMaterial(json: string): MaterialItem | null {
   let data: unknown;
@@ -94,7 +181,7 @@ export function parseMaterial(json: string): MaterialItem | null {
   if (!isNonEmpty(data.id) || !/^[A-Za-z0-9_-]{1,80}$/.test(data.id)) return null;
   if (
     !Array.isArray(data.path) ||
-    (data.path.length !== 1 && data.path.length !== 2) ||
+    data.path.length > 2 ||
     !data.path.every(isNonEmpty)
   ) {
     return null;
@@ -104,6 +191,7 @@ export function parseMaterial(json: string): MaterialItem | null {
   if (typeof data.createdAt !== "string" || Number.isNaN(Date.parse(data.createdAt))) return null;
 
   const text = typeof data.text === "string" && data.text.trim() ? data.text.trim() : undefined;
+  const folder = typeof data.folder === "string" && data.folder.trim() ? data.folder.trim() : undefined;
 
   if (data.kind === "file") {
     if (!isNonEmpty(data.file) || !isValidMaterialFilePath(data.file)) return null;
@@ -112,6 +200,7 @@ export function parseMaterial(json: string): MaterialItem | null {
       format: MATERIAL_FORMAT,
       id: data.id,
       path: data.path.map((p) => p.trim()),
+      ...(folder ? { folder } : {}),
       kind: "file",
       title: data.title.trim(),
       file: data.file,
@@ -127,6 +216,7 @@ export function parseMaterial(json: string): MaterialItem | null {
       format: MATERIAL_FORMAT,
       id: data.id,
       path: data.path.map((p) => p.trim()),
+      ...(folder ? { folder } : {}),
       kind: "link",
       title: data.title.trim(),
       url: data.url.trim(),
@@ -140,6 +230,7 @@ export function parseMaterial(json: string): MaterialItem | null {
     format: MATERIAL_FORMAT,
     id: data.id,
     path: data.path.map((p) => p.trim()),
+    ...(folder ? { folder } : {}),
     kind: "note",
     title: data.title.trim(),
     text,

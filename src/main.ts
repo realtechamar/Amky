@@ -10,6 +10,7 @@ import { createImportPanel } from "./import.ts";
 import { showInfo } from "./info-view.ts";
 import { installLessons } from "./lessons.ts";
 import { buildLibrary, type Library } from "./library.ts";
+import { showLibraryView } from "./library-view.ts";
 import { isIosWeb, needsInstall, requestStoragePersist, tauri } from "./platform.ts";
 import { afterUpdates } from "./progress-store.ts";
 import { searchResultsView } from "./search-view.ts";
@@ -57,7 +58,7 @@ function navigateTo(section: NavSection): void {
   }
   currentSection = section;
   if (section === "start") showHome();
-  else if (section === "bibliothek") showBibliothek();
+  else if (section === "bibliothek") showLibraryView(place);
   else if (section === "fortschritt") void showStats(library.chapters, showHome);
   else if (section === "erstellen") showCreateHub();
   else if (section === "info") showInfo({ openCreate: () => navigateTo("erstellen"), openSettings });
@@ -92,31 +93,6 @@ function showHome(): void {
       openCreate: () => navigateTo("erstellen"),
     }),
   ], null, undefined, { nav: "start" });
-}
-
-function showBibliothek(): void {
-  const items = library.materials;
-  const rows = items.length === 0
-    ? [element("p", "Noch keine Unterlagen in der Bibliothek. Du kannst Material direkt in einem Thema hinzufügen.", "unterzeile")]
-    : [element("div", items.map((item) => {
-      const btn = button("", () => {
-        if (item.path.length > 0) showFolder(place, item.path);
-      }, "such-treffer");
-      btn.append(
-        element("span", item.path.join(" › ") || "Allgemein", "such-pfad"),
-        element("strong", item.title, "such-titel"),
-        element("span", item.url ?? item.fileName ?? item.text?.slice(0, 90) ?? "", "such-antwort"),
-      );
-      return btn;
-    }), "such-liste")];
-
-  showPage([
-    pageTitle("Deine Unterlagen aus allen Themen", "Bibliothek"),
-    element("section", [
-      element("h2", `Unterlagen (${items.length})`),
-      ...rows,
-    ], "bereich"),
-  ], null, undefined, { nav: "bibliothek" });
 }
 
 function showCreateHub(): void {

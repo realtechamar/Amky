@@ -277,10 +277,23 @@ Stand: 13.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
   Fortschritt inkl. B3 Tagesziel / 12-Wochen-Kalender / 30-Tage-Balken, Info, Hell/Dunkel, Handy-Ansicht `390×844` mit
   Tabs unten ohne Überlauf). Heatmap-Spaltenbreite direkt nachgebessert.
 
+### Stufe 2 · Layout v2: Bibliothek mit Ordnern & `material/`-Migration (Schritt 10, Helios, 13.12.2026)
+- **Abwärtskompatible Erweiterung (`src/material.ts`, `src/library.ts`, `tests/material.test.ts` – von Amar freigegeben):**
+  - Bestehendes `material/<id>.json` bleibt 100 % lesbar und wird automatisch in die 4 Standardordner einsortiert
+    (YouTube-URL → «YouTube-Links», andere URL → «Websites», MP3/WAV → «Audio», Rest → «Dateien»).
+  - Optionales Feld `folder?: string` für manuelles Verschieben; `path: []` erlaubt eigenständige Bibliotheks-Einträge.
+  - Eigene (auch leere) Bibliotheks-Ordner als eigene Dateien `material/ordner-<id>.json` (`amky-ordner-v1`), Syncthing-sicher.
+- **Bibliothek-Ansicht (`src/library-view.ts`, `src/styles.css`):**
+  - Kopf mit Knopf «+ Hinzufügen» (Menü: Vom Gerät hochladen, Link hinzufügen, Textinhalt hinzufügen, Neuer Ordner).
+  - Ordner-Kacheln (YouTube-Links · Dateien · Audio · Websites + eigene Ordner + «+ Neuer Ordner»), darunter Inhaltsliste
+    mit Symbol, Meta-Infos und `⋯`-Menü (Öffnen, Bearbeiten/Umbenennen, Verschieben, Löschen mit Bestätigung).
+  - Öffnen: PDF, Foto, Audio und Notiz direkt in der App; Word und Links über das System; offline zeigt Amky bei Links
+    den Hinweis «Offline nicht verfügbar».
+- **Tests (TDD):** 3 neue Tests in `tests/material.test.ts` (gesamt 94/94 Node-Tests, 16/16 Rust-Tests), `tsc --noEmit`, `npm run build` grün.
+
 ## Läuft gerade
 
-**Fahrplan (Helios, 13.12.2026):** Schritte 1–9, 11 und 12 sind fertig und im Browser geprüft; **Release v0.2.0** ist veröffentlicht.
-**Angehalten am Stopp-Punkt für Schritt 10 (`material/`-Format):** Warte auf Amars OK zur vorgeschlagenen abwärtskompatiblen Erweiterung von `amky-material-v1` (siehe «Für Amar»), danach folgen Schritt 10, Schritt 13 (`v0.3.0`), Schritt 14 (B2 Warm-up, Aufholmodus, Prüfungsplan) und Schritt 15 (`v1.0.0-rc`).
+**Fahrplan (Helios, 13.12.2026):** Schritte 1–12 abgeschlossen! Als Nächstes: Schritt 13 (Handy-Ansicht, Hell/Dunkel, Tastatur, Barrierefreiheit C, Linux-/Android-Testskripte aktualisieren & **Release v0.3.0**).
 
 **Zuletzt fertig, Version 0.1.4 (Helios, 13.12.2026):**
 - Alle fünf `/pruefen`-Verbesserungen, Material-Bereich + zweigeteilte Themen-/Unterthemenseite sowie Audit-Korrekturen für
@@ -329,18 +342,6 @@ Layout: [design/layout-v2.md](design/layout-v2.md), Vorlage `design/layout-v2-en
 ## Für Amar
 
 Dinge, die nur du machen kannst:
-
-- **Format-OK für Schritt 10 (Bibliothek mit Ordnern in `material/`):**
-  In `design/layout-v2.md` und `design/fahrplan.md` ist festgelegt, Änderungen an `material/` vorab abzusprechen.
-  Aktuell verlangt `amky-material-v1` (`material/<id>.json`) zwingend `path: [Thema]` oder `[Thema, Unterthema]` (Tiefe 1–2)
-  und kennt noch kein Bibliotheks-Ordner-Feld. Mein abwärtskompatibler Vorschlag für Schritt 10:
-  1. Bestehende `material/<id>.json`-Dateien bleiben 100 % lesbar und erscheinen automatisch im passenden Standardordner
-     (YouTube-URL → «YouTube-Links», andere URL → «Websites», MP3/WAV → «Audio», Rest → «Dateien»).
-  2. Neues optionales Feld `folder?: string` in `amky-material-v1` für manuelles Verschieben in einen anderen oder eigenen Ordner.
-  3. `path` darf bei Einträgen direkt aus der Bibliothek (ohne Lern-Thema) auch leer sein (`path: []`).
-  4. Eigene (auch leere) Bibliotheks-Ordner werden als kleine eigene Dateien `material/ordner-<id>.json` (`format: "amky-ordner-v1"`)
-     gespeichert – wie bei Material eine Datei pro Ordner, damit Syncthing nie Konflikte erzeugt.
-  Bitte kurz bestätigen («ja, passt» oder Änderungswunsch), dann setze ich Schritt 10 bis Schritt 15 (`v1.0.0-rc`) direkt durch.
 
 - **Windows-Installer ausprobieren** (Installieren, Startmenü, Taskleiste, Deinstallieren). Geprüft ist, dass Installer,
   Programm, Verknüpfung und Fenster das neue Icon enthalten, installiert habe ich Amky auf deinem PC nicht.
