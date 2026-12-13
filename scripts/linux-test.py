@@ -55,7 +55,8 @@ def js(script):
 def click(text):
     wait(f"Knopf „{text}“", lambda: js(
         "const t=" + json.dumps(text) + ";"
-        "const list=[...document.querySelectorAll('#ansicht button, #vollbild-kopf button, #kopf button, #seitenleiste button')]"
+        "const list=['#ansicht button','#vollbild-kopf button','#kopf button','#seitenleiste button']"
+        ".flatMap(s=>[...document.querySelectorAll(s)])"
         ".filter(b=>!b.disabled&&!b.hidden&&b.offsetParent!==null);"
         "const b=list.find(b=>b.textContent.trim()===t||(b.getAttribute('aria-label')||'')===t)"
         "||list.find(b=>b.textContent.includes(t)||(b.getAttribute('aria-label')||'').includes(t));"
