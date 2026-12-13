@@ -604,7 +604,10 @@ pub(crate) fn configured_dir(app: &AppHandle) -> Result<PathBuf, String> {
 }
 
 fn setting_file(app: &AppHandle, name: &str) -> Result<PathBuf, String> {
-    let dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
+    let dir = match std::env::var_os("AMKY_CONFIG_DIR") {
+        Some(custom) if !custom.is_empty() => PathBuf::from(custom),
+        _ => app.path().app_config_dir().map_err(|e| e.to_string())?,
+    };
     Ok(dir.join(name))
 }
 

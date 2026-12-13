@@ -1,4 +1,5 @@
-// Info-Seite (Layout v2): Kurzanleitung, Lernmethoden/FSRS, KI, Daten/Datenschutz, Backups/Export, Tastenkürzel, Version.
+// Info-Seite (Layout v2): Erste Schritte, Lernmethoden/FSRS, Warm-up/Prüfungsplan, Bibliothek,
+// KI-Erstellung, Daten/Datenschutz, Backups/Export, Tastenkürzel und App-Version.
 import pkg from "../package.json";
 import { button, element, pageTitle } from "./dom.ts";
 import { showPage } from "./shell.ts";
@@ -23,6 +24,16 @@ export function showInfo(actions: InfoActions): void {
     ], "knoepfe"),
   ], "bereich");
 
+  const firstSteps = element("section", [
+    element("h2", "Erste Schritte"),
+    element("ol", [
+      element("li", "Unter «Erstellen / Import» ein Thema von Hand anlegen oder eine .json-/.zip-Lerndatei importieren."),
+      element("li", "Auf «Start» ein Thema öffnen – Themen mit fälligen Karten stehen immer ganz oben."),
+      element("li", "Lernmethode wählen (Karteikarten, Quiz, Mix, Audio, Memory, Lückentext, Ranked oder Pomodoro)."),
+      element("li", "Optional unter «Fortschritt» dein Tagesziel und Prüfungsdaten pro Thema festlegen."),
+    ], "schritte"),
+  ], "bereich");
+
   const learning = element("section", [
     element("h2", "Wie lerne ich?"),
     element("ul", [
@@ -37,9 +48,13 @@ export function showInfo(actions: InfoActions): void {
         "Neu (noch nie gelernt) · Lernen (Stabilität unter 7 Tagen) · Sicher (7–30 Tage) · Gemeistert (über 30 Tage).",
       ]),
       element("li", [
-        element("strong", "Quiz & weitere Modi: "),
-        "Quiz (Tippantwort exakt 1:1 und Multiple Choice), Mix-Modus (mehrere Themen abwechselnd), " +
-          "Memory, Lückentext, Ranked (auf Zeit gegen eigene Bestwerte), Pomodoro-Timer und Audio (MP3/WAV).",
+        element("strong", "Warm-up, Aufholmodus & Prüfungsplan: "),
+        "Das optionale 2–3-Minuten-Warm-up ruft bis zu 5 Karten von gestern ab und startet ein kurzes Denkspiel (Stroop, " +
+          "Kopfrechnen oder Schulte 5×5) ohne Einfluss auf FSRS. Bei Rückstand hilft der Aufholmodus unter «Fortschritt».",
+      ]),
+      element("li", [
+        element("strong", "Bibliothek: "),
+        "Unterlagen (PDF, Word, Fotos, Audios, YouTube-/Web-Links, Notizen) in Ordnern sammeln; PDF, Foto, Audio und Notiz öffnen direkt in Amky.",
       ]),
     ]),
   ], "bereich");
@@ -98,12 +113,12 @@ export function showInfo(actions: InfoActions): void {
       element("li", [element("kbd", "1"), " / ", element("kbd", "2"), " – Nochmal / Gut (bei 4 Stufen: 1–4)"]),
       element("li", [element("kbd", "←"), " / ", element("kbd", "→"), " – In der Karten-Vorschau blättern"]),
       element("li", [element("kbd", "Enter"), " – Quiz-Antwort oder Lückentext absenden"]),
-      element("li", [element("kbd", "Esc"), " – Suche oder Menüs schliessen"]),
+      element("li", [element("kbd", "Esc"), " – Vollbild-Lernmodus, Suche oder Menüs schliessen"]),
     ]),
   ], "bereich");
 
   showPage([
     pageTitle("Anleitung, Datenschutz & Tastenkürzel", "Info"),
-    element("div", [intro, learning, ai, privacy, backups, shortcuts], "bereiche"),
+    element("div", [intro, firstSteps, learning, ai, privacy, backups, shortcuts], "bereiche"),
   ], null, undefined, { nav: "info" });
 }

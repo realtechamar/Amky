@@ -20,7 +20,11 @@ pub type RestoreResult = (usize, String);
 
 /// Backup-Ordner im App-Datenordner (ausserhalb von LernApp, damit Syncthing Backups nicht kopiert).
 fn backup_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?.join("backups");
+    let base = match std::env::var_os("AMKY_CONFIG_DIR") {
+        Some(custom) if !custom.is_empty() => PathBuf::from(custom),
+        _ => app.path().app_data_dir().map_err(|e| e.to_string())?,
+    };
+    let dir = base.join("backups");
     fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     Ok(dir)
 }
