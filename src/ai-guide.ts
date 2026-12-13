@@ -7,8 +7,8 @@ const PROMPT = guide.replaceAll("\r\n", "\n").split(/^```\n/m)[1].trim();
 
 const STEPS: [title: string, text: string][] = [
   ["Prompt kopieren", " (Knopf unten)."],
-  ["In Claude oder Gemini einfügen", " und dein Thema dazuschreiben, z. B. «Logikgatter», oder deinen Lernstoff einfügen."],
-  ["Lerndatei speichern", " (die .json-Datei aus der Antwort) und in Amky auf «Importieren» klicken."],
+  ["In eine KI deiner Wahl (z. B. ChatGPT, Claude, Gemini) einfügen", " und dein Thema dazuschreiben, z. B. «Logikgatter», oder deinen Lernstoff einfügen."],
+  ["Lerndatei speichern", " (die .json-Datei aus der Antwort) und in Amky auf «Importieren» klicken. Kann die KI keine Datei erstellen, kopiere den JSON-Text in eine Textdatei und speichere sie mit der Endung .json."],
   ["Audio (optional):", " Den Sprechtext aus der Antwort in Google AI Studio (Text-to-Speech) einfügen, die Audiodatei speichern und beim Kapitel unter «Bearbeiten» hinzufügen."],
 ];
 

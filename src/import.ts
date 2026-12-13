@@ -222,7 +222,7 @@ export function createImportPanel(place: Place, openCreate: () => void): ImportP
 
   const panel = element("section", [
     element("h2", "Eigene Themen"),
-    element("p", "Lerndatei von Claude oder Gemini importieren, auch mit Audio (MP3, WAV) und Bildern, oder ein Thema selbst anlegen.", "hinweis"),
+    element("p", "Lerndatei von einer KI deiner Wahl (z. B. ChatGPT, Claude, Gemini) importieren, auch mit Audio (MP3, WAV) und Bildern, oder ein Thema selbst anlegen.", "hinweis"),
     element("div", [
       button("Importieren", () => input.click()),
       button("Thema erstellen", openCreate, "primaer"),

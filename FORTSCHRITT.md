@@ -138,8 +138,11 @@ Nichts. Es gibt keinen angefangenen Code, alles ist auf `main`.
 **Zuletzt fertig (Helios, 13.12.2026):**
 - Auftrag aus `design/update-helios.md` vollständig umgesetzt (Ranked-Modus, Mix-Modus, Minispiele Memory & Lückentext),
   `.agents/workflows/` aufgeräumt und als Skills nach `.agents/skills/` migriert (`pruefen`, `uebergabe`, `frontend-design`).
+- Texte bei «Mit KI lernen» (`src/ai-guide.ts`, `design/ki-anleitung.md`) und «Eigene Themen» (`src/import.ts`) angepasst:
+  «eine KI deiner Wahl (z. B. ChatGPT, Claude, Gemini)» und Hinweis zum Speichern als `.json`-Datei bei Schritt 3.
 - Geprüft: 61 Node-Tests, `npm run build`, 11 Rust-Tests und vollständiger Browser-Durchlauf (gebaut, ohne Konsolenfehler).
-- Windows-Installer / APK wurden noch nicht neu gebaut.
+- Windows-Installer neu gebaut: `src-tauri/target/release/bundle/nsis/Amky_0.1.3_x64-setup.exe` (2.67 MiB, nicht im Repo).
+  Installieren selbst noch nicht ausprobiert. Das APK baut GitHub Actions („Apps bauen“).
 
 **Zuletzt fertig, Version 0.1.3 (Redman, 13.12.2026):**
 - Startseite: Bereich „Mit KI lernen“ (`src/ai-guide.ts`) mit Kurzanleitung und „Prompt kopieren“. Der Prompt kommt beim
@@ -221,8 +224,9 @@ Dinge, die nur du machen kannst:
   auch, verlangt bei einem privaten Repo aber ein Bezahl-Abo.
 - **Auf dem iPhone testen:** Adresse in Safari öffnen, „Teilen“ → „Zum Home-Bildschirm“, dann dort: Lerndatei und MP3
   importieren, Audio abspielen, Flugmodus, „Herunterladen“ in die Dateien-App.
-- **Neue Modi ausprobieren:** Ranked-Modus, Mix-Modus und Minispiele (Memory & Lückentext) testen und bei Bedarf
-  Windows-Installer (`npm run tauri build -- --bundles nsis`) bzw. GitHub-Workflow für `.deb`/APK neu anwerfen.
+- **Neue Modi ausprobieren:** Ranked-Modus, Mix-Modus und Minispiele (Memory & Lückentext) im neuen Windows-Installer
+  (`src-tauri/target/release/bundle/nsis/Amky_0.1.3_x64-setup.exe`) testen und bei Bedarf den GitHub-Workflow für
+  `.deb`/APK neu anwerfen.
 
 ## Zu prüfen
 

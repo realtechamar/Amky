@@ -5,8 +5,8 @@ Dieser Text kommt auf die Startseite (Abschnitt «Mit KI lernen»). Der Prompt u
 ## Kurzanleitung (so auf der Startseite anzeigen)
 
 1. **Prompt kopieren** (Knopf unten).
-2. **In Claude oder Gemini einfügen** und dein Thema dazuschreiben, z. B. «Logikgatter» oder deinen Lernstoff einfügen.
-3. **Lerndatei speichern** (die .json-Datei aus der Antwort) und in Amky auf **«Importieren»** klicken.
+2. **In eine KI deiner Wahl (z. B. ChatGPT, Claude, Gemini) einfügen** und dein Thema dazuschreiben, z. B. «Logikgatter» oder deinen Lernstoff einfügen.
+3. **Lerndatei speichern** (die .json-Datei aus der Antwort) und in Amky auf **«Importieren»** klicken. Kann die KI keine Datei erstellen, kopiere den JSON-Text in eine Textdatei und speichere sie mit der Endung .json.
 4. **Audio (optional):** Den Sprechtext aus der Antwort in **Google AI Studio** (Text-to-Speech) einfügen, die Audiodatei speichern und beim Kapitel importieren.
 
 ## Prompt (zum Kopieren)
