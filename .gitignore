@@ -25,3 +25,4 @@ dist-ssr
 
 # Android-Signaturschlüssel, gehört nie ins Repo
 *.jks
+gemini-export/

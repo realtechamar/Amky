@@ -88,13 +88,14 @@ Amar nennt die Beteiligten so:
 - **Claude** = Claude-Chat (Planung)
 - **Gemini** = Gemini-Chat (Lerninhalte)
 
-## Aufgabenteilung
-- **Claude Code baut die Demo allein.** Architektur, Hauptcode, Datenformat, diese Datei pflegen.
-- **Gemini Antigravity schreibt vorerst keinen Code.** Ausnahmen: (1) Amar sagt ausdrücklich, dass
-  Antigravity übernimmt (z. B. wenn das Claude-Limit erreicht ist), (2) Code-Review oder Test im Browser
-  nach Auftrag von Amar. Lerninhalte im Format lernapp-v1 erstellen ist immer erlaubt.
-- **Nie arbeiten beide gleichzeitig am Code.**
+## Aufgabenteilung (ab Stufe 2, 13.12.2026)
+- **Claude (Chat) ist Teamleiter:** plant, prüft und schreibt die Aufträge (z. B. `design/stufe-2.md`) und darf
+  `FORTSCHRITT.md` und Aufträge aktualisieren. Schreibt keinen App-Code.
+- **Helios (Antigravity) programmiert Stufe 2** nach `design/stufe-2.md`.
+- **Redman (Claude Code) programmiert nur, wenn Amar es sagt.**
+- **Nie arbeiten Helios und Redman gleichzeitig am Code.**
 - Änderungen an Datenformat oder Architektur nur nach Absprache mit Amar.
+- Lerninhalte im Format lernapp-v1 erstellen ist für alle immer erlaubt.
 
 ## Übergabe zwischen den Agenten
 - `FORTSCHRITT.md` im Projekt: was fertig ist, was gerade läuft, was als Nächstes kommt.
@@ -119,4 +120,4 @@ Amar nennt die Beteiligten so:
 ## Arbeitsweise
 - Kleine, nachvollziehbare Commits mit klarer Beschreibung.
 - Vor dem Commit: App starten und prüfen, dass Import, Karten und Quiz funktionieren.
-- Nicht in der Demo: Minispiele, Tipptraining, Erinnerungen, Tags.
+- Noch nicht geplant: Tipptraining, Push-Erinnerungen, Tags.

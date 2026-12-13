@@ -158,7 +158,9 @@ Stand: 13.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 
 ## Läuft gerade
 
-Nichts. Es gibt keinen angefangenen Code, alles ist auf `main`.
+**Stufe 2 ist geplant (Claude als Teamleiter, 13.12.2026).** Auftrag: [design/stufe-2.md](design/stufe-2.md).
+Helios programmiert, Redman nur bei Bedarf. Noch kein Code angefangen, alles ist auf `main`.
+Meilenstein: Ende Tag 1 Release v0.2.0 mit Priorität A (Backups, Export, Android-Schlüssel, iPhone, Offline).
 
 **Zuletzt fertig, Version 0.1.4 (Helios, 13.12.2026):**
 - Alle fünf `/pruefen`-Verbesserungen, Material-Bereich + zweigeteilte Themen-/Unterthemenseite sowie Audit-Korrekturen für
@@ -196,7 +198,9 @@ Nichts. Es gibt keinen angefangenen Code, alles ist auf `main`.
 
 ## Als Nächstes
 
-Zusammen mit Amar: Syncthing einrichten und mit zwei Geräten testen, Webadresse für die iPhone-Version wählen.
+1. Helios: Stufe 2 nach [design/stufe-2.md](design/stufe-2.md), Reihenfolge A1 → A5, dann B1 → B3, C nur bei Zeit.
+2. Amar (blockiert A3/A4): Android-Schlüssel und GitHub-Secrets anlegen, HTTPS-Adresse für die iPhone-PWA wählen.
+3. Nach der Reise: Syncthing einrichten und mit zwei Geräten testen.
 
 ## Für Amar
 
