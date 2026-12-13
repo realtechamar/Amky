@@ -57,7 +57,7 @@ function navigateTo(section: NavSection): void {
   currentSection = section;
   if (section === "start") showHome();
   else if (section === "bibliothek") showBibliothek();
-  else if (section === "fortschritt") void showStats(showHome);
+  else if (section === "fortschritt") void showStats(library.chapters, showHome);
   else if (section === "erstellen") showCreateHub();
   else if (section === "info") showInfo();
   else if (section === "einstellungen") openSettings();

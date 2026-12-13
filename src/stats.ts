@@ -1,5 +1,6 @@
-// Statistiken: Punkte, Trefferquote, Lernzeit und Serie
-import type { Activity, Days } from "./progress.ts";
+// Statistiken: Punkte, Trefferquote, Lernzeit, Serie, Tagesreihe, Wiederholungsübersicht und Tagesziel
+import type { Card } from "./format.ts";
+import type { Activity, CardProgress, Days } from "./progress.ts";
 
 /** Längere Pausen bei einer Karte oder Frage zählen nicht als Lernzeit. */
 const MAX_SECONDS = 120;
@@ -79,4 +80,91 @@ export function formatDuration(seconds: number): string {
   if (seconds > 0 && seconds < 60) return "< 1 min";
   const minutes = Math.floor(seconds / 60);
   return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
+
+export interface DayRepetition {
+  date: string;
+  cards: number;
+  quiz: number;
+  total: number;
+  active: boolean;
+}
+
+/** Chronologische Tagesreihe (z. B. 30 Tage für Balken oder 84 Tage für 12-Wochen-Kalender). */
+export function dailyRepetitions(days: Days, today: Date, numDays = 30): DayRepetition[] {
+  const result: DayRepetition[] = [];
+  for (let i = numDays - 1; i >= 0; i--) {
+    const date = dayKey(daysBefore(today, i));
+    const entry = days[date];
+    const cards = entry?.cards?.total ?? 0;
+    const quiz = entry?.quiz?.total ?? 0;
+    const total = cards + quiz;
+    const active = total > 0 || (entry?.audio?.seconds ?? 0) > 0;
+    result.push({ date, cards, quiz, total, active });
+  }
+  return result;
+}
+
+export interface ReviewForecast {
+  today: number;
+  tomorrow: number;
+  week: number;
+}
+
+/** Wiederholungsübersicht: heute fällig (inkl. neue & vorgemerkte), morgen, diese Woche (7 Tage). */
+export function reviewForecast(
+  cards: readonly Card[],
+  progress: CardProgress,
+  now: Date,
+  flagged: ReadonlySet<string> = new Set(),
+): ReviewForecast {
+  const startOfDay = (offsetDays: number) =>
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() + offsetDays).getTime();
+  const tomorrowStart = startOfDay(1);
+  const dayAfterTomorrow = startOfDay(2);
+  const weekEnd = startOfDay(7);
+
+  let todayCount = 0;
+  let tomorrowCount = 0;
+  let weekCount = 0;
+
+  for (const card of cards) {
+    if (flagged.has(card.id)) {
+      todayCount++;
+      weekCount++;
+      continue;
+    }
+    const sched = progress[card.id]?.front;
+    if (!sched) {
+      todayCount++;
+      weekCount++;
+      continue;
+    }
+    const due = Date.parse(sched.dueAt);
+    if (Number.isNaN(due) || due < tomorrowStart) {
+      todayCount++;
+      weekCount++;
+    } else if (due < dayAfterTomorrow) {
+      tomorrowCount++;
+      weekCount++;
+    } else if (due < weekEnd) {
+      weekCount++;
+    }
+  }
+  return { today: todayCount, tomorrow: tomorrowCount, week: weekCount };
+}
+
+export interface DailyGoalStatus {
+  done: number;
+  goal: number;
+  percent: number;
+  reached: boolean;
+}
+
+/** B3: Fortschritt gegen das konfigurierbare Tagesziel (Karten pro Tag). */
+export function dailyGoalStatus(days: Days, today: Date, goal: number): DailyGoalStatus {
+  const safeGoal = Math.max(1, Math.round(goal));
+  const done = days[dayKey(today)]?.cards?.total ?? 0;
+  const percent = Math.min(100, Math.round((done / safeGoal) * 100));
+  return { done, goal: safeGoal, percent, reached: done >= safeGoal };
 }
