@@ -17,7 +17,7 @@ Ein Nutzer, kein Login. Oberfläche auf Deutsch, Fachbegriffe auf Englisch.
   Standard: `C:\Users\<Name>\LernApp` (nicht in OneDrive!), in der App änderbar (Pfad gilt pro Gerät):
   - `inhalte/<Thema>/<Unterthema>/<Kapitel>.json`
   - `bilder/`
-  - `audio/<Thema>/` (MP3-Dateien)
+  - `audio/<Thema>/` (MP3- oder WAV-Dateien)
   - `fortschritt/<Gerätename>.json` (jedes Gerät schreibt nur seine eigene Datei).
     Die App fragt beim ersten Start nach dem Gerätenamen, Vorschlag: Computername-Betriebssystem
     (z. B. `LnvAmar-Windows`). In den Einstellungen änderbar, gilt pro Gerät und Betriebssystem.
@@ -46,7 +46,7 @@ Ein Nutzer, kein Login. Oberfläche auf Deutsch, Fachbegriffe auf Englisch.
 - Rückseite (`back`) enthält nur die Antwort, keine Erklärung.
 - Formeln in KaTeX zwischen `$…$`, Code in Markdown-Backticks, Bilder als Pfad in `bilder/`.
 - `choice`: genau 4 Optionen, eine oder mehrere richtig.
-- `audio`: optional, relativer Pfad zu einer MP3-Datei im Datenordner.
+- `audio`: optional, relativer Pfad zu einer MP3- oder WAV-Datei im Datenordner.
 
 ## Navigation (Startseite)
 - Die Startseite zeigt die Themen als Kacheln. Ein Klick öffnet die Unterthemen, dann die Kapitel. Keine Ebene wird übersprungen.
@@ -62,9 +62,9 @@ Ein Nutzer, kein Login. Oberfläche auf Deutsch, Fachbegriffe auf Englisch.
 - Methoden ohne Inhalt (z. B. kein Audio vorhanden) werden ausgegraut, nicht versteckt.
 
 ## Verhalten der App
-- Audio: Abspielen von MP3 mit Play/Pause, Vor-/Zurückspulen und Fortschrittsbalken. Keine neue Bibliothek
+- Audio: Abspielen von MP3 und WAV mit Play/Pause, Vor-/Zurückspulen und Fortschrittsbalken. Keine neue Bibliothek
   (HTML-`<audio>` reicht). Dazu ein Link zu Google AI Studio (TTS), um neue Audios zu erstellen.
-- Audio herunterladen: Jedes Audio hat einen Knopf „Herunterladen", der die MP3-Datei speichert
+- Audio herunterladen: Jedes Audio hat einen Knopf „Herunterladen", der die Audiodatei speichert
   (Desktop: Speicherort wählen; iPhone: über „Teilen" in Dateien sichern, z. B. für VLC).
 - iPhone (PWA): Audio stoppt dort beim Sperren. Darum bietet die App auf iOS zusätzlich „In Safari öffnen" an,
   dort läuft es im Hintergrund weiter.

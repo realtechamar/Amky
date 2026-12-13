@@ -135,7 +135,7 @@ function createEditor(place: Place, original: Original | null): Editor {
   async function save(): Promise<void> {
     const edited = read();
     const file = audio.file();
-    if (file) edited.audio = newAudioPath(edited);
+    if (file) edited.audio = newAudioPath(edited, file.name);
     const errors = findErrors(edited);
     if (errors.length > 0) {
       status.replaceChildren(...errors.map((error) => element("p", error)));
@@ -220,10 +220,10 @@ async function store(place: Place, original: Original | null, edited: Chapter, f
  * Immer ein neuer Name: Das alte Audio kann auch zu anderen Kapiteln gehören, und eine neue Fassung
  * der mitgelieferten Audios würde ein gleichnamiges eigenes überschreiben.
  */
-function newAudioPath({ topic, chapter }: Chapter): string {
+function newAudioPath({ topic, chapter }: Chapter, fileName: string): string {
   const safe = (title: string) =>
     [...title.normalize("NFC").replace(/[^\p{L}\p{N}]+/gu, "-")].slice(0, 40).join("").replace(/^-|-$/g, "") || "eigen";
-  return `audio/${safe(topic)}/${safe(chapter)}-${crypto.randomUUID().slice(0, 8)}.mp3`;
+  return `audio/${safe(topic)}/${safe(chapter)}-${crypto.randomUUID().slice(0, 8)}.${fileName.split(".").pop()!.toLowerCase()}`;
 }
 
 /** Audio des Kapitels: hinzufügen, ersetzen oder entfernen. Gespeichert wird es mit dem Kapitel. */
@@ -232,17 +232,17 @@ function audioField(saved: string | undefined, onChange: () => void) {
   let file: File | null = null;
   const input = element("input");
   input.type = "file";
-  input.accept = ".mp3,audio/mpeg";
+  input.accept = ".mp3,.wav,audio/mpeg,audio/wav,audio/x-wav";
   input.hidden = true;
-  input.ariaLabel = "MP3-Datei wählen";
+  input.ariaLabel = "MP3- oder WAV-Datei wählen";
   const body = element("div");
   input.addEventListener("change", () => {
     const chosen = input.files?.[0];
     if (!chosen) return;
-    const valid = /\.mp3$/i.test(chosen.name) && chosen.size > 0;
+    const valid = /\.(mp3|wav)$/i.test(chosen.name) && chosen.size > 0;
     if (valid) file = chosen;
     input.value = ""; // damit dieselbe Datei erneut gewählt werden kann
-    show(valid ? "" : `${chosen.name} ist keine MP3-Datei oder leer.`);
+    show(valid ? "" : `${chosen.name} ist keine MP3- oder WAV-Datei oder leer.`);
   });
 
   function show(error = ""): void {
@@ -251,7 +251,7 @@ function audioField(saved: string | undefined, onChange: () => void) {
       element("p", file ? `Neu: ${file.name}. ${ON_SAVE}` : (path?.split("/").pop() ?? "Kein Audio vorhanden"), "hinweis"),
       element("p", error, "fehler"),
       element("div", [
-        button(exists ? "Audio ersetzen" : "MP3 hinzufügen", () => input.click()),
+        button(exists ? "Audio ersetzen" : "Audio hinzufügen", () => input.click()),
         ...(exists ? [confirmControl("Audio entfernen", `Audio entfernen? ${ON_SAVE}`, async () => {
           file = null;
           path = undefined;

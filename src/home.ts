@@ -1,4 +1,5 @@
-// Startseite: Themen als Kacheln, eigene Themen, Statistik
+// Startseite: Themen als Kacheln, eigene Themen, Statistik, Mit KI lernen
+import { aiGuide } from "./ai-guide.ts";
 import { button, element, plural } from "./dom.ts";
 import { foldersIn, topicOrigin, type Folder, type Library } from "./library.ts";
 import { lessonIds } from "./lessons.ts";
@@ -30,7 +31,7 @@ export function homeView(
     element("h1", "Was möchtest du lernen?"),
     topicGrid(foldersIn(library.chapters, []), actions.openTopic),
     ...problems(library.problems),
-    element("div", [importPanel, statsPanel(actions.openStats)], "bereiche"),
+    element("div", [importPanel, statsPanel(actions.openStats), aiGuide()], "bereiche"),
     element("footer", [
       element("span", `Gerät: ${device}`),
       button("Einstellungen", actions.openSettings, "link"),

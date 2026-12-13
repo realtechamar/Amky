@@ -14,11 +14,11 @@ function lessonCheck(): Plugin {
         .map((entry) => `${entry.parentPath}/${entry.name}`.replaceAll("\\", "/"))
         .filter((file) => !/\.md$/i.test(file) && !/\/(\.[^/]*|desktop\.ini|thumbs\.db)$/i.test(file));
       const isJson = (file: string) => /\.json$/i.test(file);
-      const isMedia = (file: string) => /\.(mp3|png|jpe?g|gif|webp|svg)$/i.test(file);
+      const isMedia = (file: string) => /\.(mp3|wav|png|jpe?g|gif|webp|svg)$/i.test(file);
       const texts = files.filter(isJson).map((file) => [file, readFileSync(file, "utf8")]);
       const { lessons, errors, warnings } = prepareLessons(Object.fromEntries(texts), files.filter(isMedia));
       for (const file of files) {
-        if (!isJson(file) && !isMedia(file)) errors.push(`${file}: Erlaubt sind JSON, MP3 und Bilder.`);
+        if (!isJson(file) && !isMedia(file)) errors.push(`${file}: Erlaubt sind JSON, MP3, WAV und Bilder.`);
       }
       for (const warning of warnings) this.warn(warning);
       if (errors.length > 0) this.error(`Fehler im Ordner lerninhalte:\n${errors.join("\n")}`);
@@ -39,7 +39,7 @@ function serviceWorker(): Plugin {
         // Alle Browser mit Service Worker können woff2, die alten Schriftformate braucht es nicht.
         .filter((file) => file !== "sw.js" && !/\.(woff|ttf)$/.test(file))
         // Mitgelieferte Audios und Bilder kopiert die App beim ersten Start selbst in ihren Speicher.
-        .filter((file) => !/^assets\/.*\.(mp3|png|jpe?g|gif|webp|svg)$/i.test(file))
+        .filter((file) => !/^assets\/.*\.(mp3|wav|png|jpe?g|gif|webp|svg)$/i.test(file))
         .sort();
       const template = readFileSync("src/service-worker.js", "utf8");
       const hash = createHash("sha256").update(template);

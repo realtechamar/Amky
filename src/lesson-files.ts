@@ -7,6 +7,6 @@ export const lessonFiles: Record<string, string> = import.meta.glob("/lerninhalt
 
 /** Audios und Bilder: Pfad im Projekt → Adresse in der gebauten App */
 export const lessonMedia: Record<string, string> = import.meta.glob(
-  "/lerninhalte/**/*.{mp3,MP3,png,PNG,jpg,JPG,jpeg,JPEG,gif,GIF,webp,WEBP,svg,SVG}",
+  "/lerninhalte/**/*.{mp3,MP3,wav,WAV,png,PNG,jpg,JPG,jpeg,JPEG,gif,GIF,webp,WEBP,svg,SVG}",
   { query: "?url", import: "default", eager: true },
 );

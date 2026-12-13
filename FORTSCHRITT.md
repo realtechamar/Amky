@@ -117,13 +117,16 @@ Stand: 13.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 
 ## Läuft gerade
 
-Nichts. Claude Code (Redman) hat am 13.12.2026 aufgehört, auf Wunsch von Amar **übernimmt Helios** (Antigravity).
-Es gibt keinen angefangenen Code, alles ist auf `main`.
+Nichts. Es gibt keinen angefangenen Code, alles ist auf `main`.
 
-**Zuletzt fertig, Version 0.1.2:** Bearbeiten und Löschen auf jeder Ebene, ein Editor für Kapitel, „Wohin?“ beim
-Import, Zurück-Taste auf Android, längeres Warten auf die Audio-Dauer unter Linux. Windows-Installer:
-`src-tauri/target/release/bundle/nsis/Amky_0.1.2_x64-setup.exe` (nicht im Repo). Das
-[Release v0.1.0](https://github.com/realtechamar/Amky/releases/tag/v0.1.0) ist älter und enthält das alles noch nicht.
+**Zuletzt fertig, Version 0.1.3 (Redman, 13.12.2026):**
+- Startseite: Bereich „Mit KI lernen“ (`src/ai-guide.ts`) mit Kurzanleitung und „Prompt kopieren“. Der Prompt kommt beim
+  Bauen aus dem Codeblock in `design/ki-anleitung.md`, die Schritte stehen im Code.
+- Audio: neben MP3 auch WAV, beim Import, im Editor, in `lerninhalte/` und beim Herunterladen.
+- `scripts/android-test.py`: scrollt bis zum Knopf (die Startseite ist länger) und wartet, bis das Menü der Dateiauswahl zu ist.
+- Windows-Installer: `src-tauri/target/release/bundle/nsis/Amky_0.1.3_x64-setup.exe` (nicht im Repo).
+- Geprüft im Browser (Chromium): Prompt kopieren, WAV importieren, hinzufügen, abspielen, herunterladen. Den Installer
+  selbst nicht ausprobiert. Das APK baut GitHub Actions („Apps bauen“).
 
 **Geprüft für 0.1.2:**
 - Windows: gebaute App mit Testdaten durchgespielt, ohne Fehler. Installiert wurde sie nicht.
@@ -322,7 +325,7 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
 - Beim Deinstallieren gibt es das Kästchen „Lösche die Anwendungsdaten“. Es löscht nur die Einstellungen der App
   (Gerätename, Pfad zum Datenordner, Hell/Dunkel), nicht den Ordner `LernApp`.
 - Fehlt eine MP3-Datei, meldet das erst die Audio-Ansicht.
-- Google AI Studio liefert vermutlich WAV statt MP3 (nicht geprüft). Dann braucht es einen Zwischenschritt.
+- WAV ist nicht komprimiert: 5 Minuten brauchen rund 15 MB, auch im RAM beim Abspielen.
 - Der Speichern-Dialog für Audios ist am Computer nur unter Windows getestet.
 - Pomodoro und „Thema erstellen“ sind unter Linux und Android nicht eigens getestet, nur in Windows und im Browser.
 - **RAM** im Release-Build unter Windows, 12.12.2026, privater Arbeitsspeicher aller Prozesse der App

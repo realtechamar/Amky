@@ -1,5 +1,6 @@
 // Speicher im Browser (PWA): dieselben Befehle wie src-tauri/src/storage.rs, aber in IndexedDB.
 // Die Schlüssel sind die Pfade, die die Dateien im Datenordner hätten.
+import { audioType } from "./format.ts";
 import type { StoredFile } from "./library.ts";
 
 const STORE = "dateien";
@@ -154,7 +155,7 @@ export const webCommands = {
   /** iPhone: über „Teilen“ in Dateien sichern oder in VLC öffnen. Sonst normaler Download. */
   save_audio: async ({ path }: { path: string }) => {
     const name = path.split("/").pop()!;
-    const file = new File([await webCommands.read_media({ path })], name, { type: "audio/mpeg" });
+    const file = new File([await webCommands.read_media({ path })], name, { type: audioType(name) });
     if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
       await navigator.share({ files: [file] }).catch((error: Error) => {
         if (error.name !== "AbortError") throw error;

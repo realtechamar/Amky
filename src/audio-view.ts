@@ -1,5 +1,6 @@
 // Ansicht für Audio: eine Karte pro Audio mit Wiedergabe und Herunterladen
 import { button, element, pageTitle } from "./dom.ts";
+import { audioType } from "./format.ts";
 import { formatPath, type Folder } from "./library.ts";
 import { addActivity } from "./progress.ts";
 import { updateProgress } from "./progress-store.ts";
@@ -102,7 +103,7 @@ export function showAudio(folder: Folder, back: () => void): void {
     try {
       const bytes = await readMedia(tracks[index].path);
       if (current !== index) return; // inzwischen anderes Audio gewählt oder Ansicht verlassen
-      url = URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" }));
+      url = URL.createObjectURL(new Blob([bytes], { type: audioType(tracks[index].path) }));
       audio.src = url;
     } catch {
       if (current === index) showStatus(index, `Audio fehlt: ${tracks[index].path}`, true);

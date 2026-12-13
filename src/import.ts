@@ -16,7 +16,7 @@ interface ImportPanel {
   clear: () => void;
 }
 
-const MEDIA = /\.(mp3|png|jpe?g|gif|webp|svg)$/i;
+const MEDIA = /\.(mp3|wav|png|jpe?g|gif|webp|svg)$/i;
 
 /** Meldung zu einer importierten Datei. Eine Rückfrage ersetzt später ihren eigenen Inhalt. */
 interface Report {
@@ -37,7 +37,7 @@ export function createImportPanel(place: Place, openCreate: () => void): ImportP
   input.type = "file";
   input.multiple = true;
   // Android kennt .json oft nicht und würde die Dateien ausgrauen.
-  if (!isAndroid()) input.accept = ".json,.mp3,.png,.jpg,.jpeg,.gif,.webp,.svg";
+  if (!isAndroid()) input.accept = ".json,.mp3,.wav,.png,.jpg,.jpeg,.gif,.webp,.svg";
   input.hidden = true;
   const output = element("div", [], "meldung");
   output.ariaLive = "polite";
@@ -113,7 +113,7 @@ export function createImportPanel(place: Place, openCreate: () => void): ImportP
     if (paths.length !== 1) {
       return failure(`${file.name} kann nicht importiert werden`, [
         paths.length === 0
-          ? "Kein Kapitel verwendet eine Datei mit diesem Namen. Importiere zuerst die Lerndatei."
+          ? "Kein Kapitel verwendet eine Datei mit diesem Namen. Importiere zuerst die Lerndatei. Ein Audio kannst du auch beim Kapitel unter „Bearbeiten“ hinzufügen."
           : `Der Name passt zu mehreren Dateien: ${paths.join(", ")}`,
       ]);
     }
@@ -222,7 +222,7 @@ export function createImportPanel(place: Place, openCreate: () => void): ImportP
 
   const panel = element("section", [
     element("h2", "Eigene Themen"),
-    element("p", "Lerndatei von Claude oder Gemini importieren, auch mit MP3 und Bildern, oder ein Thema selbst anlegen.", "hinweis"),
+    element("p", "Lerndatei von Claude oder Gemini importieren, auch mit Audio (MP3, WAV) und Bildern, oder ein Thema selbst anlegen.", "hinweis"),
     element("div", [
       button("Importieren", () => input.click()),
       button("Thema erstellen", openCreate, "primaer"),
