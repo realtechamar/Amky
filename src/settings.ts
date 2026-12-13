@@ -69,7 +69,7 @@ export function showSettings(device: string, changes: Changes, back: () => void)
       ], "bereich"),
       backupSection(changes.onFolder),
     ], "bereiche"),
-  ], back);
+  ], back, undefined, { nav: "einstellungen" });
 }
 
 function folderForm(onChanged: Changes["onFolder"]): HTMLFormElement {

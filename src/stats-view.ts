@@ -30,8 +30,8 @@ export async function showStats(back: () => void): Promise<void> {
           row("Lernzeit", columns.map(({ seconds }) => formatDuration(seconds))),
         ]),
       ], "statistik"),
-    ], back);
+    ], back, undefined, { nav: "fortschritt" });
   } catch (error) {
-    showPage([title, element("p", String(error), "fehler")], back);
+    showPage([title, element("p", String(error), "fehler")], back, undefined, { nav: "fortschritt" });
   }
 }

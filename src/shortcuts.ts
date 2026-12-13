@@ -16,11 +16,21 @@ export function withoutKey(button: HTMLButtonElement): void {
   button.removeAttribute("aria-keyshortcuts");
 }
 
-export function setupShortcuts(): void {
+function isTypingTarget(target: HTMLElement): boolean {
+  return target.matches("input:not([type=range], [type=radio], [type=checkbox]), textarea, select")
+    || target.isContentEditable;
+}
+
+export function setupShortcuts(onSearchShortcut?: () => void): void {
   document.addEventListener("keydown", (event) => {
     if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
     const target = event.target as HTMLElement;
-    if (target.matches("input:not([type=range], [type=radio], [type=checkbox])")) return;
+    if (isTypingTarget(target)) return;
+    if (event.key === "/" && onSearchShortcut) {
+      event.preventDefault();
+      onSearchShortcut();
+      return;
+    }
     // Auf Knöpfen und Kästchen hat die Leertaste schon eine Bedeutung.
     if (event.key === " " && target.closest("button, input:not([type=range])")) return;
     const button = [...document.querySelectorAll<HTMLButtonElement>("button[data-key]")].find(

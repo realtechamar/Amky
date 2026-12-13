@@ -1,7 +1,8 @@
+import { aiGuide } from "./ai-guide.ts";
 import { formatBackupName, shouldRunDailyBackup } from "./backup.ts";
 import { showCreate } from "./editor-view.ts";
 import { deviceForm } from "./device.ts";
-import { button, element, pageTitle } from "./dom.ts";
+import { button, element, pageTitle, plural } from "./dom.ts";
 import { getLastExportDate, isExportReminderDue } from "./export.ts";
 import { showExport } from "./export-view.ts";
 import { homeView } from "./home.ts";
@@ -9,10 +10,18 @@ import { createImportPanel } from "./import.ts";
 import { installLessons } from "./lessons.ts";
 import { buildLibrary, type Library } from "./library.ts";
 import { showMix } from "./mix-view.ts";
-import { afterUpdates } from "./progress-store.ts";
-import { showSettings } from "./settings.ts";
 import { isIosWeb, needsInstall, requestStoragePersist, tauri } from "./platform.ts";
-import { setupShell, showPage } from "./shell.ts";
+import { afterUpdates } from "./progress-store.ts";
+import { searchResultsView } from "./search-view.ts";
+import { showSettings } from "./settings.ts";
+import {
+  clearSearchInput,
+  focusGlobalSearch,
+  setShellDevice,
+  setupShell,
+  showPage,
+  type NavSection,
+} from "./shell.ts";
 import { setupShortcuts } from "./shortcuts.ts";
 import { showStats } from "./stats-view.ts";
 import { createBackup, getDataDir, getDevice, listBackups, listChapters, listMaterials } from "./storage.ts";
@@ -24,11 +33,12 @@ let library: Library = buildLibrary([]);
 let device: string | null = null;
 let suggestion = "";
 let exportReminderDismissed = false;
+let currentSection: NavSection = "start";
 
 const place: Place = { library: () => library, reload: loadLibrary, home: showHome };
 
 const importer = createImportPanel(place, () => showCreate(place, (chapter) =>
-  showFolder(place, [chapter.topic, chapter.subtopic]), showHome));
+  showFolder(place, [chapter.topic, chapter.subtopic]), showCreateHub));
 
 async function loadLibrary(): Promise<void> {
   try {
@@ -40,11 +50,40 @@ async function loadLibrary(): Promise<void> {
   }
 }
 
+function navigateTo(section: NavSection): void {
+  if (device === null) {
+    askDeviceName();
+    return;
+  }
+  currentSection = section;
+  if (section === "start") showHome();
+  else if (section === "bibliothek") showBibliothek();
+  else if (section === "fortschritt") void showStats(showHome);
+  else if (section === "erstellen") showCreateHub();
+  else if (section === "info") showInfo();
+  else if (section === "einstellungen") openSettings();
+}
+
+function openSettings(): void {
+  if (device === null) return;
+  const name = device;
+  showSettings(name, {
+    onFolder: openFolder,
+    onDevice: (changed) => {
+      device = changed;
+      setShellDevice(changed);
+    },
+    chapters: () => library.chapters,
+  }, showHome);
+}
+
 function showHome(): void {
   if (device === null) {
     askDeviceName();
     return;
   }
+  currentSection = "start";
+  setShellDevice(device);
   const name = device;
   showPage([
     ...installHint(),
@@ -52,14 +91,112 @@ function showHome(): void {
     ...homeView(library, name, importer.panel, {
       openTopic: (folder) => showFolder(place, folder.path),
       openMix: () => void showMix(library.chapters, [], showHome),
-      openStats: () => void showStats(showHome),
-      openSettings: () => showSettings(name, {
-        onFolder: openFolder,
-        onDevice: (changed) => (device = changed),
-        chapters: () => library.chapters,
-      }, showHome),
+      openStats: () => navigateTo("fortschritt"),
+      openSettings,
     }),
-  ], null, importer.clear);
+  ], null, importer.clear, { nav: "start" });
+}
+
+function showBibliothek(): void {
+  const items = library.materials;
+  const rows = items.length === 0
+    ? [element("p", "Noch keine Unterlagen in der Bibliothek. Du kannst Material direkt in einem Thema hinzufügen.", "unterzeile")]
+    : [element("div", items.map((item) => {
+      const btn = button("", () => {
+        if (item.path.length > 0) showFolder(place, item.path);
+      }, "such-treffer");
+      btn.append(
+        element("span", item.path.join(" › ") || "Allgemein", "such-pfad"),
+        element("strong", item.title, "such-titel"),
+        element("span", item.url ?? item.fileName ?? item.text?.slice(0, 90) ?? "", "such-antwort"),
+      );
+      return btn;
+    }), "such-liste")];
+
+  showPage([
+    pageTitle("Deine Unterlagen aus allen Themen", "Bibliothek"),
+    element("section", [
+      element("h2", `Unterlagen (${items.length})`),
+      ...rows,
+    ], "bereich"),
+  ], null, undefined, { nav: "bibliothek" });
+}
+
+function showCreateHub(): void {
+  const allChapters = library.chapters;
+  const exportBtn = button(
+    `Themen exportieren (${plural(allChapters.length, "Kapitel", "Kapitel")})`,
+    () => showExport(library.chapters, "Alle Themen", showCreateHub),
+  );
+  exportBtn.disabled = allChapters.length === 0;
+
+  showPage([
+    pageTitle("Importieren, erstellen oder exportieren", "Erstellen / Import"),
+    element("div", [
+      importer.panel,
+      element("section", [
+        element("h2", "Export"),
+        element("p", "Exportiere deine Themen als Amky-ZIP (wiederimportierbar) oder Anki-CSV.", "hinweis"),
+        element("div", [exportBtn], "knoepfe"),
+      ], "bereich"),
+      aiGuide(),
+    ], "bereiche"),
+  ], null, importer.clear, { nav: "erstellen" });
+}
+
+function showInfo(): void {
+  showPage([
+    pageTitle("Offline lernen mit Karten, Quiz und Audio", "Info"),
+    element("div", [
+      element("section", [
+        element("h2", "Was ist Amky?"),
+        element("p", "Amky ist eine Offline-Lern-App für Lernkarten (FSRS), Quiz, Mix-Modus, Spiele und Audio. Alle Daten bleiben lokal auf deinem Gerät."),
+        element("p", "Version: 0.2.0", "hinweis"),
+      ], "bereich"),
+      element("section", [
+        element("h2", "Tastenkürzel"),
+        element("ul", [
+          element("li", [element("strong", "/"), " – Suche öffnen"]),
+          element("li", [element("strong", "Leertaste"), " – Karte umdrehen"]),
+          element("li", [element("strong", "1 / 2"), " – Nochmal / Gut bewerten"]),
+          element("li", [element("strong", "Enter"), " – Antwort absenden"]),
+        ]),
+      ], "bereich"),
+    ], "bereiche"),
+  ], null, undefined, { nav: "info" });
+}
+
+function handleSearch(query: string): void {
+  if (device === null) return;
+  const trimmed = query.trim();
+  if (!trimmed) {
+    navigateTo(currentSection);
+    return;
+  }
+  const close = () => {
+    clearSearchInput();
+    navigateTo(currentSection);
+  };
+  showPage(
+    searchResultsView(library, trimmed, {
+      openFolder: (path) => {
+        clearSearchInput();
+        showFolder(place, path);
+      },
+      openChapter: (chapter) => {
+        clearSearchInput();
+        showFolder(place, [chapter.topic, chapter.subtopic, chapter.chapter]);
+      },
+      openLibrary: () => {
+        clearSearchInput();
+        navigateTo("bibliothek");
+      },
+      close,
+    }),
+    close,
+    undefined,
+    { nav: null },
+  );
 }
 
 /** Im Safari-Tab kann das iPhone Daten nach sieben Tagen löschen, auf dem Home-Bildschirm nicht. */
@@ -118,8 +255,10 @@ async function openFolder(): Promise<void> {
 
 /** Beim ersten Start zuerst nach dem Gerätenamen fragen, sonst kann nichts gespeichert werden. */
 function askDeviceName(): void {
+  setShellDevice(null);
   const form = deviceForm(suggestion, "Weiter", (name) => {
     device = name;
+    setShellDevice(name);
     showHome();
   });
   form.querySelector("button")!.className = "primaer";
@@ -127,7 +266,7 @@ function askDeviceName(): void {
     ...installHint(),
     pageTitle("Willkommen bei Amky", "Wie heisst dieses Gerät?"),
     element("section", [form], "bereich"),
-  ], null);
+  ], null, undefined, { nav: null });
   form.querySelector("input")!.select();
 }
 
@@ -165,8 +304,8 @@ setupTheme({
   light: document.querySelector<HTMLButtonElement>("#hell")!,
   dark: document.querySelector<HTMLButtonElement>("#dunkel")!,
 });
-setupShell(showHome);
-setupShortcuts();
+setupShell({ navigate: navigateTo, search: handleSearch });
+setupShortcuts(focusGlobalSearch);
 void boot();
 
 if (import.meta.env.PROD && !tauri()) navigator.serviceWorker?.register("./sw.js").catch(console.error);
