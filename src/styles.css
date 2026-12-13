@@ -619,6 +619,125 @@ label {
   border: 1px dashed var(--strich);
   background: none;
   box-shadow: none;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: var(--ring);
+}
+
+.start-kacheln {
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  gap: 1rem;
+  margin: 1.25rem 0 2rem;
+}
+
+.start-kachel {
+  min-height: 10rem;
+  gap: 0.45rem;
+}
+
+.start-kachel .kachel-name {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  font-size: 1.125rem;
+}
+
+.kachel-abzeichen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.15rem;
+}
+
+.faellig-chip {
+  display: inline-block;
+  padding: 0.12rem 0.6rem;
+  border-radius: 999px;
+  background: var(--akzent);
+  color: var(--auf-akzent);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.beherrschung-balken {
+  display: flex;
+  width: 100%;
+  height: 0.5rem;
+  margin-top: auto;
+  border-radius: 999px;
+  background: var(--flaeche);
+  overflow: hidden;
+}
+
+.beherrschung-balken span {
+  display: block;
+  height: 100%;
+}
+
+.seg-neu {
+  background: var(--stufe-neu);
+}
+
+.seg-lernen {
+  background: var(--stufe-lernen);
+}
+
+.seg-sicher {
+  background: var(--stufe-sicher);
+}
+
+.seg-gemeistert {
+  background: var(--stufe-gemeistert);
+}
+
+.abschnitt-titel {
+  margin: 2rem 0 0.75rem;
+}
+
+.ki-raster {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(13rem, 0.9fr);
+  gap: 1.75rem;
+  align-items: center;
+}
+
+.ki-aktionen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.ki-knopf {
+  width: 100%;
+  min-height: 2.95rem;
+  border-radius: 999px;
+}
+
+.ki-knopf:not(.primaer) {
+  background: transparent;
+  color: var(--ring);
+}
+
+.ki-vorschau {
+  margin-top: 1rem;
+}
+
+@media (max-width: 759px) {
+  .start-kacheln {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .start-kachel {
+    min-height: 8.5rem;
+    padding: 0.95rem;
+  }
+
+  .ki-raster {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
 }
 
 .kachel-name {

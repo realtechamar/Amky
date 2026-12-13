@@ -1,17 +1,17 @@
-// Startseite: Themen als Kacheln, eigene Themen, Statistik, Mit KI lernen
+// Startseite (Layout v2): Themenkacheln mit Beherrschungsbalken & «X fällig» sowie «Mit KI lernen».
+// Keine Begrüssung, keine Serie.
 import { aiGuide } from "./ai-guide.ts";
+import { dueCards } from "./cards.ts";
 import { button, element, plural } from "./dom.ts";
 import { foldersIn, topicOrigin, type Folder, type Library } from "./library.ts";
 import { lessonIds } from "./lessons.ts";
+import { countMastery, masteryPercentages, type MasteryCounts } from "./mastery.ts";
 import { readProgress } from "./progress-store.ts";
-import { formatDuration, formatRate, streak, summarize } from "./stats.ts";
-import { folderTile } from "./topic.ts";
+import { getFlaggedCards } from "./ranked-store.ts";
 
 interface Actions {
   openTopic: (folder: Folder) => void;
-  openMix: () => void;
-  openStats: () => void;
-  openSettings: () => void;
+  openCreate: () => void;
 }
 
 const VISIBLE_TOPICS = 4;
@@ -22,58 +22,144 @@ const BADGES = { "Selbst erstellt": "eigen", Vorinstalliert: "vorinstalliert", I
 /** „Mehr“ bleibt offen, wenn man von einem Thema zurückkommt. */
 let expanded = false;
 
-export function homeView(
-  library: Library,
-  device: string,
-  importPanel: HTMLElement,
-  actions: Actions,
-): Node[] {
-  const hasCards = library.chapters.some((chapter) => chapter.cards.length > 0);
-  const mixButton = button("Mix-Modus", actions.openMix, "umrandet");
-  mixButton.disabled = !hasCards;
+interface TopicMeta {
+  folder: Folder;
+  subtopics: number;
+  cardCount: number;
+  due: number;
+  mastery: MasteryCounts;
+}
+
+export function homeView(library: Library, actions: Actions): Node[] {
+  const topics = foldersIn(library.chapters, [], library.materials);
   return [
-    element("div", [element("h1", "Was möchtest du lernen?"), mixButton], "kopfzeile"),
-    topicGrid(foldersIn(library.chapters, [], library.materials), actions.openTopic),
+    element("div", [
+      element("h1", "Was möchtest du lernen?"),
+      element("p", "Empfohlen: zuerst die Themen mit fälligen Karten", "unterzeile"),
+    ], "seitentitel"),
+    topicGrid(topics, library, actions),
     ...problems(library.problems),
-    element("div", [importPanel, statsPanel(actions.openStats), aiGuide()], "bereiche"),
-    element("footer", [
-      element("span", `Gerät: ${device}`),
-      button("Einstellungen", actions.openSettings, "link"),
-    ]),
+    aiGuide(actions.openCreate),
   ];
 }
 
-function topicGrid(topics: Folder[], open: Actions["openTopic"]): HTMLElement {
+function topicGrid(topics: Folder[], library: Library, actions: Actions): HTMLElement {
   if (topics.length === 0) {
-    return element("p", "Noch keine Themen. Importiere unten eine Lerndatei oder erstelle ein Thema.", "unterzeile");
+    return element("section", [
+      element("p", "Noch keine Themen vorhanden. Importiere eine Lerndatei oder erstelle dein erstes Thema.", "unterzeile"),
+      element("div", [
+        button("Erstellen / Importieren", actions.openCreate, "primaer"),
+      ], "knoepfe"),
+    ], "bereich");
   }
-  const grid = element("div", [], "kacheln");
+
+  const grid = element("div", [], "kacheln start-kacheln");
+  const flagged = getFlaggedCards();
+  let items: TopicMeta[] = topics.map((folder) => {
+    const cards = folder.chapters.flatMap((c) => c.cards);
+    const subtopics = foldersIn(folder.chapters, folder.path, library.materials).length;
+    return {
+      folder,
+      subtopics,
+      cardCount: cards.length,
+      due: cards.length,
+      mastery: { new: cards.length, learning: 0, familiar: 0, mastered: 0, total: cards.length },
+    };
+  });
+
   const render = () => {
-    const shown = expanded ? topics : topics.slice(0, VISIBLE_TOPICS);
-    grid.replaceChildren(...shown.map((topic) => topicTile(topic, open)));
-    if (topics.length <= VISIBLE_TOPICS) return;
-    const hidden = topics.length - VISIBLE_TOPICS;
+    const shown = expanded ? items : items.slice(0, VISIBLE_TOPICS);
+    grid.replaceChildren(...shown.map((item) => topicTile(item, actions.openTopic)));
+    if (items.length <= VISIBLE_TOPICS) return;
+    const hidden = items.length - VISIBLE_TOPICS;
     const more = button("", () => {
       expanded = !expanded;
       render();
-      grid.querySelector<HTMLElement>(".mehr")!.focus();
-    }, "kachel mehr");
+      grid.querySelector<HTMLElement>(".mehr")?.focus();
+    }, "kachel start-kachel mehr");
     more.ariaExpanded = String(expanded);
     more.append(
-      element("span", expanded ? "Weniger" : "Mehr", "kachel-name"),
+      element("span", expanded ? "Weniger ▴" : "Mehr ▾", "kachel-name"),
       element("span", expanded
         ? `Nur ${VISIBLE_TOPICS} Themen zeigen`
         : plural(hidden, "weiteres Thema", "weitere Themen"), "kachel-info"),
     );
     grid.append(more);
   };
+
   render();
+
+  // Fortschritt asynchron nachladen: genaue Fälligkeitszahlen, Sortierung (fällige zuerst) & Beherrschungsbalken.
+  void readProgress().then(({ progress }) => {
+    if (!grid.isConnected) return;
+    const now = new Date();
+    items = topics.map((folder) => {
+      const cards = folder.chapters.flatMap((c) => c.cards);
+      const subtopics = foldersIn(folder.chapters, folder.path, library.materials).length;
+      const due = dueCards(cards, progress.cards, "front", now, flagged).length;
+      const mastery = countMastery(cards, progress.cards);
+      return { folder, subtopics, cardCount: cards.length, due, mastery };
+    });
+    // Themen mit fälligen Karten zuerst (meiste fällige zuerst), innerhalb gleicher Gruppe alphabetisch.
+    items.sort((a, b) => {
+      const aDue = a.due > 0 ? 1 : 0;
+      const bDue = b.due > 0 ? 1 : 0;
+      if (aDue !== bDue) return bDue - aDue;
+      if (b.due !== a.due) return b.due - a.due;
+      return 0;
+    });
+    render();
+  }, () => {});
+
   return grid;
 }
 
-function topicTile(topic: Folder, open: Actions["openTopic"]): HTMLElement {
-  const origin = topicOrigin(topic, lessonIds);
-  return folderTile(topic, () => open(topic), element("span", origin, `etikett ${BADGES[origin]}`));
+function topicTile(meta: TopicMeta, open: Actions["openTopic"]): HTMLElement {
+  const { folder, subtopics, cardCount, due, mastery } = meta;
+  const origin = topicOrigin(folder, lessonIds);
+  const tile = button("", () => open(folder), "kachel start-kachel");
+
+  const summaryParts: string[] = [];
+  if (subtopics > 0) summaryParts.push(plural(subtopics, "Unterthema", "Unterthemen"));
+  summaryParts.push(plural(cardCount, "Karte", "Karten"));
+
+  const metaRow: HTMLElement[] = [
+    element("span", origin, `etikett ${BADGES[origin]}`),
+  ];
+  if (due > 0) {
+    metaRow.push(element("span", `${due} fällig`, "faellig-chip"));
+  }
+
+  tile.append(
+    element("span", folder.name, "kachel-name"),
+    element("span", summaryParts.join(" · "), "kachel-info"),
+    element("div", metaRow, "kachel-abzeichen"),
+    masteryBar(mastery),
+  );
+  return tile;
+}
+
+export function masteryBar(counts: MasteryCounts): HTMLElement {
+  const pct = masteryPercentages(counts);
+  const bar = element("div", [], "beherrschung-balken");
+  bar.setAttribute(
+    "aria-label",
+    `Beherrschung: ${counts.new} neu, ${counts.learning} lernen, ${counts.familiar} sicher, ${counts.mastered} gemeistert`,
+  );
+  if (counts.total === 0) return bar;
+  const segments: [number, string][] = [
+    [pct.new, "seg-neu"],
+    [pct.learning, "seg-lernen"],
+    [pct.familiar, "seg-sicher"],
+    [pct.mastered, "seg-gemeistert"],
+  ];
+  for (const [width, cls] of segments) {
+    if (width <= 0) continue;
+    const span = element("span", "", cls);
+    span.style.width = `${width}%`;
+    bar.append(span);
+  }
+  return bar;
 }
 
 function problems(list: string[]): HTMLElement[] {
@@ -84,35 +170,4 @@ function problems(list: string[]): HTMLElement[] {
       element("ul", list.map((problem) => element("li", problem))),
     ], "bereich"),
   ];
-}
-
-function statsPanel(openStats: () => void): HTMLElement {
-  const values = element("div", [], "werte");
-  const show = (points: string, rate: string, time: string, days: string) =>
-    values.replaceChildren(
-      ...[[points, "Punkte heute"], [rate, "Trefferquote"], [time, "Lernzeit"], [days, "Serie"]].map(
-        ([value, label]) =>
-          element("div", [element("span", value, "wert"), element("span", label)], "kennzahl"),
-      ),
-    );
-  show("–", "–", "–", "–");
-  // Wird nachgereicht, damit die Themen sofort da sind. Fehler zeigt „Alle Statistiken“.
-  readProgress().then(({ progress: { days } }) => {
-    const today = new Date();
-    const total = summarize(days, today);
-    if (Object.keys(days).length === 0) return;
-    show(
-      String(summarize(days, today, 1).points),
-      formatRate(total.quizRate),
-      formatDuration(total.seconds),
-      plural(streak(days, today), "Tag", "Tage"),
-    );
-  }, () => {});
-  return element("section", [
-    element("div", [
-      element("h2", "Statistik"),
-      button("Alle Statistiken", openStats, "link"),
-    ], "kopfzeile"),
-    values,
-  ], "bereich breit");
 }

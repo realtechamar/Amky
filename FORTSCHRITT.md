@@ -219,9 +219,18 @@ Stand: 13.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
   - Vollbild-Lernmodus (`body.vollbild` mit «✕» oben links) vorbereitet.
 - **Tests:** 85/85 Node-Tests (`tests/mastery.test.ts`, `tests/search.test.ts`), `npx tsc --noEmit`, `npm run build` grün.
 
+### Stufe 2 · Layout v2: Startseite (Schritt 7, Helios, 13.12.2026)
+- **Startseite (`src/home.ts`, `src/ai-guide.ts`, `src/styles.css`):** Keine Begrüssung, keine Serie.
+  - «Was möchtest du lernen?»: Themenkacheln mit Name, Kurzinfo, Etikett, burgunderrotem Abzeichen «X fällig» und
+    4-farbigem Beherrschungsbalken (`src/mastery.ts`). Themen mit fälligen Karten stehen automatisch zuerst; 4 sichtbar,
+    5. Kachel «Mehr» / «Weniger».
+  - «Mit KI lernen»: 2-spaltige Karte wie in `design/layout-v2-entwurf.html` (4 Schritte links, Knöpfe «Prompt kopieren»,
+    «Prompt ansehen» und «Importieren» rechts).
+- **Tests:** 85/85 Node-Tests, `npx tsc --noEmit`, `npm run build` grün.
+
 ## Läuft gerade
 
-**Fahrplan (Helios, 13.12.2026):** Priorität A (A1–A5) sowie Schritte 5–6 (Layout-v2-Gerüst, globale Suche & `mastery.ts`) abgeschlossen; **Release v0.2.0** wartet noch auf CI-Artefakte. Als Nächstes: Schritt 7 (Startseite neu).
+**Fahrplan (Helios, 13.12.2026):** Schritte 1–7 abgeschlossen; **Release v0.2.0** wartet noch auf CI-Artefakte. Als Nächstes: Schritt 8 (Kapitelseite neu).
 
 **Zuletzt fertig, Version 0.1.4 (Helios, 13.12.2026):**
 - Alle fünf `/pruefen`-Verbesserungen, Material-Bereich + zweigeteilte Themen-/Unterthemenseite sowie Audit-Korrekturen für
