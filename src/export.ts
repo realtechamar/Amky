@@ -128,3 +128,12 @@ export function isExportReminderDue(lastExportIso: string | null, now = new Date
   const ageMs = now.getTime() - parsed;
   return ageMs > EXPORT_REMINDER_DAYS * 24 * 60 * 60 * 1000;
 }
+
+/** Formatiert das Datum des letzten Exports lesbar auf Deutsch. */
+export function formatLastExport(lastExportIso: string | null): string {
+  if (!lastExportIso) return "Noch nie exportiert";
+  const date = new Date(lastExportIso);
+  if (Number.isNaN(date.getTime())) return "Noch nie exportiert";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()}, ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}

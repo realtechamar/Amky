@@ -2,9 +2,10 @@
 import { formatBackupDate, formatBackupName, formatBackupSize } from "./backup.ts";
 import { deviceForm } from "./device.ts";
 import { button, element, pageTitle, plural } from "./dom.ts";
+import { formatLastExport, getLastExportDate } from "./export.ts";
 import { showExport } from "./export-view.ts";
 import type { Chapter } from "./format.ts";
-import { hasDataFolder } from "./platform.ts";
+import { hasDataFolder, requestStoragePersist, tauri } from "./platform.ts";
 import { afterUpdates, resetAllProgress } from "./progress-store.ts";
 import { clearFlagged } from "./ranked-store.ts";
 import { confirmControl, resetControl } from "./reset.ts";
@@ -27,6 +28,17 @@ export function showSettings(device: string, changes: Changes, back: () => void)
   );
   exportAll.disabled = allChapters.length === 0;
 
+  const persistLine = element("p", "Speicherschutz wird geprüft …", "hinweis");
+  if (!tauri()) {
+    void requestStoragePersist().then((state) => {
+      persistLine.textContent = state === "granted"
+        ? "Speicherschutz (Browser): aktiv – dauerhafter Speicher zugesagt."
+        : state === "denied"
+          ? "Speicherschutz (Browser): nicht zugesagt – bitte regelmässig exportieren."
+          : "Speicherschutz (Browser): von diesem Browser nicht unterstützt – bitte regelmässig exportieren.";
+    });
+  }
+
   showPage([
     pageTitle(
       `${hasDataFolder() ? "Datenordner und Gerätename gelten" : "Der Gerätename gilt"} nur für dieses Gerät`,
@@ -38,6 +50,8 @@ export function showSettings(device: string, changes: Changes, back: () => void)
       element("section", [
         element("h2", "Export"),
         element("p", "Exportiere alle Kapitel als Amky-ZIP (wiederimportierbar) oder als Anki-CSV.", "hinweis"),
+        element("p", `Letzter Export: ${formatLastExport(getLastExportDate())}`, "hinweis"),
+        ...(!tauri() ? [persistLine] : []),
         element("div", [exportAll], "knoepfe"),
       ], "bereich"),
       element("section", [
