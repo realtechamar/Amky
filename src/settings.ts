@@ -3,6 +3,7 @@ import { deviceForm } from "./device.ts";
 import { element, pageTitle } from "./dom.ts";
 import { hasDataFolder } from "./platform.ts";
 import { afterUpdates, resetAllProgress } from "./progress-store.ts";
+import { clearFlagged } from "./ranked-store.ts";
 import { resetControl } from "./reset.ts";
 import { showPage } from "./shell.ts";
 import { getDataDir, getDevice, setDataDir } from "./storage.ts";
@@ -28,7 +29,10 @@ export function showSettings(device: string, changes: Changes, back: () => void)
           "Alles zurücksetzen",
           "Alle Lernkarten gelten danach auf allen Geräten wieder als neu. Punkte, Trefferquote, " +
             "Lernzeit und Serie beginnen bei null. Deine Themen bleiben. Das lässt sich nicht rückgängig machen.",
-          resetAllProgress,
+          async () => {
+            await resetAllProgress();
+            clearFlagged();
+          },
         ),
       ], "bereich"),
     ], "bereiche"),

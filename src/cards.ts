@@ -21,21 +21,25 @@ export function review(previous: Schedule | undefined, known: boolean, now: Date
   return JSON.parse(JSON.stringify(result.card));
 }
 
-/** Heute fällige Karten: zuerst Wiederholungen, dann neue, jeweils in Dateireihenfolge. */
+/** Heute fällige Karten: zuerst vorgemerkte (z. B. aus Ranked), dann Wiederholungen, dann neue. */
 export function dueCards(
   cards: Card[],
   progress: CardProgress,
   direction: Direction,
   now: Date,
+  flagged: ReadonlySet<string> = new Set(),
 ): Card[] {
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
   const schedule = (card: Card) => progress[card.id]?.[direction];
+  const marked = cards.filter((card) => flagged.has(card.id));
+  const rest = cards.filter((card) => !flagged.has(card.id));
   return [
-    ...cards.filter((card) => {
+    ...marked,
+    ...rest.filter((card) => {
       const planned = schedule(card);
       return planned && Date.parse(planned.dueAt) < tomorrow;
     }),
-    ...cards.filter((card) => !schedule(card)),
+    ...rest.filter((card) => !schedule(card)),
   ];
 }
 

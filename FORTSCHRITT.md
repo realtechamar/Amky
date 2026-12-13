@@ -115,9 +115,31 @@ Stand: 13.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 - **iPhone-Version:** in Chromium und WebKit in iPhone-Grösse, offline nur in Chromium. WebKit spielt die MP3 in der
   Testumgebung nicht ab, das zeigt erst ein echtes iPhone.
 
+### Update nach der Reise: Ranked-Modus, Mix-Modus und Minispiele (Helios, 13.12.2026)
+- **Ranked-Modus** (`src/ranked.ts`, `src/ranked-store.ts`, `src/ranked-view.ts`): Eigener Modus neben Klassisch,
+  Pomodoro und Audio. Einstellbares Zeitlimit pro Frage (Standard 10 s; 5/10/15/20/30 s), Basis-, Tempo- und
+  Serien-Bonus, Ränge (Bronze, Silber, Gold, Diamant) gegen lokal gespeicherte Bestwerte. Ändert FSRS nicht; falsch
+  beantwortete oder abgelaufene Karten werden für das normale Lernen ganz vorne vorgemerkt (`dueCards` in `src/cards.ts`,
+  `src/cards-view.ts`).
+- **Mix-Modus (Interleaving)** (`src/mix.ts`, `src/mix-view.ts`): Karten aus mehreren Themen oder Unterthemen
+  abwechselnd mischen, erreichbar von der Startseite und von jeder Ordnerseite. Der normale Ablauf unter «Klassisch»
+  bleibt ungemischt.
+- **Minispiele** (`src/memory.ts`, `src/cloze.ts`, `src/games-view.ts`): Nutzen die bestehenden Karten ohne neue Inhalte.
+  **Memory** ordnet Vorder- und Rückseite als Paare zu (4, 6 oder 8 Paare); **Lückentext** blendet Code-Teile oder
+  Inhaltswörter aus der Antwort aus (Formeln und Bilder bleiben heil), inkl. Tipp-Funktion.
+- **Tests:** `tests/ranked.test.ts`, `tests/mix.test.ts`, `tests/games.test.ts` (gesamt 61 Node-Tests, 11 Rust-Tests).
+  Oberfläche gebaut (`vite preview`) im Browser geprüft: Hell/Dunkel, Import, Mix-Modus, Ranked-Modus inkl. Vormerken,
+  Memory und Lückentext ohne Konsolenfehler.
+
 ## Läuft gerade
 
 Nichts. Es gibt keinen angefangenen Code, alles ist auf `main`.
+
+**Zuletzt fertig (Helios, 13.12.2026):**
+- Auftrag aus `design/update-helios.md` vollständig umgesetzt (Ranked-Modus, Mix-Modus, Minispiele Memory & Lückentext),
+  `.agents/workflows/` aufgeräumt und als Skills nach `.agents/skills/` migriert (`pruefen`, `uebergabe`, `frontend-design`).
+- Geprüft: 61 Node-Tests, `npm run build`, 11 Rust-Tests und vollständiger Browser-Durchlauf (gebaut, ohne Konsolenfehler).
+- Windows-Installer / APK wurden noch nicht neu gebaut.
 
 **Zuletzt fertig, Version 0.1.3 (Redman, 13.12.2026):**
 - Startseite: Bereich „Mit KI lernen“ (`src/ai-guide.ts`) mit Kurzanleitung und „Prompt kopieren“. Der Prompt kommt beim
@@ -199,6 +221,8 @@ Dinge, die nur du machen kannst:
   auch, verlangt bei einem privaten Repo aber ein Bezahl-Abo.
 - **Auf dem iPhone testen:** Adresse in Safari öffnen, „Teilen“ → „Zum Home-Bildschirm“, dann dort: Lerndatei und MP3
   importieren, Audio abspielen, Flugmodus, „Herunterladen“ in die Dateien-App.
+- **Neue Modi ausprobieren:** Ranked-Modus, Mix-Modus und Minispiele (Memory & Lückentext) testen und bei Bedarf
+  Windows-Installer (`npm run tauri build -- --bundles nsis`) bzw. GitHub-Workflow für `.deb`/APK neu anwerfen.
 
 ## Zu prüfen
 
@@ -318,6 +342,17 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
   Dialog-Plugin schon dabei.
 - **GitHub Actions:** Ein voller Lauf braucht rund 15 bis 20 Minuten pro System vom Freikontingent des privaten Repos.
   Darum startet er nur von Hand.
+- **Ranked-Bestwerte & vorgemerkte Karten in `localStorage` (`amky-ranked-v1`):** Damit das Fortschrittsformat
+  `amky-fortschritt-v1` unverändert bleibt (keine Syncthing-Konflikte, kompatibel mit älteren Versionen). Sie gelten
+  damit lokal pro Gerät.
+- **Ranked-Ränge nach Prozent des Runden-Maximums** (Bronze ≥ 25 %, Silber ≥ 50 %, Gold ≥ 75 %, Diamant ≥ 90 %):
+  Funktioniert gleichermassen für kleine Kapitel wie für grosse Themen.
+- **Ranked mit Lernkarten:** Ab 2 verschiedenen Rückseiten entstehen schnelle Auswahlfragen (bis 4 Optionen, Tasten `1`–`4`);
+  bei nur einer Karte gibt es Aufdecken unter Zeitdruck. Quizfragen sind im Ranked-Modus ebenfalls wählbar.
+- **Vorgemerkte Karten** bleiben im normalen Lernen unter «Fällige lernen» ganz vorne, bis sie dort als «Gewusst» bewertet
+  oder zurückgesetzt werden.
+- **Lückentext-Bewertung:** Code-Lücken prüfen Gross-/Kleinschreibung exakt, normale Textwörter ignorieren sie.
+- **Minispiele & Ranked** fliessen nicht in FSRS und nicht in die Quiz-Punkte der Tagesstatistik ein.
 
 ## Offene Punkte
 

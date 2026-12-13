@@ -5,6 +5,7 @@ import { homeView } from "./home.ts";
 import { createImportPanel } from "./import.ts";
 import { installLessons } from "./lessons.ts";
 import { buildLibrary, type Library } from "./library.ts";
+import { showMix } from "./mix-view.ts";
 import { showSettings } from "./settings.ts";
 import { needsInstall, tauri } from "./platform.ts";
 import { setupShell, showPage } from "./shell.ts";
@@ -43,6 +44,7 @@ function showHome(): void {
     ...installHint(),
     ...homeView(library, name, importer.panel, {
       openTopic: (folder) => showFolder(place, folder.path),
+      openMix: () => void showMix(library.chapters, [], showHome),
       openStats: () => void showStats(showHome),
       openSettings: () => showSettings(name, {
         onFolder: openFolder,

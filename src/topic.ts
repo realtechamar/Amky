@@ -4,10 +4,14 @@ import { showCards } from "./cards-view.ts";
 import { button, choice, element, pageTitle, plural } from "./dom.ts";
 import { CHAPTER_DEPTH, countContent, folderAt, foldersIn, formatPath, titles, type Folder, type Library } from "./library.ts";
 import { showEdit } from "./editor-view.ts";
+import { showGames } from "./games-view.ts";
 import { deleteControl, showMove, showRename } from "./manage-view.ts";
+import { showMix } from "./mix-view.ts";
 import { startTimer, timerPanel } from "./pomodoro-view.ts";
 import { showQuiz } from "./quiz-view.ts";
 import { resetCardProgress } from "./progress-store.ts";
+import { clearFlagged } from "./ranked-store.ts";
+import { showRanked } from "./ranked-view.ts";
 import { resetControl } from "./reset.ts";
 import { showPage } from "./shell.ts";
 
@@ -65,7 +69,10 @@ export function showFolder(place: Place, path: string[]): void {
     `${plural(cardIds.length, "Lernkarte", "Lernkarten")} von „${formatPath(path)}“ ` +
       `${cardIds.length === 1 ? "gilt" : "gelten"} danach auf allen Geräten wieder als neu. ` +
       "Punkte, Lernzeit und Serie bleiben. Das lässt sich nicht rückgängig machen.",
-    () => resetCardProgress(cardIds),
+    async () => {
+      await resetCardProgress(cardIds);
+      clearFlagged(cardIds);
+    },
     cards,
   ));
   manage.append(deleteControl(place, folder, back));
@@ -81,6 +88,18 @@ export function showFolder(place: Place, path: string[]): void {
           () => showClassic(folder, here), cards || quiz),
         choice("Pomodoro-Technik", "25 Minuten lernen, 5 Minuten Pause",
           () => showPomodoro(folder, here), cards || quiz),
+        choice("Ranked-Modus", cards || quiz
+          ? "Unter Zeitdruck gegen deine Bestwerte spielen"
+          : "Keine Karten oder Quizfragen vorhanden",
+          () => showRanked(folder, here), cards || quiz),
+        choice("Mix-Modus", cards
+          ? "Karten aus mehreren Themen oder Unterthemen gemischt lernen"
+          : "Keine Karten vorhanden",
+          () => void showMix(chapters, path, here), cards),
+        choice("Minispiele", cards
+          ? "Memory und Lückentext mit deinen Karten"
+          : "Keine Karten vorhanden",
+          () => showGames(folder, here), cards),
         choice("Audio", audio ? "Anhören oder herunterladen" : "Kein Audio vorhanden",
           () => showAudio(folder, here), audio),
       ], "auswahl hervorgehoben"),
