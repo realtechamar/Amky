@@ -3,10 +3,11 @@ import { formatBackupName, shouldRunDailyBackup } from "./backup.ts";
 import { showCreate } from "./editor-view.ts";
 import { deviceForm } from "./device.ts";
 import { button, element, pageTitle, plural } from "./dom.ts";
-import { getLastExportDate, isExportReminderDue } from "./export.ts";
+import { getLastExportDate, isExportReminderDue, formatLastExport } from "./export.ts";
 import { showExport } from "./export-view.ts";
 import { homeView } from "./home.ts";
 import { createImportPanel } from "./import.ts";
+import { showInfo } from "./info-view.ts";
 import { installLessons } from "./lessons.ts";
 import { buildLibrary, type Library } from "./library.ts";
 import { isIosWeb, needsInstall, requestStoragePersist, tauri } from "./platform.ts";
@@ -59,7 +60,7 @@ function navigateTo(section: NavSection): void {
   else if (section === "bibliothek") showBibliothek();
   else if (section === "fortschritt") void showStats(library.chapters, showHome);
   else if (section === "erstellen") showCreateHub();
-  else if (section === "info") showInfo();
+  else if (section === "info") showInfo({ openCreate: () => navigateTo("erstellen"), openSettings });
   else if (section === "einstellungen") openSettings();
 }
 
@@ -121,45 +122,24 @@ function showBibliothek(): void {
 function showCreateHub(): void {
   const allChapters = library.chapters;
   const exportBtn = button(
-    `Themen exportieren (${plural(allChapters.length, "Kapitel", "Kapitel")})`,
+    `Alle Themen exportieren (${plural(allChapters.length, "Kapitel", "Kapitel")})`,
     () => showExport(library.chapters, "Alle Themen", showCreateHub),
   );
   exportBtn.disabled = allChapters.length === 0;
 
   showPage([
-    pageTitle("Importieren, erstellen oder exportieren", "Erstellen / Import"),
+    pageTitle("Importieren, erstellen, mit KI generieren oder exportieren", "Erstellen / Import"),
     element("div", [
       importer.panel,
       element("section", [
         element("h2", "Export"),
-        element("p", "Exportiere deine Themen als Amky-ZIP (wiederimportierbar) oder Anki-CSV.", "hinweis"),
+        element("p", "Exportiere deine Themen als wiederimportierbares Amky-ZIP (optional mit Audio) oder als Anki-CSV.", "hinweis"),
+        element("p", `Letzter Export: ${formatLastExport(getLastExportDate())}`, "hinweis"),
         element("div", [exportBtn], "knoepfe"),
       ], "bereich"),
-      aiGuide(),
     ], "bereiche"),
+    aiGuide(),
   ], null, importer.clear, { nav: "erstellen" });
-}
-
-function showInfo(): void {
-  showPage([
-    pageTitle("Offline lernen mit Karten, Quiz und Audio", "Info"),
-    element("div", [
-      element("section", [
-        element("h2", "Was ist Amky?"),
-        element("p", "Amky ist eine Offline-Lern-App für Lernkarten (FSRS), Quiz, Mix-Modus, Spiele und Audio. Alle Daten bleiben lokal auf deinem Gerät."),
-        element("p", "Version: 0.2.0", "hinweis"),
-      ], "bereich"),
-      element("section", [
-        element("h2", "Tastenkürzel"),
-        element("ul", [
-          element("li", [element("strong", "/"), " – Suche öffnen"]),
-          element("li", [element("strong", "Leertaste"), " – Karte umdrehen"]),
-          element("li", [element("strong", "1 / 2"), " – Nochmal / Gut bewerten"]),
-          element("li", [element("strong", "Enter"), " – Antwort absenden"]),
-        ]),
-      ], "bereich"),
-    ], "bereiche"),
-  ], null, undefined, { nav: "info" });
 }
 
 function handleSearch(query: string): void {

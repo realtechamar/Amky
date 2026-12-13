@@ -205,6 +205,9 @@ Stand: 13.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 - **Echter Offline-Test in Chromium (beendeter Server auf Port 1423):** Kompletter Reload ohne laufenden Server mit Status
   `200` aus dem Cache; Startseite (Ubuntu-Schrift), Lernkarten inkl. KaTeX-Formel ($a^2+b^2=c^2$), Quiz, Backup («Backup jetzt»)
   und Export («Amky-ZIP») liefen 100 % offline mit 0 Konsolenfehlern.
+- **Release veröffentlicht:** [v0.2.0](https://github.com/realtechamar/Amky/releases/tag/v0.2.0) mit
+  `Amky_0.2.0_Windows-Setup.exe`, `Amky_0.2.0_Android.apk`, `Amky_0.2.0_amd64.deb` und `Amky_0.2.0_iPhone-PWA.zip`
+  (CI-Lauf [49147711342](https://github.com/realtechamar/Amky/actions/runs/49147711342)).
 
 ### Stufe 2 · Layout v2: Gerüst & Beherrschung (Schritte 5–6, Helios, 13.12.2026)
 - **Beherrschung (`src/mastery.ts`, `tests/mastery.test.ts`):** Zentrale Berechnung der vier Stufen (Neu = nie gelernt,
@@ -263,9 +266,21 @@ Stand: 13.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
   - 12-Wochen-Aktivitätskalender und 30-Tage-Wiederholungs-Balkendiagramm (reines CSS ohne Chart-Bibliothek) sowie Zeitraumtabelle.
 - **Tests (TDD):** 3 neue Tests in `tests/stats.test.ts` (gesamt 91/91 grün), `npx tsc --noEmit`, `npm run build` grün.
 
+### Stufe 2 · Layout v2: + Erstellen / Import & Info-Seite (Schritt 12, Helios, 13.12.2026)
+- **`+ Erstellen / Import` (`src/main.ts`):** Bündelt Import (`.json`, `.zip`, Audio, Bilder mit «Wohin?»), «Thema erstellen»
+  (Editor), Export (A2 inkl. letztem Exportdatum) und «Mit KI lernen» (Prompt).
+- **`Info`-Seite (`src/info-view.ts`):** Kompakte Anleitung zu Amky, Lernmethoden/FSRS & Beherrschung, KI-Erstellung,
+  Datenordner & Datenschutz, Backups/Export, Tastenkürzeln und aktueller App-Version (`package.json`).
+- **Vollständige Browser-Prüfung Layout v2 (`vite preview`, Port 1426):** Alle 11 Prüfpunkte grün mit 0 Konsolenfehlern
+  (Ersteinrichtung, Desktop-Seitenleiste, Import, Start mit Beherrschungsbalken & «X fällig», globale Suche `pwd`,
+  Kapitelseite inkl. `⋯`-Menü / 2×4 Modi / Karten-Vorschau / Beherrschung / «Nur schwierige», Vollbild-Karteikarten + B1,
+  Fortschritt inkl. B3 Tagesziel / 12-Wochen-Kalender / 30-Tage-Balken, Info, Hell/Dunkel, Handy-Ansicht `390×844` mit
+  Tabs unten ohne Überlauf). Heatmap-Spaltenbreite direkt nachgebessert.
+
 ## Läuft gerade
 
-**Fahrplan (Helios, 13.12.2026):** Schritte 1–9 und 11 abgeschlossen; **Release v0.2.0** wird jetzt veröffentlicht (`amky-android` und `amky-linux` sind fertig). Als Nächstes: Schritt 12 (`+ Erstellen / Import` & `Info`-Seite), danach Rückfrage an Amar zum `material/`-Format für Schritt 10 (Bibliothek mit Ordnern).
+**Fahrplan (Helios, 13.12.2026):** Schritte 1–9, 11 und 12 sind fertig und im Browser geprüft; **Release v0.2.0** ist veröffentlicht.
+**Angehalten am Stopp-Punkt für Schritt 10 (`material/`-Format):** Warte auf Amars OK zur vorgeschlagenen abwärtskompatiblen Erweiterung von `amky-material-v1` (siehe «Für Amar»), danach folgen Schritt 10, Schritt 13 (`v0.3.0`), Schritt 14 (B2 Warm-up, Aufholmodus, Prüfungsplan) und Schritt 15 (`v1.0.0-rc`).
 
 **Zuletzt fertig, Version 0.1.4 (Helios, 13.12.2026):**
 - Alle fünf `/pruefen`-Verbesserungen, Material-Bereich + zweigeteilte Themen-/Unterthemenseite sowie Audit-Korrekturen für
@@ -314,6 +329,18 @@ Layout: [design/layout-v2.md](design/layout-v2.md), Vorlage `design/layout-v2-en
 ## Für Amar
 
 Dinge, die nur du machen kannst:
+
+- **Format-OK für Schritt 10 (Bibliothek mit Ordnern in `material/`):**
+  In `design/layout-v2.md` und `design/fahrplan.md` ist festgelegt, Änderungen an `material/` vorab abzusprechen.
+  Aktuell verlangt `amky-material-v1` (`material/<id>.json`) zwingend `path: [Thema]` oder `[Thema, Unterthema]` (Tiefe 1–2)
+  und kennt noch kein Bibliotheks-Ordner-Feld. Mein abwärtskompatibler Vorschlag für Schritt 10:
+  1. Bestehende `material/<id>.json`-Dateien bleiben 100 % lesbar und erscheinen automatisch im passenden Standardordner
+     (YouTube-URL → «YouTube-Links», andere URL → «Websites», MP3/WAV → «Audio», Rest → «Dateien»).
+  2. Neues optionales Feld `folder?: string` in `amky-material-v1` für manuelles Verschieben in einen anderen oder eigenen Ordner.
+  3. `path` darf bei Einträgen direkt aus der Bibliothek (ohne Lern-Thema) auch leer sein (`path: []`).
+  4. Eigene (auch leere) Bibliotheks-Ordner werden als kleine eigene Dateien `material/ordner-<id>.json` (`format: "amky-ordner-v1"`)
+     gespeichert – wie bei Material eine Datei pro Ordner, damit Syncthing nie Konflikte erzeugt.
+  Bitte kurz bestätigen («ja, passt» oder Änderungswunsch), dann setze ich Schritt 10 bis Schritt 15 (`v1.0.0-rc`) direkt durch.
 
 - **Windows-Installer ausprobieren** (Installieren, Startmenü, Taskleiste, Deinstallieren). Geprüft ist, dass Installer,
   Programm, Verknüpfung und Fenster das neue Icon enthalten, installiert habe ich Amky auf deinem PC nicht.
