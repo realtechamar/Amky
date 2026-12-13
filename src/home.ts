@@ -9,6 +9,7 @@ import { folderTile } from "./topic.ts";
 
 interface Actions {
   openTopic: (folder: Folder) => void;
+  openMix: () => void;
   openStats: () => void;
   openSettings: () => void;
 }
@@ -27,8 +28,11 @@ export function homeView(
   importPanel: HTMLElement,
   actions: Actions,
 ): Node[] {
+  const hasCards = library.chapters.some((chapter) => chapter.cards.length > 0);
+  const mixButton = button("Mix-Modus", actions.openMix, "umrandet");
+  mixButton.disabled = !hasCards;
   return [
-    element("h1", "Was möchtest du lernen?"),
+    element("div", [element("h1", "Was möchtest du lernen?"), mixButton], "kopfzeile"),
     topicGrid(foldersIn(library.chapters, []), actions.openTopic),
     ...problems(library.problems),
     element("div", [importPanel, statsPanel(actions.openStats), aiGuide()], "bereiche"),
