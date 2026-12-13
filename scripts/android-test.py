@@ -93,14 +93,14 @@ def scroll():
     time.sleep(1)
 
 
-def reach(text):
-    """Scrollt auf der Startseite in kleinen Schritten, bis der Knopf zu sehen ist."""
-    for _ in range(10):
-        if find(text, exact=True):
+def reach(text, exact=True):
+    """Scrollt in kleinen Schritten nach unten, bis der Knopf zu sehen ist."""
+    for _ in range(12):
+        if find(text, exact=exact):
             break
         shell("input swipe 540 1600 540 1000 400")
         time.sleep(1)
-    tap(text, exact=True)
+    tap(text, exact=exact)
 
 
 adb("install", APK)
@@ -170,7 +170,7 @@ for page in ("Welche Seite zuerst?", "Lernkarten oder Quiz?", "Nur dieses Kapite
 print("ok: Zurück-Taste geht Ebene für Ebene", flush=True)
 
 tap("Test")
-tap("Audio")
+reach("Audio", exact=False)
 see("0:26")
 tap("Abspielen")
 see("Anhalten")
@@ -189,8 +189,7 @@ tap("Amky, zur Startseite")
 tap("Test")
 tap("Teil")
 tap("Eins")
-scroll()
-tap("Bearbeiten")
+reach("Bearbeiten")
 see("Kapitel bearbeiten")
 shot("editor")
 before = shell(f"cat {DATA}/inhalte/Test/Teil/Eins.json")
@@ -199,8 +198,7 @@ see("Hier lernen")
 wait("Unverändert gespeichert", lambda: json.loads(shell(f"cat {DATA}/inhalte/Test/Teil/Eins.json")) == json.loads(before))
 tap("Amky, zur Startseite")
 tap("Test")
-scroll()
-tap("Löschen")
+reach("Löschen")
 shot("loeschen")
 scroll()
 tap("Ja, löschen")
