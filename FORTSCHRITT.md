@@ -228,9 +228,21 @@ Stand: 13.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
     «Prompt ansehen» und «Importieren» rechts).
 - **Tests:** 85/85 Node-Tests, `npx tsc --noEmit`, `npm run build` grün.
 
+### Stufe 2 · Layout v2: Kapitelseite (Schritt 8, Helios, 13.12.2026)
+- **Kapitel-, Unterthemen- und Themenseite (`src/topic.ts`, `src/games-view.ts`, `src/styles.css`):**
+  - Klickbarer Pfad (`Themen › Thema › Unterthema`), Titel, Herkunfts-Etikett, Kurzinfo («X Karten · Y Quizfragen · Z Audio»)
+    und Menü `⋯` (Bearbeiten/Umbenennen, Verschieben, Exportieren, Fortschritt zurücksetzen, Löschen – je mit Bestätigung).
+  - 2×4 Modus-Kacheln (**Karteikarten · Quiz · Mix · Audio · Memory · Lückentext · Ranked · Pomodoro**); leere Modi sind
+    ausgegraut statt versteckt. Memory und Lückentext starten direkt über die eigene Kachel.
+  - Grosse interaktive Karten-Vorschau direkt auf der Seite (Klick oder Leertaste dreht mit 300-ms-3D-Drehung, Pfeile ‹ ›
+    und Pfeiltasten blättern, «X / Y», Knopf «Vollbild»).
+  - Beherrschung (Neu · Lernen · Sicher · Gemeistert mit Zahl) und Kartenliste (`Begriff | Antwort | ✎`) mit Filter
+    «Nur schwierige» (`isDifficultCard`) und Seitenlimit für grosse Themen.
+- **Tests:** 85/85 Node-Tests, `npx tsc --noEmit`, `npm run build` grün.
+
 ## Läuft gerade
 
-**Fahrplan (Helios, 13.12.2026):** Schritte 1–7 abgeschlossen; **Release v0.2.0** wartet noch auf CI-Artefakte. Als Nächstes: Schritt 8 (Kapitelseite neu).
+**Fahrplan (Helios, 13.12.2026):** Schritte 1–8 abgeschlossen; **Release v0.2.0** CI-Lauf läuft noch (`linux` bereits grün). Als Nächstes: Schritt 9 (Lern-Bildschirm neu + B1 «Nochmal in derselben Runde»).
 
 **Zuletzt fertig, Version 0.1.4 (Helios, 13.12.2026):**
 - Alle fünf `/pruefen`-Verbesserungen, Material-Bereich + zweigeteilte Themen-/Unterthemenseite sowie Audit-Korrekturen für

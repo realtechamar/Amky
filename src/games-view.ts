@@ -44,7 +44,7 @@ export function showGames(folder: Folder, back: () => void): void {
 
 // --- Memory ---
 
-function showMemory(folder: Folder, cards: Card[], back: () => void): void {
+export function showMemory(folder: Folder, cards: Card[], back: () => void): void {
   const place = `${formatPath(folder.path)} · Memory`;
 
   function showSetup(): void {
@@ -212,7 +212,7 @@ interface ClozeResultRow {
   usedHint: boolean;
 }
 
-function showCloze(folder: Folder, cards: Card[], back: () => void): void {
+export function showCloze(folder: Folder, cards: Card[], back: () => void): void {
   const place = `${formatPath(folder.path)} · Lückentext`;
   const totalAvailable = buildClozeItems(cards, () => 0).length;
 

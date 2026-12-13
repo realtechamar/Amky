@@ -1945,3 +1945,374 @@ pre code {
 .backup-zeile .zuruecksetzen > p:empty {
   display: none;
 }
+
+/* Kapitelseite (Layout v2) */
+
+.kapitel-kopf {
+  margin-bottom: 1.25rem;
+}
+
+.pfad-leiste {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--leise);
+  font-size: 0.875rem;
+  margin-bottom: 0.35rem;
+}
+
+.pfad-link {
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--leise);
+  font-size: inherit;
+  font-weight: 500;
+}
+
+.pfad-link:hover:enabled {
+  color: var(--ring);
+  text-decoration: underline;
+}
+
+.kapitel-titelzeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.menu-wrap {
+  position: relative;
+  margin-left: auto;
+}
+
+.menu-ausloeser {
+  min-width: 2.75rem;
+  min-height: 2.5rem;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  background: var(--karte);
+  color: var(--ring);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.aktion-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.4rem);
+  z-index: 30;
+  width: 16.5rem;
+  padding: 0.4rem;
+  border: 1px solid var(--linie);
+  border-radius: 0.9rem;
+  background: var(--karte);
+  box-shadow: var(--schatten);
+}
+
+.menu-punkt {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  border: none;
+  border-radius: 0.6rem;
+  background: transparent;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-align: left;
+}
+
+.menu-punkt:hover:enabled {
+  background: var(--weich);
+}
+
+.menu-punkt.gefahr-text {
+  color: var(--fehler);
+  font-weight: 700;
+}
+
+.menu-trenner {
+  border: 0;
+  border-top: 1px solid var(--linie);
+  margin: 0.3rem 0.4rem;
+}
+
+.aktion-bestaetigung {
+  margin-top: 0.9rem;
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--linie);
+  border-radius: var(--radius-karte);
+  background: var(--karte);
+}
+
+.aktion-bestaetigung .zuruecksetzen {
+  margin-top: 0;
+}
+
+.kapitel-abschnitt {
+  margin-top: 1.5rem;
+}
+
+/* 2x4 Modus-Kacheln */
+
+.modi-raster {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.modus-kachel {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.9rem;
+  padding: 0.85rem 1rem;
+  border-radius: 0.9rem;
+  background: var(--karte);
+  box-shadow: var(--schatten);
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-align: left;
+}
+
+.modus-kachel.aus {
+  opacity: 0.45;
+  box-shadow: none;
+}
+
+.modus-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  border-radius: 0.65rem;
+  background: var(--flaeche);
+  color: var(--ring);
+  display: grid;
+  place-items: center;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.modus-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Interaktive Karten-Vorschau */
+
+.vorschau-buehne {
+  perspective: 1200px;
+}
+
+.vorschau-blatt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 18rem;
+  transform-style: preserve-3d;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vorschau-blatt {
+    transition: transform 0.3s ease-in-out;
+  }
+}
+
+.vorschau-blatt.umgedreht,
+.vorschau-rueckseite {
+  transform: rotateY(180deg);
+}
+
+.vorschau-seite {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  padding: 2rem;
+  border: 1px solid var(--linie);
+  border-radius: 1.25rem;
+  background: var(--karte);
+  box-shadow: var(--schatten);
+  font-size: 1.45rem;
+  text-align: center;
+  backface-visibility: hidden;
+  overflow-wrap: anywhere;
+}
+
+.vorschau-seite pre {
+  text-align: left;
+  max-width: 100%;
+}
+
+.vorschau-steuerung {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  margin-top: 0.85rem;
+}
+
+.rund-knopf {
+  width: 2.75rem;
+  height: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--karte);
+  font-size: 1.25rem;
+}
+
+.vorschau-zaehler {
+  color: var(--leise);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.vollbild-knopf {
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ring);
+  font-size: 0.875rem;
+}
+
+/* Beherrschung (4 Karten) */
+
+.beherrschung-raster {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.beherrschung-karte {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--linie);
+  border-radius: 0.9rem;
+  background: var(--karte);
+}
+
+.beherrschung-label {
+  display: flex;
+  align-items: center;
+  color: var(--leise);
+  font-size: 0.875rem;
+}
+
+.beherrschung-zahl {
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.punkt {
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  margin-right: 0.4rem;
+  flex: none;
+}
+
+/* Kartenliste (Begriff | Antwort | Stift) */
+
+.filter-knopf {
+  min-height: 2.25rem;
+  padding: 0 0.95rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+}
+
+.filter-knopf:not(.primaer) {
+  background: transparent;
+  color: var(--ring);
+}
+
+.karten-liste {
+  padding: 0.5rem 1.25rem;
+}
+
+.karten-zeile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr) auto;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.9rem 0.25rem;
+  border-bottom: 1px solid var(--linie);
+}
+
+.karten-zeile:last-child {
+  border-bottom: none;
+}
+
+.karten-begriff {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.karten-antwort {
+  overflow-wrap: anywhere;
+}
+
+.stift-knopf {
+  width: 2.25rem;
+  height: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0;
+  border-radius: 0.6rem;
+  background: transparent;
+  border-color: transparent;
+  color: var(--leise);
+}
+
+.stift-knopf:hover:enabled {
+  background: var(--flaeche);
+  border-color: var(--linie);
+  color: var(--ring);
+}
+
+@media (max-width: 960px) {
+  .modi-raster {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 759px) {
+  .beherrschung-raster {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vorschau-blatt {
+    min-height: 14rem;
+  }
+
+  .vorschau-seite {
+    padding: 1.25rem;
+    font-size: 1.15rem;
+  }
+
+  .karten-zeile {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.35rem 0.75rem;
+  }
+
+  .karten-antwort {
+    grid-column: 1 / -1;
+    color: var(--leise);
+  }
+
+  .stift-knopf {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
