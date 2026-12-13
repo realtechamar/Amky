@@ -54,8 +54,9 @@ def js(script):
 
 def click(text):
     wait(f"Knopf „{text}“", lambda: js(
-        "const b=[...document.querySelectorAll('button')].find(b=>!b.disabled&&!b.hidden&&b.textContent.includes("
-        + json.dumps(text) + "));b?.click();return !!b"))
+        "const b=[...document.querySelectorAll('button')].find(b=>!b.disabled&&!b.hidden&&b.offsetParent!==null&&"
+        "(b.textContent.includes(" + json.dumps(text) + ")||(b.getAttribute('aria-label')||'').includes("
+        + json.dumps(text) + ")));b?.click();return !!b"))
 
 
 def shot(name):
@@ -88,19 +89,20 @@ try:
     click("Teil")
     click("Eins")
     shot("kapitel")
-    click("Klassisch")
-    click("Lernkarten")
+    click("Karteikarten")
     click("Alle lernen")
     for _ in range(3):
-        click("Umdrehen")
-        click("Gewusst")
+        click("Antwort zeigen")
+        click("Gut")
     wait("Fortschritt gespeichert", lambda: len(json.loads(
         (DATA / "fortschritt" / f"{name}.json").read_text())["cards"]) == 3)
     shot("karten")
 
+    click("Beenden")
     js("document.querySelector('#marke').click()")
     click("Mathe")
     click("Teil")
+    click("Weitere Aktionen")
     click("In anderen Ordner verschieben")
     js("const s=document.querySelector('select');s.value='1';s.dispatchEvent(new Event('change'))")
     click("Verschieben")
@@ -109,10 +111,11 @@ try:
        "document.querySelector('input.feld').value='Analysis'")
     click("Verschieben")
     wait("Unterthema verschoben", (DATA / "inhalte/Analysis/Teil/Eins.json").exists)
-    wait("App zeigt den neuen Ort", lambda: js("return document.querySelector('.ort').textContent") == "Themen · Analysis")
+    wait("App zeigt den neuen Ort", lambda: js("return document.querySelector('.pfad-leiste')?.textContent?.includes('Analysis')"))
     assert not (DATA / "inhalte/Mathe").exists(), "leerer Ordner bleibt liegen"
 
-    click("Bearbeiten")
+    click("Weitere Aktionen")
+    click("Umbenennen")
     wait("Seite zum Bearbeiten", lambda: js("return document.querySelector('h1').textContent") == "Unterthema bearbeiten")
     js("document.querySelector('input.feld').value='C/C++'")
     click("Speichern")
@@ -122,7 +125,8 @@ try:
     stored = lambda: json.loads((DATA / "inhalte/Analysis/C_C++/Eins.json").read_text("utf8"))
     before = stored()
     click("Eins")
-    click("Bearbeiten")
+    click("Weitere Aktionen")
+    click("Kapitel bearbeiten")
     wait("Editor", lambda: js("return document.querySelector('h1').textContent") == "Kapitel bearbeiten")
     js("document.querySelectorAll('textarea')[1].value='Geändert'")
     shot("editor")
@@ -132,6 +136,7 @@ try:
     assert stored()["quiz"] == before["quiz"]
     wait("Zurück im Kapitel", lambda: js("return document.querySelector('h1').textContent") == "Eins")
     click("Zurück")
+    click("Weitere Aktionen")
     click("Löschen")
     click("Ja, löschen")
     wait("Unterthema gelöscht", lambda: js("return document.querySelectorAll('.kachel').length") == 1)

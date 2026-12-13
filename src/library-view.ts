@@ -136,8 +136,18 @@ export function showLibraryView(place: Place): void {
   const onDocClick = (event: MouseEvent) => {
     if (!addMenu.hidden && !addWrap.contains(event.target as Node)) closeAddMenu();
   };
+  const onAddKey = (event: KeyboardEvent) => {
+    if (!addMenu.hidden && event.key === "Escape") {
+      closeAddMenu();
+      addTrigger.focus();
+    }
+  };
   document.addEventListener("click", onDocClick);
-  cleanups.push(() => document.removeEventListener("click", onDocClick));
+  document.addEventListener("keydown", onAddKey);
+  cleanups.push(() => {
+    document.removeEventListener("click", onDocClick);
+    document.removeEventListener("keydown", onAddKey);
+  });
 
   const header = element("div", [
     element("div", [
