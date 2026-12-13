@@ -199,9 +199,16 @@ Stand: 13.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 - **Tests:** 80/80 Node-Tests (`tests/export.test.ts` inkl. `formatLastExport` & `isExportReminderDue`), `npm run build`
   (`121 kB` Start-Bundle), 16/16 Rust-Tests.
 
+### Stufe 2 · A5 Offline-Test & Meilenstein v0.2.0 (Helios, 13.12.2026)
+- **Service Worker (`dist/sw.js`):** Cacht automatisch alle 49 Offline-Ressourcen (HTML, CSS, alle JS-Chunks inkl. lazy
+  geladener `katex`-/Highlighter-Bundles, alle 6 Ubuntu-`.woff2`-Schriften, alle 20 KaTeX-`.woff2`-Schriften, Icons, Manifest).
+- **Echter Offline-Test in Chromium (beendeter Server auf Port 1423):** Kompletter Reload ohne laufenden Server mit Status
+  `200` aus dem Cache; Startseite (Ubuntu-Schrift), Lernkarten inkl. KaTeX-Formel ($a^2+b^2=c^2$), Quiz, Backup («Backup jetzt»)
+  und Export («Amky-ZIP») liefen 100 % offline mit 0 Konsolenfehlern.
+
 ## Läuft gerade
 
-**Fahrplan (Helios, 13.12.2026):** Schritte 1–3 (A2, A3-Vorbereitung, A4) fertig. Jetzt Schritt 4 (A5 Offline-Test) und Release v0.2.0.
+**Fahrplan (Helios, 13.12.2026):** Priorität A (A1–A5) abgeschlossen; **Release v0.2.0** wird gebaut (Windows-Installer, Android-APK, Linux-`.deb`, iPhone-PWA-ZIP). Als Nächstes: Schritt 5 (Layout v2 Gerüst) und Schritt 6 (`mastery.ts`).
 
 **Zuletzt fertig, Version 0.1.4 (Helios, 13.12.2026):**
 - Alle fünf `/pruefen`-Verbesserungen, Material-Bereich + zweigeteilte Themen-/Unterthemenseite sowie Audit-Korrekturen für
