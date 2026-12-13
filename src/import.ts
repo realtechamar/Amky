@@ -33,7 +33,11 @@ interface Incoming {
 }
 
 /** Bereich „Eigene Themen“ der Startseite */
-export function createImportPanel(place: Place, openCreate: () => void): ImportPanel {
+export function createImportPanel(
+  place: Place,
+  openCreate: () => void,
+  showPanel: () => void = place.home,
+): ImportPanel {
   const input = element("input");
   input.type = "file";
   input.multiple = true;
@@ -125,11 +129,11 @@ export function createImportPanel(place: Place, openCreate: () => void): ImportP
     };
   }
 
-  /** Zeigt die Startseite mit den Meldungen. */
+  /** Zeigt die Import-Seite mit den Meldungen und Konfliktrückfragen. */
   async function show(changed: boolean): Promise<void> {
-    const current = reports; // Das Neuzeichnen der Startseite leert die Meldungen.
+    const current = reports; // Das Neuzeichnen der Seite leert die Meldungen.
     if (changed) await place.reload();
-    place.home();
+    showPanel();
     reports = current;
     output.replaceChildren(...reports);
   }
@@ -197,7 +201,7 @@ export function createImportPanel(place: Place, openCreate: () => void): ImportP
       pageTitle("Importieren", "Wohin?",
         "Vorausgewählt ist, was in der Datei steht. Wähle einen anderen Ordner oder lege einen neuen an."),
       form,
-    ], place.home);
+    ], showPanel, undefined, { nav: "erstellen" });
   }
 
   input.addEventListener("change", async () => {

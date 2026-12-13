@@ -42,7 +42,7 @@ let currentSection: NavSection = "start";
 const place: Place = { library: () => library, reload: loadLibrary, home: showHome };
 
 const importer = createImportPanel(place, () => showCreate(place, (chapter) =>
-  showFolder(place, [chapter.topic, chapter.subtopic]), showCreateHub));
+  showFolder(place, [chapter.topic, chapter.subtopic]), showCreateHub), showCreateHub);
 
 async function loadLibrary(): Promise<void> {
   try {
