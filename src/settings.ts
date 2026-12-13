@@ -6,6 +6,7 @@ import { formatLastExport, getLastExportDate } from "./export.ts";
 import { showExport } from "./export-view.ts";
 import type { Chapter } from "./format.ts";
 import { hasDataFolder, requestStoragePersist, tauri } from "./platform.ts";
+import { loadPreferences, savePreferences } from "./preferences.ts";
 import { afterUpdates, resetAllProgress } from "./progress-store.ts";
 import { clearFlagged } from "./ranked-store.ts";
 import { confirmControl, resetControl } from "./reset.ts";
@@ -47,6 +48,7 @@ export function showSettings(device: string, changes: Changes, back: () => void)
     element("div", [
       ...(hasDataFolder() ? [element("section", [folderForm(changes.onFolder)], "bereich")] : []),
       element("section", [deviceForm(device, "Umbenennen", changes.onDevice)], "bereich"),
+      learningOptionsSection(),
       element("section", [
         element("h2", "Export"),
         element("p", "Exportiere alle Kapitel als Amky-ZIP (wiederimportierbar) oder als Anki-CSV.", "hinweis"),
@@ -70,6 +72,25 @@ export function showSettings(device: string, changes: Changes, back: () => void)
       backupSection(changes.onFolder),
     ], "bereiche"),
   ], back, undefined, { nav: "einstellungen" });
+}
+
+function learningOptionsSection(): HTMLElement {
+  const prefs = loadPreferences();
+  const fourSteps = element("input");
+  fourSteps.type = "checkbox";
+  fourSteps.checked = prefs.fourStepRating;
+  fourSteps.addEventListener("change", () => {
+    savePreferences({ fourStepRating: fourSteps.checked });
+  });
+
+  return element("section", [
+    element("h2", "Lernen"),
+    element("label", [
+      fourSteps,
+      " Vier Bewertungsstufen bei Karteikarten (Nochmal · Schwer · Gut · Leicht)",
+    ], "option"),
+    element("p", "Standardmässig bewertest du mit «Nochmal (1)» und «Gut (2)».", "hinweis"),
+  ], "bereich");
 }
 
 function folderForm(onChanged: Changes["onFolder"]): HTMLFormElement {

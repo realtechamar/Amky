@@ -1,4 +1,5 @@
 // Ansicht des Quiz: Länge wählen, Fragen beantworten, Auswertung am Ende
+import { renderFullscreenProgress } from "./cards-view.ts";
 import { button, element, pageTitle } from "./dom.ts";
 import type { ChoiceQuestion, QuizQuestion } from "./format.ts";
 import { formatPath, type Folder } from "./library.ts";
@@ -6,7 +7,7 @@ import { addActivity } from "./progress.ts";
 import { updateProgress } from "./progress-store.ts";
 import { countPoints, isCorrect, QUIZ_LENGTHS, type Answer } from "./quiz.ts";
 import { richText } from "./render.ts";
-import { showPage } from "./shell.ts";
+import { fullscreenMeta, showPage } from "./shell.ts";
 import { dayKey, Stopwatch } from "./stats.ts";
 
 export function showQuiz(folder: Folder, back: () => void): void {
@@ -58,12 +59,13 @@ export function showQuiz(folder: Folder, back: () => void): void {
       });
       showPage([
         element("div", [
-          element("p", place, "ort"),
-          element("p", `Frage ${answers.length + 1} von ${questions.length}`, "hinweis"),
           element("div", [richText(question.question)], "karte"),
           form,
         ], "fragen"),
-      ], showSetup);
+      ], back, undefined, { fullscreen: true });
+      fullscreenMeta().replaceChildren(
+        renderFullscreenProgress(answers.length, questions.length, folder.name),
+      );
       form.querySelector("input")!.focus();
     };
     showQuestion();

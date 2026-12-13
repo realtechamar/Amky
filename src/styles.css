@@ -2316,3 +2316,67 @@ pre code {
     grid-row: 1;
   }
 }
+
+/* Vollbild-Lern-Fortschritt und 4-Stufen-Knöpfe */
+
+.lern-fortschritt {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.lern-meta-zeile {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.lern-zaehler {
+  font-weight: 700;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.lern-ort {
+  color: var(--leise);
+  font-size: 0.875rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lern-balken {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--flaeche);
+  overflow: hidden;
+}
+
+.lern-balken-fuellung {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--akzent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lern-balken-fuellung {
+    transition: width 0.2s ease-out;
+  }
+}
+
+.stufe-schwer {
+  border-color: light-dark(#9c5a2c, #e6a874);
+  color: light-dark(#7c4319, #f0ba8d);
+}
+
+.stufe-leicht {
+  border-color: light-dark(#1b7a99, #6cd0ef);
+  color: light-dark(#10556b, #9ce6fc);
+}
+
+body.vollbild .seite {
+  background: var(--karte);
+  cursor: pointer;
+}
