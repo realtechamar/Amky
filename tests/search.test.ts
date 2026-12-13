@@ -42,6 +42,7 @@ const library: Library = {
       url: "https://ss64.com/bash/",
     },
   ],
+  materialFolders: [],
   problems: [],
 };
 
