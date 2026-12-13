@@ -7,6 +7,7 @@ import {
   exportAnkiCsv,
   exportFilename,
   extractImportZip,
+  formatLastExport,
   isExportReminderDue,
 } from "../src/export.ts";
 
@@ -83,4 +84,6 @@ test("isExportReminderDue meldet nach mehr als 7 Tagen ohne Export", () => {
   assert.equal(isExportReminderDue(null, now), true);
   assert.equal(isExportReminderDue("2026-12-15T12:00:00.000Z", now), false);
   assert.equal(isExportReminderDue("2026-12-12T11:59:00.000Z", now), true);
+  assert.equal(formatLastExport(null), "Noch nie exportiert");
+  assert.equal(formatLastExport("2026-12-13T15:30:00.000Z").includes("13.12.2026"), true);
 });

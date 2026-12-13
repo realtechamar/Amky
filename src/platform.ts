@@ -24,6 +24,22 @@ export const isAndroidApp = () => isAndroid() && tauri() !== undefined;
 /** Nur am Computer kann der Nutzer den Datenordner selbst wählen. */
 export const hasDataFolder = () => tauri() !== undefined && !isAndroid();
 
+/** Läuft im Browser oder als PWA auf iPhone/iPad (ohne Tauri). */
+export const isIosWeb = () => !tauri() && isApple();
+
 /** iPhone im Browser statt vom Home-Bildschirm: Dort ist der Speicher getrennt und nicht dauerhaft. */
 export const needsInstall = () =>
-  !tauri() && isApple() && !matchMedia("(display-mode: standalone)").matches;
+  isIosWeb() && !matchMedia("(display-mode: standalone)").matches;
+
+export type StoragePersistStatus = "granted" | "denied" | "unsupported";
+
+/** Fragt dauerhaften Browser-Speicher (navigator.storage.persist) an. */
+export async function requestStoragePersist(): Promise<StoragePersistStatus> {
+  if (!navigator.storage?.persist) return "unsupported";
+  try {
+    if (await navigator.storage.persisted?.()) return "granted";
+    return (await navigator.storage.persist()) ? "granted" : "denied";
+  } catch {
+    return "denied";
+  }
+}

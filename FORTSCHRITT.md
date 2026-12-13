@@ -190,9 +190,18 @@ Stand: 13.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 - `README.md` ergänzt um den Windows-PowerShell-Befehl für `gh secret set` sowie die klare 4-Schritte-Migration beim
   Schlüsselwechsel (zuerst exportieren → deinstallieren → neue APK installieren → importieren).
 
+### Stufe 2 · A4 iPhone-PWA Speicherschutz & Export-Erinnerung (Helios, 13.12.2026)
+- **Speicherschutz (`src/platform.ts`, `src/settings.ts`, `src/main.ts`):** Fragt `navigator.storage.persist()` beim Start
+  und in den Einstellungen an und zeigt den aktuellen Status verständlich an (aktiv / nicht zugesagt / nicht unterstützt).
+- **iOS-Hinweis & 7-Tage-Export-Erinnerung (`src/main.ts`, `src/export.ts`):** Auf iPhone/iPad erscheint der Hinweis
+  «Daten liegen nur in Safari. Regelmässig exportieren.» mit direktem Knopf «Jetzt exportieren». In der PWA erinnert ein
+  dezenter Hinweis (kein Push) ab 7 Tagen ohne Export; das letzte Export-Datum steht zusätzlich in den Einstellungen.
+- **Tests:** 80/80 Node-Tests (`tests/export.test.ts` inkl. `formatLastExport` & `isExportReminderDue`), `npm run build`
+  (`121 kB` Start-Bundle), 16/16 Rust-Tests.
+
 ## Läuft gerade
 
-**Fahrplan (Helios, 13.12.2026):** Schritt 1 (A2) und Schritt 2 (A3-Vorbereitung) erledigt. Weiter mit Schritt 3 (A4 iPhone-PWA).
+**Fahrplan (Helios, 13.12.2026):** Schritte 1–3 (A2, A3-Vorbereitung, A4) fertig. Jetzt Schritt 4 (A5 Offline-Test) und Release v0.2.0.
 
 **Zuletzt fertig, Version 0.1.4 (Helios, 13.12.2026):**
 - Alle fünf `/pruefen`-Verbesserungen, Material-Bereich + zweigeteilte Themen-/Unterthemenseite sowie Audit-Korrekturen für

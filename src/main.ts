@@ -1,7 +1,9 @@
 import { formatBackupName, shouldRunDailyBackup } from "./backup.ts";
 import { showCreate } from "./editor-view.ts";
 import { deviceForm } from "./device.ts";
-import { element, pageTitle } from "./dom.ts";
+import { button, element, pageTitle } from "./dom.ts";
+import { getLastExportDate, isExportReminderDue } from "./export.ts";
+import { showExport } from "./export-view.ts";
 import { homeView } from "./home.ts";
 import { createImportPanel } from "./import.ts";
 import { installLessons } from "./lessons.ts";
@@ -9,7 +11,7 @@ import { buildLibrary, type Library } from "./library.ts";
 import { showMix } from "./mix-view.ts";
 import { afterUpdates } from "./progress-store.ts";
 import { showSettings } from "./settings.ts";
-import { needsInstall, tauri } from "./platform.ts";
+import { isIosWeb, needsInstall, requestStoragePersist, tauri } from "./platform.ts";
 import { setupShell, showPage } from "./shell.ts";
 import { setupShortcuts } from "./shortcuts.ts";
 import { showStats } from "./stats-view.ts";
@@ -21,6 +23,7 @@ let library: Library = buildLibrary([]);
 /** null, solange das Gerät noch keinen Namen hat */
 let device: string | null = null;
 let suggestion = "";
+let exportReminderDismissed = false;
 
 const place: Place = { library: () => library, reload: loadLibrary, home: showHome };
 
@@ -45,6 +48,7 @@ function showHome(): void {
   const name = device;
   showPage([
     ...installHint(),
+    ...exportHint(),
     ...homeView(library, name, importer.panel, {
       openTopic: (folder) => showFolder(place, folder.path),
       openMix: () => void showMix(library.chapters, [], showHome),
@@ -65,6 +69,40 @@ function installHint(): HTMLElement[] {
     element("h2", "Amky auf den Home-Bildschirm legen"),
     element("p", "Tippe in Safari auf „Teilen“ und dann auf „Zum Home-Bildschirm“. Öffne Amky danach immer von dort: " +
       "Die App hat einen eigenen Speicher, im Safari-Tab Gelerntes ist dort nicht vorhanden."),
+  ], "bereich hinweis-box")];
+}
+
+/** iOS-Hinweis und 7-Tage-Export-Erinnerung in der PWA (nur Hinweis, kein Push). */
+function exportHint(): HTMLElement[] {
+  if (tauri()) return [];
+  const ios = isIosWeb();
+  const hasChapters = library.chapters.length > 0;
+  const due = hasChapters && !exportReminderDismissed && isExportReminderDue(getLastExportDate());
+  if (!ios && !due) return [];
+
+  const exportNow = button(
+    "Jetzt exportieren",
+    () => showExport(library.chapters, "Alle Themen", showHome),
+    "primaer",
+  );
+  exportNow.disabled = !hasChapters;
+  const actions: HTMLElement[] = [exportNow];
+  if (!ios && due) {
+    actions.push(button("Später erinnern", () => {
+      exportReminderDismissed = true;
+      showHome();
+    }));
+  }
+
+  const text = ios
+    ? "Daten liegen nur in Safari. Regelmässig exportieren." +
+      (due ? " Dein letzter Export ist über 7 Tage her." : "")
+    : "Dein letzter Export ist über 7 Tage her (oder es wurde noch nicht exportiert). Exportiere deine Themen regelmässig zur Sicherheit.";
+
+  return [element("section", [
+    element("h2", ios ? "Hinweis für iPhone / iPad" : "Export-Erinnerung"),
+    element("p", text),
+    element("div", actions, "knoepfe"),
   ], "bereich hinweis-box")];
 }
 
@@ -101,6 +139,7 @@ async function boot(): Promise<void> {
     return;
   }
   await openFolder();
+  if (!tauri()) void requestStoragePersist();
   void runDailyBackup();
   showHome();
 }
