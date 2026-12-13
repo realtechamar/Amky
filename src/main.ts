@@ -11,7 +11,7 @@ import { needsInstall, tauri } from "./platform.ts";
 import { setupShell, showPage } from "./shell.ts";
 import { setupShortcuts } from "./shortcuts.ts";
 import { showStats } from "./stats-view.ts";
-import { getDataDir, getDevice, listChapters } from "./storage.ts";
+import { getDataDir, getDevice, listChapters, listMaterials } from "./storage.ts";
 import { setupTheme } from "./theme.ts";
 import { showFolder, type Place } from "./topic.ts";
 
@@ -28,7 +28,8 @@ const importer = createImportPanel(place, () => showCreate(place, (chapter) =>
 async function loadLibrary(): Promise<void> {
   try {
     await getDataDir(); // legt den Ordner an, falls er fehlt
-    library = buildLibrary(await listChapters());
+    const [chapters, materials] = await Promise.all([listChapters(), listMaterials()]);
+    library = buildLibrary(chapters, materials);
   } catch (error) {
     library = { ...buildLibrary([]), problems: [String(error)] };
   }

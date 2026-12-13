@@ -8,7 +8,7 @@ use tauri::ipc::Response;
 use tauri::{AppHandle, Manager, WebviewWindow};
 use tauri_plugin_dialog::{DialogExt, FilePath};
 
-const SUBFOLDERS: [&str; 5] = ["inhalte", "bilder", "audio", "fortschritt", "import"];
+const SUBFOLDERS: [&str; 6] = ["inhalte", "bilder", "audio", "fortschritt", "import", "material"];
 
 /// Beide liegen im Einstellungsordner der App, weil sie nur für dieses Gerät gelten.
 const DIR_SETTING: &str = "datenordner.txt";
@@ -130,13 +130,149 @@ pub fn delete_chapter(app: AppHandle, path: String) -> Result<(), String> {
     delete_file(&root, &file).map_err(|e| describe(&file, e))
 }
 
-/// Löscht ein Audio oder Bild, das kein Kapitel mehr braucht.
+/// Löscht ein Audio, Bild oder eine Materialdatei, die nicht mehr gebraucht wird.
 #[tauri::command]
 pub fn delete_media(app: AppHandle, path: String) -> Result<(), String> {
     let file = media_file(&app, &path)?;
-    // is_media_path hat geprüft, dass der erste Teil bilder oder audio ist.
+    // is_media_path hat geprüft, dass der erste Teil bilder, audio oder material ist.
     let folder = Path::new(&path).iter().next().unwrap_or_default();
     delete_file(&configured_dir(&app)?.join(folder), &file).map_err(|e| describe(&file, e))
+}
+
+/// Alle gespeicherten Material-Einträge (nur JSON-Dateien in `material/`).
+#[tauri::command]
+pub fn list_materials(app: AppHandle) -> Result<Vec<StoredFile>, String> {
+    let dir = configured_dir(&app)?;
+    prepare(&dir)?;
+    let root = dir.join("material");
+    let mut files = Vec::new();
+    for entry in fs::read_dir(&root).map_err(|e| describe(&root, e))? {
+        let entry = entry.map_err(|e| describe(&root, e))?;
+        let path = entry.path();
+        if entry.file_type().map_err(|e| describe(&path, e))?.is_file()
+            && path.extension().is_some_and(|e| e.eq_ignore_ascii_case("json"))
+        {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let text = fs::read(&path).ok();
+            files.push((name, text.map(|b| String::from_utf8_lossy(&b).into_owned())));
+        }
+    }
+    Ok(files)
+}
+
+/// Speichert einen Material-Eintrag als eigene JSON-Datei in `material/<id>.json`.
+#[tauri::command]
+pub fn save_material(app: AppHandle, id: String, json: String) -> Result<(), String> {
+    let dir = configured_dir(&app)?;
+    prepare(&dir)?;
+    let file = material_json_file(&dir, &id)?;
+    write_atomic(&file, &json).map_err(|e| describe(&file, e))
+}
+
+/// Löscht einen Material-Eintrag (`material/<id>.json`).
+#[tauri::command]
+pub fn delete_material(app: AppHandle, id: String) -> Result<(), String> {
+    let dir = configured_dir(&app)?;
+    let root = dir.join("material");
+    let file = material_json_file(&dir, &id)?;
+    delete_file(&root, &file).map_err(|e| describe(&file, e))
+}
+
+/// Öffnet eine gespeicherte Materialdatei (z. B. PDF) mit dem Standardprogramm.
+/// Ausführbare Programme und Skripte werden blockiert.
+#[tauri::command]
+pub fn open_material_file(app: AppHandle, path: String) -> Result<(), String> {
+    if !is_safe_material_file_path(&path) {
+        return Err("Dieser Dateityp darf aus Sicherheitsgründen nicht direkt geöffnet werden.".into());
+    }
+    let file = configured_dir(&app)?.join(&path);
+    if !file.is_file() {
+        return Err(format!("Datei fehlt: {path}"));
+    }
+    if cfg!(mobile) {
+        return Err(format!("Datei liegt im Datenordner unter: {path}"));
+    }
+    open_with_os(file.as_os_str())
+}
+
+/// Öffnet einen sicheren Web-Link (nur http/https) im Standardbrowser.
+#[tauri::command]
+pub fn open_url(url: String) -> Result<(), String> {
+    let trimmed = url.trim();
+    if !is_safe_http_url(trimmed) {
+        return Err("Nur Links mit http:// oder https:// dürfen geöffnet werden.".into());
+    }
+    if cfg!(mobile) {
+        return Err(format!("Öffne diese Adresse im Browser: {trimmed}"));
+    }
+    open_with_os(trimmed.as_ref())
+}
+
+fn open_with_os(target: &std::ffi::OsStr) -> Result<(), String> {
+    let mut command = if cfg!(windows) {
+        let mut cmd = std::process::Command::new("rundll32");
+        cmd.arg("url.dll,FileProtocolHandler");
+        cmd
+    } else if cfg!(target_os = "macos") {
+        std::process::Command::new("open")
+    } else {
+        std::process::Command::new("xdg-open")
+    };
+    command
+        .arg(target)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("Lässt sich nicht öffnen: {e}"))
+}
+
+fn material_json_file(dir: &Path, id: &str) -> Result<PathBuf, String> {
+    let valid = !id.is_empty()
+        && id.len() <= 80
+        && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    if !valid {
+        return Err(format!("{id}: ungültige Material-ID"));
+    }
+    Ok(dir.join("material").join(format!("{id}.json")))
+}
+
+fn is_safe_http_url(url: &str) -> bool {
+    let lower = url.to_ascii_lowercase();
+    (lower.starts_with("http://") || lower.starts_with("https://"))
+        && !url.chars().any(|c| c.is_control())
+}
+
+const BLOCKED_EXTENSIONS: [&str; 37] = [
+    "exe", "msi", "msp", "bat", "cmd", "com", "scr", "pif", "cpl", "dll", "sys",
+    "ps1", "psm1", "psd1", "vbs", "vbe", "js", "jse", "mjs", "cjs", "wsf", "wsh", "hta",
+    "lnk", "reg", "inf", "jar", "sh", "bash", "zsh", "ksh", "csh", "command", "appimage",
+    "deb", "rpm", "html",
+];
+
+fn is_safe_material_file_path(path: &str) -> bool {
+    let mut parts = Path::new(path).components();
+    if parts.next() != Some(Component::Normal("material".as_ref()))
+        || parts.next() != Some(Component::Normal("dateien".as_ref()))
+    {
+        return false;
+    }
+    let Some(Component::Normal(file_name)) = parts.next() else {
+        return false;
+    };
+    if parts.next().is_some() {
+        return false;
+    }
+    let Some(ext) = Path::new(file_name).extension().and_then(|e| e.to_str()) else {
+        return false;
+    };
+    let ext = ext.to_ascii_lowercase();
+    !ext.is_empty()
+        && ext != "htm"
+        && ext != "xhtml"
+        && ext != "apk"
+        && ext != "dmg"
+        && ext != "pkg"
+        && ext != "ipa"
+        && !BLOCKED_EXTENSIONS.contains(&ext.as_str())
 }
 
 /// Nur Lerndateien innerhalb von `inhalte/`
@@ -295,13 +431,16 @@ fn copy(source: &Path, target: &Path) -> io::Result<()> {
 
 fn media_file(app: &AppHandle, path: &str) -> Result<PathBuf, String> {
     if !is_media_path(path) {
-        return Err(format!("{path}: kein Pfad in bilder/ oder audio/"));
+        return Err(format!("{path}: kein Pfad in bilder/, audio/ oder material/dateien/"));
     }
     Ok(configured_dir(app)?.join(path))
 }
 
-/// Verhindert, dass Lerndateien auf Dateien ausserhalb von `bilder/` und `audio/` zeigen.
+/// Verhindert, dass Dateien ausserhalb von `bilder/`, `audio/` und `material/dateien/` gelesen/geschrieben werden.
 fn is_media_path(path: &str) -> bool {
+    if is_safe_material_file_path(path) {
+        return true;
+    }
     let mut parts = Path::new(path).components();
     let folder = parts.next();
     ["bilder", "audio"].iter().any(|name| folder == Some(Component::Normal(name.as_ref())))
@@ -531,10 +670,27 @@ mod tests {
         assert!(is_media_path("bilder/a.png"));
         assert!(is_media_path("bilder/netz/a.png"));
         assert!(is_media_path("audio/bash/a.mp3"));
+        assert!(is_media_path("material/dateien/skript-12345678.pdf"));
+        assert!(!is_media_path("material/dateien/programm.exe"));
+        assert!(!is_media_path("material/dateien/skript.ps1"));
+        assert!(!is_media_path("material/a.json"));
         assert!(!is_media_path("bilder/../fortschritt/a.json"));
         assert!(!is_media_path("inhalte/a.png"));
         assert!(!is_media_path("/bilder/a.png"));
         assert!(!is_media_path(""));
+    }
+
+    #[test]
+    fn urls_and_material_files_are_checked() {
+        assert!(is_safe_http_url("https://www.youtube.com/watch?v=123"));
+        assert!(is_safe_http_url("http://example.com"));
+        assert!(!is_safe_http_url("file:///C:/Windows/cmd.exe"));
+        assert!(!is_safe_http_url("javascript:alert(1)"));
+        assert!(!is_safe_http_url("https://example.com\nrm -rf /"));
+        assert!(is_safe_material_file_path("material/dateien/notizen-abc.pdf"));
+        assert!(!is_safe_material_file_path("material/dateien/test.bat"));
+        assert!(!is_safe_material_file_path("material/dateien/sub/test.pdf"));
+        assert!(!is_safe_material_file_path("material/dateien/../x.pdf"));
     }
 
     #[test]

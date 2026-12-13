@@ -2,6 +2,7 @@
 // Die Schlüssel sind die Pfade, die die Dateien im Datenordner hätten.
 import { audioType } from "./format.ts";
 import type { StoredFile } from "./library.ts";
+import { isSafeUrl, isValidMaterialFilePath } from "./material.ts";
 
 const STORE = "dateien";
 const DEVICE = "einstellungen/geraetename";
@@ -127,6 +128,60 @@ export const webCommands = {
 
   delete_media: async ({ path }: { path: string }) => {
     await run("readwrite", (store) => store.delete(path));
+  },
+
+  list_materials: async () => {
+    const entries = await list("material");
+    // Nur direkte JSON-Dateien in material/, keine kopierten Dateien aus material/dateien/
+    return entries.filter(([path]) => !path.includes("/") && /\.json$/i.test(path));
+  },
+
+  save_material: async ({ id, json }: { id: string; json: string }) => {
+    await write(`material/${id}.json`, json);
+  },
+
+  delete_material: async ({ id }: { id: string }) => {
+    await run("readwrite", (store) => store.delete(`material/${id}.json`));
+  },
+
+  open_material_file: async ({ path }: { path: string }) => {
+    if (!isValidMaterialFilePath(path)) {
+      throw "Dieser Dateityp darf aus Sicherheitsgründen nicht direkt geöffnet werden.";
+    }
+    const bytes = await webCommands.read_media({ path });
+    const name = path.split("/").pop()!;
+    const ext = name.split(".").pop()?.toLowerCase() ?? "";
+    const mime: Record<string, string> = {
+      pdf: "application/pdf",
+      png: "image/png",
+      jpg: "image/jpeg",
+      jpeg: "image/jpeg",
+      gif: "image/gif",
+      webp: "image/webp",
+      svg: "image/svg+xml",
+      txt: "text/plain;charset=utf-8",
+      md: "text/plain;charset=utf-8",
+      csv: "text/csv;charset=utf-8",
+      mp3: "audio/mpeg",
+      wav: "audio/wav",
+    };
+    const type = mime[ext] ?? "application/octet-stream";
+    const url = URL.createObjectURL(new Blob([bytes], { type }));
+    if (ext in mime) {
+      window.open(url, "_blank", "noopener");
+    } else {
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = name;
+      link.click();
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  },
+
+  open_url: async ({ url }: { url: string }) => {
+    const trimmed = url.trim();
+    if (!isSafeUrl(trimmed)) throw "Nur Links mit http:// oder https:// dürfen geöffnet werden.";
+    window.open(trimmed, "_blank", "noopener,noreferrer");
   },
 
   load_progress: async () => {

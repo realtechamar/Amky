@@ -74,14 +74,18 @@ export function showQuiz(folder: Folder, back: () => void): void {
     const percent = Math.round((points / questions.length) * 100);
     const again = button("Nochmals", () => run(questions), "primaer");
     const status = element("p", "", "fehler");
-    status.role = "alert";
+    status.hidden = true;
     updateProgress((own) =>
       addActivity(own.days, dayKey(new Date()), "quiz", {
         correct: points,
         total: questions.length,
         seconds,
       }),
-    ).catch((error) => (status.textContent = `Ergebnis nicht gespeichert: ${error}`));
+    ).catch((error) => {
+      status.textContent = `Ergebnis nicht gespeichert: ${error}`;
+      status.role = "alert";
+      status.hidden = false;
+    });
     showPage([
       pageTitle(place, `${points} von ${questions.length} Punkten`, `Trefferquote ${percent} %`),
       status,

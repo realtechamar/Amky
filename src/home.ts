@@ -33,7 +33,7 @@ export function homeView(
   mixButton.disabled = !hasCards;
   return [
     element("div", [element("h1", "Was möchtest du lernen?"), mixButton], "kopfzeile"),
-    topicGrid(foldersIn(library.chapters, []), actions.openTopic),
+    topicGrid(foldersIn(library.chapters, [], library.materials), actions.openTopic),
     ...problems(library.problems),
     element("div", [importPanel, statsPanel(actions.openStats), aiGuide()], "bereiche"),
     element("footer", [

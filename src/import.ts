@@ -60,7 +60,7 @@ export function createImportPanel(place: Place, openCreate: () => void): ImportP
   async function save(chapter: Chapter, json: string, replace: boolean): Promise<Report> {
     try {
       const path = await saveChapter(chapter, json, replace);
-      return chapterReport(chapter, true, element("p", `Gespeichert: ${path}`));
+      return chapterReport(chapter, true, savedPathLine(path));
     } catch (error) {
       return failure("Speichern fehlgeschlagen", [String(error)]);
     }
@@ -119,7 +119,7 @@ export function createImportPanel(place: Place, openCreate: () => void): ImportP
     }
     await saveMedia(paths[0], file);
     return {
-      node: element("div", [element("h3", file.name), element("p", `Gespeichert: ${paths[0]}`)]),
+      node: element("div", [element("h3", file.name), savedPathLine(paths[0])]),
       saved: true,
     };
   }
@@ -157,13 +157,13 @@ export function createImportPanel(place: Place, openCreate: () => void): ImportP
 
   /** „Wohin?“: pro Lerndatei Thema und Unterthema, vorausgewählt ist, was in der Datei steht */
   function askPlace(incoming: Incoming[], media: File[], failed: Report[]): void {
-    const { chapters } = place.library();
+    const { chapters, materials } = place.library();
     const status = element("div");
     status.role = "status";
     const entries = incoming.map((entry) => {
       const { chapter } = entry;
       const picker = createFolderPicker(2);
-      picker.update(chapters, [chapter.topic, chapter.subtopic]);
+      picker.update(chapters, [chapter.topic, chapter.subtopic], materials);
       const content = `${plural(chapter.cards.length, "Karte", "Karten")} und ` +
         plural(chapter.quiz.length, "Quizfrage", "Quizfragen");
       const node = element("section", [
@@ -231,6 +231,13 @@ export function createImportPanel(place: Place, openCreate: () => void): ImportP
     output,
   ], "bereich");
   return { panel, clear: () => output.replaceChildren(...(reports = [])) };
+}
+
+/** Kompakter Pfad mit Ellipsis und vollständigem Pfad im Tooltip */
+function savedPathLine(path: string): HTMLElement {
+  const code = element("code", path, "pfad-kurz");
+  code.title = path;
+  return element("p", ["Gespeichert: ", code], "pfad-zeile");
 }
 
 /** Die Lerndatei mit dem gewählten Ordner. Ohne Änderung bleibt sie Zeichen für Zeichen gleich. */

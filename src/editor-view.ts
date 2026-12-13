@@ -42,7 +42,7 @@ const drafts = new Map<string, Editor>();
 export function showCreate(place: Place, onSaved: (chapter: Chapter) => void, back: () => void): void {
   newDraft ??= createEditor(place, null);
   newDraft.onSaved = onSaved;
-  newDraft.picker.update(place.library().chapters);
+  newDraft.picker.update(place.library().chapters, [], place.library().materials);
   showPage([pageTitle("Eigene Themen", "Thema erstellen", HINT), newDraft.form], back);
 }
 
@@ -64,7 +64,7 @@ export async function showEdit(
   const editor = resumed ?? createEditor(place, { chapter: current, path });
   drafts.set(path, editor);
   editor.onSaved = onSaved;
-  editor.picker.update(place.library().chapters, resumed ? [] : titles(current));
+  editor.picker.update(place.library().chapters, resumed ? [] : titles(current), place.library().materials);
 
   const unsaved = element("section", [
     element("p", "Du hast dieses Kapitel schon bearbeitet, aber noch nicht gespeichert."),
@@ -240,7 +240,10 @@ function audioField(saved: string | undefined, onChange: () => void) {
     const chosen = input.files?.[0];
     if (!chosen) return;
     const valid = /\.(mp3|wav)$/i.test(chosen.name) && chosen.size > 0;
-    if (valid) file = chosen;
+    if (valid) {
+      file = chosen;
+      onChange();
+    }
     input.value = ""; // damit dieselbe Datei erneut gewählt werden kann
     show(valid ? "" : `${chosen.name} ist keine MP3- oder WAV-Datei oder leer.`);
   });

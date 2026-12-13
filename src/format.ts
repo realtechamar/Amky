@@ -61,7 +61,7 @@ export const audioType = (path: string) => (/\.wav$/i.test(path) ? "audio/wav" :
 export function parseChapter(json: string): ParseResult {
   let data: unknown;
   try {
-    data = JSON.parse(json);
+    data = JSON.parse(json.replace(/^\uFEFF/, ""));
   } catch {
     return { ok: false, errors: ["Die Datei ist kein gültiges JSON."] };
   }

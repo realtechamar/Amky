@@ -1,6 +1,7 @@
 // Alle gespeicherten Kapitel und ihre Ordnung: Thema → Unterthema → Kapitel
 import { plural } from "./dom.ts";
 import { parseChapter, type Chapter } from "./format.ts";
+import { parseMaterial, type MaterialItem } from "./material.ts";
 import { tokenize } from "./text.ts";
 
 /** Pfad und Inhalt einer gespeicherten Datei; null = nicht lesbar */
@@ -10,6 +11,8 @@ export interface Library {
   chapters: Chapter[];
   /** Wo jedes Kapitel liegt, relativ zu `inhalte/` */
   paths: Map<Chapter, string>;
+  /** Material-Einträge (Dateien, Links, Notizen) auf Themen- und Unterthemen-Ebene */
+  materials: MaterialItem[];
   /** Dateien, die nicht geladen wurden, mit Grund */
   problems: string[];
 }
@@ -40,9 +43,10 @@ export const formatPath = (path: string[]) => path.join(" · ");
 
 export const allIds = ({ cards, quiz }: Chapter) => [...cards, ...quiz].map(({ id }) => id);
 
-export function buildLibrary(files: StoredFile[]): Library {
+export function buildLibrary(files: StoredFile[], materialFiles: StoredFile[] = []): Library {
   const chapters: Chapter[] = [];
   const paths = new Map<Chapter, string>();
+  const materials: MaterialItem[] = [];
   const problems: string[] = [];
   const sorted = [...files].sort(([a], [b]) => compare(a, b));
 
@@ -66,11 +70,25 @@ export function buildLibrary(files: StoredFile[]): Library {
     paths.set(result.chapter, path);
   }
 
+  for (const [path, json] of [...materialFiles].sort(([a], [b]) => compare(a, b))) {
+    if (json === null) {
+      problems.push(`material/${path}: Datei ist nicht lesbar.`);
+      continue;
+    }
+    const item = parseMaterial(json);
+    if (!item) {
+      problems.push(`material/${path}: Ungültiges Material-Format.`);
+      continue;
+    }
+    materials.push(item);
+  }
+
   chapters.sort((a, b) => {
     const other = titles(b);
     return titles(a).reduce((order, title, i) => order || compare(title, other[i]), 0);
   });
-  return { chapters, paths, problems };
+  materials.sort((a, b) => compare(a.title, b.title));
+  return { chapters, paths, materials, problems };
 }
 
 /** Beschreibt die erste id, die schon in einem anderen Kapitel vorkommt, oder null. */
@@ -151,14 +169,28 @@ export function topicOrigin(
   return others.every((id) => lessonIds.has(id)) ? "Vorinstalliert" : "Importiert";
 }
 
-/** Die Ordner direkt unterhalb eines Pfads. */
-export function foldersIn(chapters: Chapter[], path: string[]): Folder[] {
+/** Die Ordner direkt unterhalb eines Pfads (inkl. Ordner, die nur noch Material enthalten). */
+export function foldersIn(
+  chapters: Chapter[],
+  path: string[],
+  materials: readonly MaterialItem[] = [],
+): Folder[] {
   const folders = new Map<string, Folder>();
+  const add = (name: string): Folder => {
+    const existing = [...folders.values()].find((folder) => sameName(folder.name, name));
+    if (existing) return existing;
+    const created: Folder = { name, path: [...path, name], chapters: [] };
+    folders.set(name, created);
+    return created;
+  };
   for (const chapter of chaptersIn(chapters, path)) {
     const name = titles(chapter)[path.length];
-    const folder = folders.get(name) ?? { name, path: [...path, name], chapters: [] };
-    folder.chapters.push(chapter);
-    folders.set(name, folder);
+    add(name).chapters.push(chapter);
   }
-  return [...folders.values()];
+  for (const item of materials) {
+    if (item.path.length > path.length && path.every((part, i) => sameName(item.path[i], part))) {
+      add(item.path[path.length]);
+    }
+  }
+  return [...folders.values()].sort((a, b) => compare(a.name, b.name));
 }

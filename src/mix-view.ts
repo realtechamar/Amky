@@ -6,7 +6,7 @@ import { foldersIn } from "./library.ts";
 import { collectMixGroups, interleaveCards, subtopicKey, type MixedCard } from "./mix.ts";
 import { addActivity, setSchedule, type CardProgress, type Direction } from "./progress.ts";
 import { readProgress, updateProgress } from "./progress-store.ts";
-import { getFlaggedCards, unflagCard } from "./ranked-store.ts";
+import { flagCard, getFlaggedCards, unflagCard } from "./ranked-store.ts";
 import { richText } from "./render.ts";
 import { showPage } from "./shell.ts";
 import { withKey } from "./shortcuts.ts";
@@ -193,14 +193,17 @@ export async function showMix(
     const labels = new Map(mixed.map((entry) => [entry.card.id, entry.label]));
     const round = new CardRound(mixed.map((entry) => entry.card));
     const status = element("p", "", "fehler");
-    status.role = "alert";
+    status.hidden = true;
     const stopwatch = new Stopwatch();
 
     const rate = (known: boolean) => {
       const now = new Date();
       const currentId = round.current?.id;
       const card = round.answer(known);
-      if (known && currentId) unflagCard(currentId);
+      if (currentId) {
+        if (known) unflagCard(currentId);
+        else flagCard(currentId);
+      }
       const activity = {
         correct: card && known ? 1 : 0,
         total: card ? 1 : 0,
@@ -213,8 +216,16 @@ export async function showMix(
         if (card && schedule) setSchedule(own.cards, card.id, side, schedule);
         addActivity(own.days, dayKey(now), "cards", activity);
       }).then(
-        () => (status.textContent = ""),
-        (error) => (status.textContent = `Fortschritt nicht gespeichert: ${error}`),
+        () => {
+          status.textContent = "";
+          status.hidden = true;
+          status.removeAttribute("role");
+        },
+        (error) => {
+          status.textContent = `Fortschritt nicht gespeichert: ${error}`;
+          status.role = "alert";
+          status.hidden = false;
+        },
       );
       showCard();
     };

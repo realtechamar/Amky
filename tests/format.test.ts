@@ -16,8 +16,8 @@ function errorsAfter(change: (data: any) => void): string[] {
   return result.ok ? [] : result.errors;
 }
 
-test("Testdatei ist gültig", () => {
-  const result = parseChapter(json);
+test("Testdatei ist gültig (auch mit UTF-8-BOM)", () => {
+  const result = parseChapter(`\uFEFF${json}`);
   assert.ok(result.ok);
   assert.equal(result.chapter.topic, "Bash");
   assert.equal(result.chapter.cards.length, 10);

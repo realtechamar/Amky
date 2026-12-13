@@ -1,15 +1,16 @@
-// Ordnerseite: Unterthemen oder Kapitel, „Hier lernen“ für alles darunter, Auswahl Lernkarten/Quiz
+// Ordnerseite: links Unterthemen/Kapitel (max. 2 + Mehr + Suche), rechts Material; darunter „Hier lernen“
 import { showAudio } from "./audio-view.ts";
 import { showCards } from "./cards-view.ts";
 import { button, choice, element, pageTitle, plural } from "./dom.ts";
-import { CHAPTER_DEPTH, countContent, folderAt, foldersIn, formatPath, titles, type Folder, type Library } from "./library.ts";
 import { showEdit } from "./editor-view.ts";
 import { showGames } from "./games-view.ts";
+import { CHAPTER_DEPTH, countContent, folderAt, foldersIn, formatPath, titles, type Folder, type Library } from "./library.ts";
 import { deleteControl, showMove, showRename } from "./manage-view.ts";
+import { materialPanel } from "./material-view.ts";
 import { showMix } from "./mix-view.ts";
 import { startTimer, timerPanel } from "./pomodoro-view.ts";
-import { showQuiz } from "./quiz-view.ts";
 import { resetCardProgress } from "./progress-store.ts";
+import { showQuiz } from "./quiz-view.ts";
 import { clearFlagged } from "./ranked-store.ts";
 import { showRanked } from "./ranked-view.ts";
 import { resetControl } from "./reset.ts";
@@ -22,6 +23,11 @@ export interface Place {
   reload: () => Promise<void>;
   home: () => void;
 }
+
+const VISIBLE_SUBFOLDERS = 2;
+
+/** Merkt sich pro Ordnerpfad, ob „Mehr“ aufgeklappt ist. */
+const expandedFolders = new Set<string>();
 
 /** Kachel für ein Thema, Unterthema oder Kapitel */
 export function folderTile(folder: Folder, open: () => void, ...extra: Node[]): HTMLElement {
@@ -36,7 +42,7 @@ export function folderTile(folder: Folder, open: () => void, ...extra: Node[]): 
 
 /** „Zurück“ führt immer in den Ordner darüber, vom Thema zur Startseite. */
 export function showFolder(place: Place, path: string[]): void {
-  const { chapters } = place.library();
+  const { chapters, materials } = place.library();
   const folder = folderAt(chapters, path);
   const parent = path.slice(0, -1);
   const here = () => showFolder(place, path);
@@ -48,11 +54,14 @@ export function showFolder(place: Place, path: string[]): void {
   const quiz = folder.chapters.some((chapter) => chapter.quiz.length > 0);
   const audio = folder.chapters.some((chapter) => chapter.audio);
 
-  const content = isChapter ? [] : [element("section", [
-    element("h2", path.length === 1 ? "Unterthemen" : "Kapitel"),
-    element("div", foldersIn(chapters, path).map((part) =>
-      folderTile(part, () => showFolder(place, part.path))), "kacheln"),
-  ])];
+  const subSection = isChapter
+    ? []
+    : [
+        element("div", [
+          subfolderSection(place, path, foldersIn(chapters, path, materials)),
+          materialPanel(place, path, here),
+        ], "ordner-geteilt"),
+      ];
 
   const manage = element("section", [], "verwalten");
   const open = (moved: string[]) => showFolder(place, moved);
@@ -79,7 +88,7 @@ export function showFolder(place: Place, path: string[]): void {
 
   showPage([
     pageTitle(["Themen", ...parent].join(" · "), folder.name, countContent(folder).join(" und ")),
-    ...content,
+    ...subSection,
     element("section", [
       element("h2", "Hier lernen"),
       element("p", isChapter ? "Nur dieses Kapitel" : `Alles aus „${folder.name}“`, "hinweis"),
@@ -106,6 +115,74 @@ export function showFolder(place: Place, path: string[]): void {
     ]),
     manage,
   ], back);
+}
+
+/** Linker Bereich auf Themen- und Unterthemen-Seiten: höchstens 2 Kacheln + „Mehr“ + Suchfeld bei vielen Einträgen. */
+function subfolderSection(place: Place, path: string[], parts: Folder[]): HTMLElement {
+  const isTopic = path.length === 1;
+  const heading = isTopic ? "Unterthemen" : "Kapitel";
+  const singular = isTopic ? "weiteres Unterthema" : "weiteres Kapitel";
+  const many = isTopic ? "weitere Unterthemen" : "weitere Kapitel";
+  const key = formatPath(path);
+
+  const grid = element("div", [], "kacheln unterordner-kacheln");
+  const search = element("input", "", "feld suchfeld");
+  search.type = "search";
+  search.placeholder = `${heading} durchsuchen …`;
+  search.ariaLabel = `${heading} durchsuchen`;
+  search.autocomplete = "off";
+
+  const render = () => {
+    const query = search.value.trim().toLowerCase();
+    const filtered = query
+      ? parts.filter((part) => part.name.toLowerCase().includes(query))
+      : parts;
+
+    if (parts.length === 0) {
+      grid.replaceChildren(
+        element("p", isTopic ? "Noch keine Unterthemen vorhanden." : "Noch keine Kapitel vorhanden.", "hinweis"),
+      );
+      return;
+    }
+
+    if (filtered.length === 0) {
+      grid.replaceChildren(element("p", `Kein Treffer für „${search.value.trim()}“.`, "hinweis"));
+      return;
+    }
+
+    const isExpanded = expandedFolders.has(key);
+    const shown = query || isExpanded ? filtered : filtered.slice(0, VISIBLE_SUBFOLDERS);
+    grid.replaceChildren(
+      ...shown.map((part) => folderTile(part, () => showFolder(place, part.path))),
+    );
+
+    if (!query && filtered.length > VISIBLE_SUBFOLDERS) {
+      const hidden = filtered.length - VISIBLE_SUBFOLDERS;
+      const more = button("", () => {
+        if (expandedFolders.has(key)) expandedFolders.delete(key);
+        else expandedFolders.add(key);
+        render();
+        grid.querySelector<HTMLElement>(".mehr")?.focus();
+      }, "kachel mehr");
+      more.ariaExpanded = String(isExpanded);
+      more.append(
+        element("span", isExpanded ? "Weniger" : "Mehr", "kachel-name"),
+        element("span", isExpanded
+          ? `Nur ${VISIBLE_SUBFOLDERS} ${heading} zeigen`
+          : plural(hidden, singular, many), "kachel-info"),
+      );
+      grid.append(more);
+    }
+  };
+
+  search.addEventListener("input", render);
+  render();
+
+  return element("section", [
+    element("h2", heading),
+    ...(parts.length > VISIBLE_SUBFOLDERS ? [search] : []),
+    grid,
+  ], "unterordner-bereich");
 }
 
 function showClassic(folder: Folder, back: () => void): void {
