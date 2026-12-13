@@ -1,12 +1,13 @@
 // Einstellungen: Datenordner und Gerätename. Beides gilt nur für dieses Gerät.
+import { formatBackupDate, formatBackupName, formatBackupSize } from "./backup.ts";
 import { deviceForm } from "./device.ts";
-import { element, pageTitle } from "./dom.ts";
+import { button, element, pageTitle, plural } from "./dom.ts";
 import { hasDataFolder } from "./platform.ts";
 import { afterUpdates, resetAllProgress } from "./progress-store.ts";
 import { clearFlagged } from "./ranked-store.ts";
-import { resetControl } from "./reset.ts";
+import { confirmControl, resetControl } from "./reset.ts";
 import { showPage } from "./shell.ts";
-import { getDataDir, getDevice, setDataDir } from "./storage.ts";
+import { createBackup, getDataDir, getDevice, listBackups, restoreBackup, setDataDir } from "./storage.ts";
 
 interface Changes {
   onFolder: () => Promise<void>;
@@ -35,6 +36,7 @@ export function showSettings(device: string, changes: Changes, back: () => void)
           },
         ),
       ], "bereich"),
+      backupSection(changes.onFolder),
     ], "bereiche"),
   ], back);
 }
@@ -79,4 +81,87 @@ function folderForm(onChanged: Changes["onFolder"]): HTMLFormElement {
     }
   });
   return form;
+}
+
+function backupSection(onRestored: Changes["onFolder"]): HTMLElement {
+  const folderHint = element("p", "", "hinweis");
+  const status = element("p", "", "hinweis");
+  status.ariaLive = "polite";
+  const list = element("div", [], "backup-liste");
+
+  const showStatus = (message: string, failed = false) => {
+    status.textContent = message;
+    status.className = failed ? "fehler" : "hinweis";
+  };
+
+  const nowButton = button("Backup jetzt", async () => {
+    nowButton.disabled = true;
+    showStatus("Backup wird erstellt …");
+    try {
+      const [name, size] = await afterUpdates(async () => {
+        const [, current] = await listBackups();
+        const names = current.map(([entry]) => entry);
+        return createBackup(formatBackupName(new Date(), names));
+      });
+      await refresh();
+      showStatus(`Backup erstellt: ${name} (${formatBackupSize(size)}).`);
+    } catch (error) {
+      showStatus(`Backup fehlgeschlagen: ${error}`, true);
+    } finally {
+      nowButton.disabled = false;
+    }
+  }, "primaer");
+
+  async function refresh(): Promise<void> {
+    try {
+      const [dir, backups] = await listBackups();
+      folderHint.textContent = `Speicherort (ausserhalb von LernApp): ${dir}`;
+      if (backups.length === 0) {
+        list.replaceChildren(element("p", "Noch keine Backups vorhanden.", "hinweis"));
+        return;
+      }
+      list.replaceChildren(
+        ...backups.map(([name, size]) =>
+          element("div", [
+            element("div", [
+              element("strong", formatBackupDate(name)),
+              element("span", `${name} · ${formatBackupSize(size)}`, "kachel-info"),
+            ], "backup-info"),
+            confirmControl(
+              "Wiederherstellen",
+              `Stand vom ${formatBackupDate(name)} wiederherstellen? Vorher wird automatisch ein Backup des aktuellen Stands angelegt. Audio und Material bleiben unverändert.`,
+              async () => {
+                const [restored, safety] = await afterUpdates(async () => {
+                  const [, current] = await listBackups();
+                  const safetyName = formatBackupName(new Date(), current.map(([entry]) => entry));
+                  return restoreBackup(name, safetyName);
+                });
+                await onRestored();
+                await refresh();
+                showStatus(
+                  `Wiederhergestellt (${plural(restored, "Datei", "Dateien")}). Vorheriger Stand gesichert als ${safety}.`,
+                );
+              },
+              { confirm: "Ja, wiederherstellen", done: "", failed: "Wiederherstellen fehlgeschlagen" },
+            ),
+          ], "backup-zeile"),
+        ),
+      );
+    } catch (error) {
+      showStatus(`Backups konnten nicht geladen werden: ${error}`, true);
+    }
+  }
+
+  void refresh();
+
+  return element("section", [
+    element("h2", "Backups"),
+    element("p",
+      "Beim Start höchstens 1× pro Tag automatisch (inhalte und fortschritt, ohne Audio und Material). Die letzten 14 bleiben erhalten.",
+      "hinweis"),
+    folderHint,
+    element("div", [nowButton], "knoepfe"),
+    status,
+    list,
+  ], "bereich ki");
 }

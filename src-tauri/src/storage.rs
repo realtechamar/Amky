@@ -535,7 +535,7 @@ fn computer_name() -> Option<String> {
         .filter(|name| !name.is_empty())
 }
 
-fn configured_dir(app: &AppHandle) -> Result<PathBuf, String> {
+pub(crate) fn configured_dir(app: &AppHandle) -> Result<PathBuf, String> {
     match read_setting(app, DIR_SETTING)? {
         Some(path) => Ok(PathBuf::from(path)),
         None => {

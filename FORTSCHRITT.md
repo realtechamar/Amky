@@ -156,11 +156,28 @@ Stand: 13.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
   und vollständiger Browser-Test der gebauten v0.1.4-App (Mobil-Header, 4-Spalten-Statistik, Import-Pfad, abgebrochene Karte,
   2 Kacheln + Mehr + Suche, Material Link/Notiz/Datei + Bearbeiten/Löschen, Umbenennen inkl. Material) ohne Konsolenfehler.
 
+### Stufe 2 · A1 Automatische Backups (Helios, 13.12.2026)
+- **Automatisches tägliches Backup** (`src/backup.ts`, `src/main.ts`): Beim Start höchstens 1× pro Tag automatisch
+  (sobald mindestens ein Kapitel vorhanden ist) eine datierte Kopie von `inhalte/` und `fortschritt/` (ohne Audio,
+  ohne Material, ohne `.stversions`).
+- **Speicherort ausserhalb von LernApp:** Auf Desktop/Android in `<AppData>/backups/amky-JJJJ-MM-TT-HHMM.zip`
+  (`src-tauri/src/backup.rs`), damit Syncthing Backups nicht mitkopiert; in der PWA in IndexedDB unter `backups/`
+  (`src/storage-web.ts`).
+- **Rotation (14 behalten):** Behält die 14 neuesten Backups; gelöscht werden ausschliesslich Dateien im Backup-Ordner,
+  die exakt dem Muster `amky-JJJJ-MM-TT-HHMM.zip` (optional `-SS`) entsprechen. Fremde Dateien bleiben unberührt.
+- **Einstellungen (`src/settings.ts`):** Neuer Bereich «Backups» mit Speicherort, Knopf «Backup jetzt», Liste aller
+  Backups (Datum, Dateiname, Grösse) und «Wiederherstellen» mit Bestätigung. Vor jedem Wiederherstellen wird
+  automatisch zuerst ein Backup des aktuellen Stands angelegt; Zip-Slip und beschädigte Archive werden abgelehnt.
+- **Tests (TDD):** 7 neue Node-Tests (`tests/backup.test.ts`, gesamt 74/74 grün), 4 neue Rust-Tests in Temp-Ordnern
+  (Backup erstellen, Rotation 15 → 14, Wiederherstellen inkl. Sicherheits-Backup, Zip-Slip-Schutz; gesamt 16/16 grün),
+  `npm run build` (114 kB Start-Bundle) und kompletter Browser-Durchlauf (Backup jetzt, Umbenennen, Wiederherstellen inkl.
+  Sicherheits-Backup, Reload am selben Tag ohne Doppel-Backup, Hell/Dunkel, 0 Konsolenfehler).
+
 ## Läuft gerade
 
-**Stufe 2 ist geplant (Claude als Teamleiter, 13.12.2026).** Auftrag: [design/stufe-2.md](design/stufe-2.md).
-Helios programmiert, Redman nur bei Bedarf. Noch kein Code angefangen, alles ist auf `main`.
-Meilenstein: Ende Tag 1 Release v0.2.0 mit Priorität A (Backups, Export, Android-Schlüssel, iPhone, Offline).
+**Stufe 2 (Helios, 13.12.2026):** Auftrag [design/stufe-2.md](design/stufe-2.md).
+- **A1 (Automatische Backups)** ist fertig, getestet und auf `main`.
+- **Als Nächstes:** A2 (Export: lernapp-v1-ZIP + Anki-CSV + Re-Import-Test + iPhone-Teilen), dann A3–A5 für Release v0.2.0.
 
 **Zuletzt fertig, Version 0.1.4 (Helios, 13.12.2026):**
 - Alle fünf `/pruefen`-Verbesserungen, Material-Bereich + zweigeteilte Themen-/Unterthemenseite sowie Audit-Korrekturen für
@@ -198,7 +215,7 @@ Meilenstein: Ende Tag 1 Release v0.2.0 mit Priorität A (Backups, Export, Androi
 
 ## Als Nächstes
 
-1. Helios: Stufe 2 nach [design/stufe-2.md](design/stufe-2.md), Reihenfolge A1 → A5, dann B1 → B3, C nur bei Zeit.
+1. Helios: Stufe 2 nach [design/stufe-2.md](design/stufe-2.md), weiter mit A2 → A5 (A1 fertig), dann B1 → B3, C nur bei Zeit.
 2. Amar (blockiert A3/A4): Android-Schlüssel und GitHub-Secrets anlegen, HTTPS-Adresse für die iPhone-PWA wählen.
 3. Nach der Reise: Syncthing einrichten und mit zwei Geräten testen.
 
@@ -370,6 +387,14 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
   Verlassen einer Runde weiter unter «Fällige lernen» stehen, bis sie einmal gewusst wurden. FSRS selbst bleibt unverändert.
 - **Code-Splitting:** `highlight.js` und `katex` werden erst nachgeladen, wenn eine Karte tatsächlich einen Codeblock oder
   eine Formel enthält. Der PWA-Service-Worker nimmt die erzeugten Chunks automatisch mit in den Offline-Cache auf.
+- **ZIP-Modul `fflate` (JS) und minimales Standard-ZIP in Rust:** `fflate` wurde wie in `design/stufe-2.md` freigegeben
+  für Web/PWA-Backups und A2-Export/Import installiert (`package.json`). In Rust schreibt und prüft `src-tauri/src/backup.rs`
+  Standard-ZIPs (Methode 0 Store + IEEE CRC-32 + UTF-8-Flag) ohne neue Cargo-Crates.
+- **Backup-Kollision in derselben Minute:** Wird innerhalb derselben Minute ein zweites Backup ausgelöst (z. B. manuell
+  oder als Sicherheits-Backup vor «Wiederherstellen»), hängt Amky Sekunden an (`amky-JJJJ-MM-TT-HHMM-SS.zip`), damit
+  nichts überschrieben wird. Das Muster bleibt streng auf `amky-JJJJ-MM-TT-HHMM(-SS)?.zip` begrenzt.
+- **Automatisches Tages-Backup erst mit Inhalt:** Auf einer völlig leeren Neuinstallation ohne Kapitel wird beim Start
+  noch kein leeres Backup angelegt.
 
 ## Offene Punkte
 

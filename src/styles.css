@@ -1391,3 +1391,39 @@ pre code {
   background: light-dark(#f6f0e4, #33270f);
   color: light-dark(#6b4e16, #ecd39b);
 }
+
+/* Backups in den Einstellungen */
+
+.backup-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 0.85rem;
+}
+
+.backup-zeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--linie);
+  border-radius: 0.85rem;
+  background: var(--grund);
+}
+
+.backup-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.backup-zeile .zuruecksetzen {
+  margin-top: 0;
+}
+
+.backup-zeile .zuruecksetzen > p:empty {
+  display: none;
+}
