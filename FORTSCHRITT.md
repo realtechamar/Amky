@@ -163,7 +163,12 @@ Nichts. Es gibt keinen angefangenen Code, alles ist auf `main`.
 **Zuletzt fertig, Version 0.1.4 (Helios, 13.12.2026):**
 - Alle fünf `/pruefen`-Verbesserungen, Material-Bereich + zweigeteilte Themen-/Unterthemenseite sowie Audit-Korrekturen für
   Import, Bearbeiten, Verschieben und Löschen umgesetzt und vollständig getestet.
-- Windows-Installer (`Amky_0.1.4_x64-setup.exe`), Android-APK, Linux-`.deb` und iPhone-PWA-ZIP im GitHub-Release `v0.1.4`.
+- **Release veröffentlicht:** [v0.1.4](https://github.com/realtechamar/Amky/releases/tag/v0.1.4) mit
+  `Amky_0.1.4_Windows-Setup.exe`, `Amky_0.1.4_Android.apk`, `Amky_0.1.4_amd64.deb` und `Amky_0.1.4_iPhone-PWA.zip`.
+- **CI-Lauf [49102716134](https://github.com/realtechamar/Amky/actions/runs/49102716134):** `linux`, `android` sowie alle
+  vier `linux-test`-Läufe (Ubuntu & Xubuntu, 24.04 & 26.04) grün. Im `android-test` liefen Start, Zurück-Taste nach
+  Neuaufbau, JSON-/MP3-Import, Lernkarten und Ebenen-Zurück grün; erst `Audio` lag durch Material + neue Modi unterhalb
+  des sichtbaren Bereichs. `scripts/android-test.py` scrollt dort jetzt mit `reach(...)` nach.
 
 **Zuletzt fertig, Version 0.1.3 (Redman, 13.12.2026):**
 - Startseite: Bereich „Mit KI lernen“ (`src/ai-guide.ts`) mit Kurzanleitung und „Prompt kopieren“. Der Prompt kommt beim
@@ -215,8 +220,9 @@ Dinge, die nur du machen kannst:
   auch, verlangt bei einem privaten Repo aber ein Bezahl-Abo.
 - **Auf dem iPhone testen:** Adresse in Safari öffnen, „Teilen“ → „Zum Home-Bildschirm“, dann dort: Lerndatei und MP3
   importieren, Audio abspielen, Flugmodus, „Herunterladen“ in die Dateien-App.
-- **Neue Modi & Material ausprobieren (Release v0.1.4):** Ranked-Modus, Mix-Modus, Minispiele (Memory & Lückentext) sowie
-  den neuen Material-Bereich und die zweigeteilte Themenseite mit dem neuen Windows-Installer und APK testen.
+- **Neue Modi & Material ausprobieren ([Release v0.1.4](https://github.com/realtechamar/Amky/releases/tag/v0.1.4)):**
+  Ranked-Modus, Mix-Modus, Minispiele (Memory & Lückentext) sowie den neuen Material-Bereich und die zweigeteilte
+  Themenseite mit dem neuen Windows-Installer, `.deb` und APK auf echten Geräten testen.
 - **Android-Dateien/Links direkt öffnen:** Ohne neue Abhängigkeit (`tauri-plugin-opener`) zeigt Android bei Material-Links
   und -Dateien aktuell den Pfad bzw. die URL als Hinweis (genau wie bei Google AI Studio). Wenn Android Links und PDFs
   direkt über das System öffnen soll, kurz Bescheid geben (entweder mit `tauri-plugin-opener` oder über `MainActivity.kt`).
