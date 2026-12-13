@@ -2,6 +2,7 @@
 import { element } from "./dom.ts";
 import type { Chapter } from "./format.ts";
 import { foldersIn, sameName } from "./library.ts";
+import type { MaterialItem } from "./material.ts";
 
 const NEW = "neu";
 
@@ -74,7 +75,8 @@ function level(label: string, onChange: () => void): Level {
 /** `depth` 1 = nur das Thema, 2 = Thema und Unterthema */
 export function createFolderPicker(depth: 1 | 2) {
   let chapters: Chapter[] = [];
-  const names = (path: string[]) => foldersIn(chapters, path).map((folder) => folder.name);
+  let materials: readonly MaterialItem[] = [];
+  const names = (path: string[]) => foldersIn(chapters, path, materials).map((folder) => folder.name);
   const updateSubtopics = () => subtopic.update(topic.read() ? names([topic.read()]) : []);
   const topic = level("Thema", updateSubtopics);
   const subtopic = level("Unterthema", () => {});
@@ -83,8 +85,9 @@ export function createFolderPicker(depth: 1 | 2) {
     /** [Thema] oder [Thema, Unterthema] */
     read: () => (depth === 1 ? [topic.read()] : [topic.read(), subtopic.read()]),
     /** `preset`: [Thema, Unterthema], das vorausgewählt ist */
-    update: (current: Chapter[], preset: string[] = []) => {
+    update: (current: Chapter[], preset: string[] = [], currentMaterials: readonly MaterialItem[] = []) => {
       chapters = current;
+      materials = currentMaterials;
       topic.update(names([]));
       if (preset[0]) topic.choose(preset[0]);
       updateSubtopics();

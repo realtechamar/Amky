@@ -82,5 +82,20 @@ export const updateChapter = (path: string, chapter: Chapter) =>
 /** Löscht ein Kapitel. `path`: Datei relativ zu `inhalte/` */
 export const deleteChapter = (path: string) => call<void>("delete_chapter", { path });
 
-/** Löscht eine Datei aus `bilder/` oder `audio/`. */
+/** Löscht eine Datei aus `bilder/`, `audio/` oder `material/dateien/`. */
 export const deleteMedia = (path: string) => call<void>("delete_media", { path });
+
+/** Alle Material-JSON-Dateien aus `material/`. */
+export const listMaterials = () => call<StoredFile[]>("list_materials");
+
+/** Speichert einen Material-Eintrag als eigene Datei `material/<id>.json`. */
+export const saveMaterial = (id: string, json: string) => call<void>("save_material", { id, json });
+
+/** Löscht einen Material-Eintrag (`material/<id>.json`). */
+export const deleteMaterial = (id: string) => call<void>("delete_material", { id });
+
+/** Öffnet eine gespeicherte Materialdatei (z. B. PDF) im Standardprogramm bzw. Browser. */
+export const openMaterialFile = (path: string) => call<void>("open_material_file", { path });
+
+/** Öffnet einen http/https-Link im Standardbrowser. */
+export const openExternalUrl = (url: string) => call<void>("open_url", { url });

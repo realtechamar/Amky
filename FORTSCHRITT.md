@@ -131,18 +131,39 @@ Stand: 13.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
   Oberfläche gebaut (`vite preview`) im Browser geprüft: Hell/Dunkel, Import, Mix-Modus, Ranked-Modus inkl. Vormerken,
   Memory und Lückentext ohne Konsolenfehler.
 
+### Version 0.1.4: Fünf `/pruefen`-Verbesserungen, Material-Bereich & zweigeteilte Ordnerseite (Helios, 13.12.2026)
+- **Fünf Verbesserungen aus `/pruefen`:**
+  1. Import-Bestätigung (`src/import.ts`, `src/styles.css`): gespeicherter Pfad als einzeiliger `<code>`-Block mit Ellipsis und Tooltip.
+  2. Startseiten-Statistik (`.bereich.breit .werte`): gleichmässige 4-Spalten-Aufteilung auf Desktop.
+  3. Mobile Kopfzeile (`max-width: 40rem`): Logo und Hell/Dunkel-Umschalter bleiben auf schmalen Bildschirmen in einer Zeile.
+  4. Abgebrochene «Nicht gewusst»-Karten (`src/cards-view.ts`, `src/mix-view.ts`, `src/ranked-store.ts`): werden vorgemerkt,
+     damit sie auch nach vorzeitigem Verlassen einer Runde unter «Fällige lernen» bleiben, bis sie einmal gewusst wurden.
+  5. Code-Splitting (`src/render.ts`): `highlight.js` und `katex` werden erst bei Bedarf dynamisch geladen; das Start-Bundle
+     schrumpft von 527 kB auf 112 kB (keine Vite-Chunk-Warnung mehr). Leere `role="alert"`-Elemente ausgeblendet.
+- **Zweigeteilte Themen- und Unterthemen-Seite (`src/topic.ts`):**
+  - Links: Unterthemen bzw. Kapitel mit höchstens 2 sichtbaren Kacheln, 3. Kachel «Mehr»/«Weniger» und Live-Suchfeld ab 3 Einträgen.
+  - Rechts: **Material** (`src/material.ts`, `src/material-view.ts`): PDFs und andere Dateien (kopiert nach `material/dateien/`,
+    öffnen mit dem Standardprogramm), Links (`http`/`https`, öffnen im Browser, nicht eingebettet) sowie Notizen/Quellen.
+    Jeder Eintrag lässt sich bearbeiten und mit Bestätigung löschen; gespeichert als eine kleine JSON-Datei pro Eintrag
+    (`material/<id>.json`) für konfliktfreies Syncthing.
+  - Umbenennen, Verschieben und Löschen (`src/manage-view.ts`) nehmen Materialien und deren Dateien mit; Ordner mit Material
+    bleiben auch ohne Kapitel sichtbar (`foldersIn` in `src/library.ts`).
+- **Audit Import, Bearbeiten, Verschieben & Löschen:**
+  - `parseChapter` (`src/format.ts`) entfernt jetzt überall ein optionales UTF-8-BOM (wichtig für selbst gespeicherte `.json`-Dateien unter Windows).
+  - Ordnerwähler (`src/folder-picker.ts`) berücksichtigt auch reine Material-Ordner; Löschen des letzten Kapitels bleibt im Ordner,
+    wenn dort noch Material liegt; Audio-Hinzufügen im Editor markiert den Entwurf sauber als geändert.
+- **Tests:** 67 Node-Tests (`tests/material.test.ts` neu, BOM-Test in `tests/format.test.ts`), 12 Rust-Tests, `npm run build`
+  und vollständiger Browser-Test der gebauten v0.1.4-App (Mobil-Header, 4-Spalten-Statistik, Import-Pfad, abgebrochene Karte,
+  2 Kacheln + Mehr + Suche, Material Link/Notiz/Datei + Bearbeiten/Löschen, Umbenennen inkl. Material) ohne Konsolenfehler.
+
 ## Läuft gerade
 
 Nichts. Es gibt keinen angefangenen Code, alles ist auf `main`.
 
-**Zuletzt fertig (Helios, 13.12.2026):**
-- Auftrag aus `design/update-helios.md` vollständig umgesetzt (Ranked-Modus, Mix-Modus, Minispiele Memory & Lückentext),
-  `.agents/workflows/` aufgeräumt und als Skills nach `.agents/skills/` migriert (`pruefen`, `uebergabe`, `frontend-design`).
-- Texte bei «Mit KI lernen» (`src/ai-guide.ts`, `design/ki-anleitung.md`) und «Eigene Themen» (`src/import.ts`) angepasst:
-  «eine KI deiner Wahl (z. B. ChatGPT, Claude, Gemini)» und Hinweis zum Speichern als `.json`-Datei bei Schritt 3.
-- Geprüft: 61 Node-Tests, `npm run build`, 11 Rust-Tests und vollständiger Browser-Durchlauf (gebaut, ohne Konsolenfehler).
-- Windows-Installer neu gebaut: `src-tauri/target/release/bundle/nsis/Amky_0.1.3_x64-setup.exe` (2.67 MiB, nicht im Repo).
-  Installieren selbst noch nicht ausprobiert. Das APK baut GitHub Actions („Apps bauen“).
+**Zuletzt fertig, Version 0.1.4 (Helios, 13.12.2026):**
+- Alle fünf `/pruefen`-Verbesserungen, Material-Bereich + zweigeteilte Themen-/Unterthemenseite sowie Audit-Korrekturen für
+  Import, Bearbeiten, Verschieben und Löschen umgesetzt und vollständig getestet.
+- Windows-Installer (`Amky_0.1.4_x64-setup.exe`), Android-APK, Linux-`.deb` und iPhone-PWA-ZIP im GitHub-Release `v0.1.4`.
 
 **Zuletzt fertig, Version 0.1.3 (Redman, 13.12.2026):**
 - Startseite: Bereich „Mit KI lernen“ (`src/ai-guide.ts`) mit Kurzanleitung und „Prompt kopieren“. Der Prompt kommt beim
@@ -170,37 +191,7 @@ Nichts. Es gibt keinen angefangenen Code, alles ist auf `main`.
 
 ## Als Nächstes
 
-Auftrag von Amar, 13.12.2026, **noch nicht begonnen**. Gilt für die Seite eines Themas und eines Unterthemas
-(`showFolder` in `src/topic.ts`): Der Bereich „Unterthemen“ wird zweigeteilt.
-
-**1. Links: Unterthemen**
-- Höchstens 2 Kacheln sichtbar, die 3. Kachel heisst „Mehr“ und zeigt alle, genau wie auf der Startseite
-  (`topicGrid` in `src/home.ts`, dort mit 4 Kacheln).
-- Bei vielen Unterthemen zusätzlich ein Suchfeld.
-
-**2. Rechts: „Material“**, eigene Sachen zum Thema:
-- PDFs und andere Dateien: werden in den Datenordner kopiert (z. B. `material/<Thema>/`) und öffnen sich mit dem
-  Standardprogramm.
-- Links, z. B. YouTube-Videos und Webseiten, mit Titel: öffnen sich im Browser, nicht eingebettet (spart RAM).
-- Quellen und kurze Notizen als Text.
-- Jeder Eintrag lässt sich bearbeiten und löschen (mit Bestätigung, `confirmControl` in `src/reset.ts`).
-- Materialien gehören zur jeweiligen Ebene (Thema oder Unterthema) und werden mit Syncthing synchronisiert wie alles andere.
-
-Gleiches Design wie die übrigen Seiten. Testen, committen, Installer neu bauen.
-
-**Vorschläge von Redman dazu** (nicht mit Amar abgesprochen, kein Code vorhanden):
-- Eine kleine JSON-Datei pro Eintrag statt einer Liste pro Thema. Sonst schreiben zwei Geräte dieselbe Datei, das
-  verbietet `AGENTS.md`. Kopierte Dateien bekommen einen eindeutigen Namen, wie ersetzte Audios (`newAudioPath` in
-  `src/editor-view.ts`).
-- Umbenennen, Verschieben und Löschen (`src/manage-view.ts`) müssen das Material mitnehmen. Ordner entstehen heute nur aus
-  Kapiteln (`foldersIn` in `src/library.ts`): Ohne Anpassung wird Material unsichtbar, wenn das letzte Kapitel weg ist.
-- `is_media_path` in `src-tauri/src/storage.rs` erlaubt nur `bilder/` und `audio/`. Neue Befehle braucht es in Rust und in
-  `src/storage-web.ts` (PWA).
-- Öffnen unter Android geht heute nicht, auch nicht der Link zu Google AI Studio (`open_tts_page`). Eine neue Abhängigkeit
-  wie `tauri-plugin-opener` braucht zuerst Amars Zustimmung. Ohne sie ginge es über `MainActivity.kt`.
-- Nur Links mit `http` und `https` öffnen. Programme und Skripte nicht direkt starten.
-
-Danach, zusammen mit Amar: Syncthing einrichten und mit zwei Geräten testen, Webadresse für die iPhone-Version.
+Zusammen mit Amar: Syncthing einrichten und mit zwei Geräten testen, Webadresse für die iPhone-Version wählen.
 
 ## Für Amar
 
@@ -224,9 +215,11 @@ Dinge, die nur du machen kannst:
   auch, verlangt bei einem privaten Repo aber ein Bezahl-Abo.
 - **Auf dem iPhone testen:** Adresse in Safari öffnen, „Teilen“ → „Zum Home-Bildschirm“, dann dort: Lerndatei und MP3
   importieren, Audio abspielen, Flugmodus, „Herunterladen“ in die Dateien-App.
-- **Neue Modi ausprobieren:** Ranked-Modus, Mix-Modus und Minispiele (Memory & Lückentext) im neuen Windows-Installer
-  (`src-tauri/target/release/bundle/nsis/Amky_0.1.3_x64-setup.exe`) testen und bei Bedarf den GitHub-Workflow für
-  `.deb`/APK neu anwerfen.
+- **Neue Modi & Material ausprobieren (Release v0.1.4):** Ranked-Modus, Mix-Modus, Minispiele (Memory & Lückentext) sowie
+  den neuen Material-Bereich und die zweigeteilte Themenseite mit dem neuen Windows-Installer und APK testen.
+- **Android-Dateien/Links direkt öffnen:** Ohne neue Abhängigkeit (`tauri-plugin-opener`) zeigt Android bei Material-Links
+  und -Dateien aktuell den Pfad bzw. die URL als Hinweis (genau wie bei Google AI Studio). Wenn Android Links und PDFs
+  direkt über das System öffnen soll, kurz Bescheid geben (entweder mit `tauri-plugin-opener` oder über `MainActivity.kt`).
 
 ## Zu prüfen
 
@@ -357,6 +350,16 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
   oder zurückgesetzt werden.
 - **Lückentext-Bewertung:** Code-Lücken prüfen Gross-/Kleinschreibung exakt, normale Textwörter ignorieren sie.
 - **Minispiele & Ranked** fliessen nicht in FSRS und nicht in die Quiz-Punkte der Tagesstatistik ein.
+- **Material-Speicherung (`amky-material-v1`):** Eine eigene JSON-Datei pro Eintrag unter `material/<id>.json`, kopierte
+  Dateien mit eindeutigem Namen unter `material/dateien/`. Dadurch schreibt kein Gerät dieselbe Datei (Syncthing-sicher).
+- **Material-Sicherheit:** Links erlauben ausschliesslich `http://` und `https://`; ausführbare Programme und Skripte
+  (`.exe`, `.bat`, `.ps1`, `.sh`, `.msi`, `.js`, `.html` usw.) werden sowohl im Frontend als auch in Rust blockiert.
+- **Unterthemen-Suchfeld:** Erscheint auf Themen- und Unterthemen-Seiten automatisch ab 3 Einträgen (also genau dann, wenn
+  auch die 3. Kachel «Mehr» sichtbar wird).
+- **Abgebrochene «Nicht gewusst»-Karten:** Werden lokal vorgemerkt (wie falsche Ranked-Karten), damit sie nach vorzeitigem
+  Verlassen einer Runde weiter unter «Fällige lernen» stehen, bis sie einmal gewusst wurden. FSRS selbst bleibt unverändert.
+- **Code-Splitting:** `highlight.js` und `katex` werden erst nachgeladen, wenn eine Karte tatsächlich einen Codeblock oder
+  eine Formel enthält. Der PWA-Service-Worker nimmt die erzeugten Chunks automatisch mit in den Offline-Cache auf.
 
 ## Offene Punkte
 

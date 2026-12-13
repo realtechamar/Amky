@@ -5,9 +5,10 @@ import { createFolderPicker } from "./folder-picker.ts";
 import {
   chaptersIn, CHAPTER_DEPTH, formatPath, foldersIn, sameName, samePlace, titles, unusedMedia, type Folder,
 } from "./library.ts";
+import { materialsAt, materialsUnder, relocateMaterials, unusedMaterialFiles } from "./material.ts";
 import { confirmControl } from "./reset.ts";
 import { showPage } from "./shell.ts";
-import { deleteChapter, deleteMedia, moveChapter } from "./storage.ts";
+import { deleteChapter, deleteMaterial, deleteMedia, moveChapter, saveMaterial } from "./storage.ts";
 import type { Place } from "./topic.ts";
 
 const isChapter = (folder: Folder) => folder.path.length === CHAPTER_DEPTH;
@@ -17,9 +18,11 @@ const isChapter = (folder: Folder) => folder.path.length === CHAPTER_DEPTH;
  * kommt zurück, was schon verschoben ist.
  */
 async function relocate(place: Place, folder: Folder, newPath: string[]): Promise<void> {
-  const { chapters, paths } = place.library();
+  const { chapters, paths, materials } = place.library();
   // Frisch geholt: Nach einem gescheiterten Versuch ist die Bibliothek neu geladen.
   const own = chaptersIn(chapters, folder.path);
+  const ownMaterials = materialsUnder(materials, folder.path);
+  const movedMaterials = relocateMaterials(materials, folder.path, newPath);
   const moves = own.map((chapter) => {
     const [topic, subtopic, name] = [...newPath, ...titles(chapter).slice(newPath.length)];
     return { chapter, to: { topic, subtopic, chapter: name } };
@@ -29,10 +32,15 @@ async function relocate(place: Place, folder: Folder, newPath: string[]): Promis
     if (taken) throw `„${formatPath(titles(to))}“ gibt es schon.`;
   }
   const done: typeof moves = [];
+  const doneMaterials: typeof ownMaterials = [];
   try {
     for (const move of moves) {
       await moveChapter(paths.get(move.chapter)!, move.to);
       done.push(move);
+    }
+    for (let i = 0; i < movedMaterials.length; i++) {
+      await saveMaterial(movedMaterials[i].id, JSON.stringify(movedMaterials[i], null, 2));
+      doneMaterials.push(ownMaterials[i]);
     }
   } catch (error) {
     await place.reload();
@@ -40,6 +48,9 @@ async function relocate(place: Place, folder: Folder, newPath: string[]): Promis
     for (const { chapter, to } of done) {
       const moved = now.chapters.find((other) => samePlace(other, to));
       if (moved) await moveChapter(now.paths.get(moved)!, chapter);
+    }
+    for (const original of doneMaterials) {
+      await saveMaterial(original.id, JSON.stringify(original, null, 2)).catch(() => {});
     }
     throw error;
   } finally {
@@ -86,7 +97,7 @@ export function showMove(
   onMoved: (path: string[]) => void,
 ): void {
   const picker = createFolderPicker(isChapter(folder) ? 2 : 1);
-  picker.update(place.library().chapters);
+  picker.update(place.library().chapters, [], place.library().materials);
   showForm(
     pageTitle(formatPath(folder.path), "In welchen Ordner?", isChapter(folder)
       ? "Das Kapitel kommt dorthin. Dein Fortschritt bleibt erhalten."
@@ -133,7 +144,7 @@ export function showRename(
       if (!name) throw "Gib einen Namen ein.";
       const path = [...parent, name];
       if (name === folder.name) return path;
-      const taken = foldersIn(place.library().chapters, parent)
+      const taken = foldersIn(place.library().chapters, parent, place.library().materials)
         .some((other) => other.name !== folder.name && sameName(other.name, name));
       if (taken) throw `„${name}“ gibt es ${parent.length > 0 ? `in „${formatPath(parent)}“ ` : ""}schon. Wähle einen anderen Namen.`;
       await relocate(place, folder, path);
@@ -147,30 +158,38 @@ export function showRename(
 
 /** Knopf „Löschen“ mit Bestätigung. Danach geht es in den Ordner darüber, falls es ihn noch gibt. */
 export function deleteControl(place: Place, folder: Folder, back: () => void): HTMLElement {
-  const { chapters } = place.library();
+  const { chapters, materials } = place.library();
   const media = unusedMedia(place.library(), folder.chapters,
     chapters.filter((chapter) => !folder.chapters.includes(chapter)));
+  const ownMaterials = isChapter(folder) ? [] : materialsUnder(materials, folder.path);
   const count = (key: "cards" | "quiz") => folder.chapters.reduce((sum, chapter) => sum + chapter[key].length, 0);
   const content = [
     ...(isChapter(folder) ? [] : [plural(folder.chapters.length, "Kapitel", "Kapitel")]),
     plural(count("cards"), "Karte", "Karten"),
     plural(count("quiz"), "Quizfrage", "Quizfragen"),
     ...(media.length > 0 ? [plural(media.length, "Audio oder Bild", "Audios und Bilder")] : []),
+    ...(ownMaterials.length > 0 ? [plural(ownMaterials.length, "Material", "Materialien")] : []),
   ];
   return confirmControl(
     "Löschen",
     `„${formatPath(folder.path)}“ wird gelöscht: ${content.join(", ")}. Beim Synchronisieren verschwindet es auch ` +
       "auf deinen anderen Geräten. Das lässt sich nicht rückgängig machen. Punkte und Statistik bleiben.",
     async () => {
-      const { chapters, paths } = place.library();
+      const { chapters, paths, materials } = place.library();
+      const doomed = isChapter(folder) ? [] : materialsUnder(materials, folder.path);
+      const doomedFiles = unusedMaterialFiles(doomed, materials.filter((item) => !doomed.includes(item)));
       try {
         for (const chapter of chaptersIn(chapters, folder.path)) await deleteChapter(paths.get(chapter)!);
         for (const path of media) await deleteMedia(path);
+        for (const item of doomed) await deleteMaterial(item.id);
+        for (const file of doomedFiles) await deleteMedia(file);
       } finally {
         await place.reload();
       }
-      const rest = foldersIn(place.library().chapters, folder.path.slice(0, -1));
-      if (rest.length > 0) back();
+      const parent = folder.path.slice(0, -1);
+      const rest = foldersIn(place.library().chapters, parent, place.library().materials);
+      const hasParentMaterial = parent.length > 0 && materialsAt(place.library().materials, parent).length > 0;
+      if (rest.length > 0 || hasParentMaterial) back();
       else place.home();
     },
     { confirm: "Ja, löschen", done: "", failed: "Nicht vollständig gelöscht" },

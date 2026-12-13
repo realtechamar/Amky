@@ -61,6 +61,12 @@ export function getFlaggedCards(): Set<string> {
   return new Set(load().flaggedCards);
 }
 
+export function flagCard(cardId: string): void {
+  const current = load();
+  if (current.flaggedCards.includes(cardId)) return;
+  save({ ...current, flaggedCards: [...current.flaggedCards, cardId] });
+}
+
 export function unflagCard(cardId: string): void {
   const current = load();
   if (!current.flaggedCards.includes(cardId)) return;
