@@ -184,9 +184,15 @@ Stand: 13.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 - **Tests (TDD):** 6 neue Node-Tests (`tests/export.test.ts`, inkl. Export→Import-Roundtrip, CSV-Sonderzeichen, Zip-Slip und
   7-Tage-Export-Erinnerung; gesamt 80/80 grün), 16/16 Rust-Tests, `npm run build` (119 kB Start-Bundle).
 
+### Stufe 2 · A3 Android-Signatur (vorbereitet, wartet auf Amars Secrets, 13.12.2026)
+- `.github/workflows/apps.yml` signiert bereits automatisch mit `ANDROID_KEYSTORE` und `ANDROID_KEYSTORE_PASSWORD`
+  (`zipalign -P 16` + `apksigner`), sobald die Secrets angelegt sind (aktuell noch keine GitHub-Secrets hinterlegt).
+- `README.md` ergänzt um den Windows-PowerShell-Befehl für `gh secret set` sowie die klare 4-Schritte-Migration beim
+  Schlüsselwechsel (zuerst exportieren → deinstallieren → neue APK installieren → importieren).
+
 ## Läuft gerade
 
-**Fahrplan (Helios, 13.12.2026):** Schritt 1 (A2 Export) fertig. Weiter mit Schritt 2 (A3 Android-Signatur vorbereiten) und Schritt 3 (A4 iPhone-PWA).
+**Fahrplan (Helios, 13.12.2026):** Schritt 1 (A2) und Schritt 2 (A3-Vorbereitung) erledigt. Weiter mit Schritt 3 (A4 iPhone-PWA).
 
 **Zuletzt fertig, Version 0.1.4 (Helios, 13.12.2026):**
 - Alle fünf `/pruefen`-Verbesserungen, Material-Bereich + zweigeteilte Themen-/Unterthemenseite sowie Audit-Korrekturen für
@@ -242,9 +248,11 @@ Dinge, die nur du machen kannst:
   sie nicht mehr mit, löschen aber auch nichts, sie tragen jetzt das Etikett „Importiert“. Wenn du sie nicht willst:
   Thema öffnen und „Löschen“ wählen.
 - **Eigene Lerninhalte** in `lerninhalte/` legen, siehe `lerninhalte/ANLEITUNG.md`, dann neu bauen.
-- **Android-Schlüssel anlegen, bevor du ernsthaft auf dem Handy lernst.** Ohne eigenen Schlüssel ist jedes APK anders
-  signiert. Ein Update geht dann nur nach dem Deinstallieren, und das löscht deine Daten auf dem Handy.
-  Anleitung: [README.md](README.md), Abschnitt „Android-Schlüssel“.
+- **Android-Schlüssel anlegen, bevor du ernsthaft auf dem Handy lernst (A3):** Aktuell sind noch keine GitHub-Secrets
+  (`ANDROID_KEYSTORE`, `ANDROID_KEYSTORE_PASSWORD`) hinterlegt. Anleitung (inkl. PowerShell-Befehl): [README.md](README.md),
+  Abschnitt „Android-Schlüssel“. **Wichtig beim einmaligen Wechsel vom Testschlüssel:** 1. zuerst in der App alle Themen
+  als Amky-ZIP exportieren, 2. alte App deinstallieren, 3. neu signierte APK installieren, 4. ZIP wieder importieren.
+  Danach einmal ein zweites APK mit demselben Schlüssel drüberinstallieren, um das Update ohne Datenverlust zu prüfen.
 - **Auf echten Geräten testen** (Dateien im [Release v0.1.0](https://github.com/realtechamar/Amky/releases/tag/v0.1.0)): APK auf dem Handy, `.deb` auf deinem Ubuntu und Xubuntu. Geprüft ist beides nur im
   Emulator und in Containern, also ohne echten Ton und ohne echte Grafikkarte.
 - **Webadresse für die iPhone-Version wählen.** Eine PWA braucht eine HTTPS-Adresse, und die ist öffentlich. Darum habe

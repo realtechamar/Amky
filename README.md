@@ -41,9 +41,18 @@ Bau einen neuen, dann hilft nur Deinstallieren, und das löscht die Daten auf de
 
 ```sh
 keytool -genkeypair -keystore amky.jks -alias amky -keyalg RSA -keysize 2048 -validity 10000
+# Linux / macOS / Git Bash:
 base64 -w0 amky.jks | gh secret set ANDROID_KEYSTORE
+# Windows PowerShell:
+# [Convert]::ToBase64String([IO.File]::ReadAllBytes("amky.jks")) | gh secret set ANDROID_KEYSTORE
 gh secret set ANDROID_KEYSTORE_PASSWORD
 ```
 
 `keytool` gehört zu Java. `amky.jks` und das Passwort sicher aufbewahren und nie ins Repo legen: Geht der Schlüssel
 verloren, gibt es keine Updates mehr ohne Neuinstallation.
+
+**Wechsel vom bisherigen Testschlüssel auf deinen eigenen Schlüssel (einmalig nötig):**
+1. In der bisherigen Amky-App auf dem Handy unter **Einstellungen → Export** alle Themen als Amky-ZIP exportieren.
+2. Alte Amky-App deinstallieren (sonst lehnt Android das neu signierte APK ab).
+3. Neu signiertes APK installieren.
+4. Exportiertes Amky-ZIP wieder importieren. Danach funktionieren alle künftigen Updates ohne Datenverlust.
