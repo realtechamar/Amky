@@ -253,9 +253,19 @@ Stand: 13.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
     (Leertaste), Bewertung `Nochmal (1) · Gut (2)` (oder 4 Stufen) und am Ende «Weiter mit fälligen Karten» / «Fertig».
 - **Tests (TDD):** 3 neue B1-Tests in `tests/cards.test.ts` (gesamt 88/88 grün), `npx tsc --noEmit`, `npm run build` grün.
 
+### Stufe 2 · Layout v2: Fortschritt & B3 Tagesziel (Schritt 11, Helios, 13.12.2026)
+- **Statistik-Logik (`src/stats.ts`, `tests/stats.test.ts`):** Neue getestete Funktionen `dailyRepetitions` (30-Tage-Reihe
+  und 84-Tage-/12-Wochen-Kalender), `reviewForecast` (heute fällig, morgen, diese Woche) und `dailyGoalStatus` (B3).
+- **Fortschritt-Ansicht (`src/stats-view.ts`, `src/styles.css`):**
+  - 4 Beherrschungszahlen (Neu · Lernen · Sicher · Gemeistert) + gestapelter Gesamt-Beherrschungsbalken.
+  - **B3 Tagesziel:** Fortschrittsbalken (`X / Y Karten heute`), konfigurierbar in den Einstellungen (`src/settings.ts`, 5–500 Karten/Tag).
+  - Serie, Lernzeit gesamt, Trefferquote Karten & Quiz, Wiederholungsübersicht (heute fällig inkl. geschätzter Zeit, morgen, diese Woche).
+  - 12-Wochen-Aktivitätskalender und 30-Tage-Wiederholungs-Balkendiagramm (reines CSS ohne Chart-Bibliothek) sowie Zeitraumtabelle.
+- **Tests (TDD):** 3 neue Tests in `tests/stats.test.ts` (gesamt 91/91 grün), `npx tsc --noEmit`, `npm run build` grün.
+
 ## Läuft gerade
 
-**Fahrplan (Helios, 13.12.2026):** Schritte 1–9 abgeschlossen; **Release v0.2.0** CI-Lauf läuft noch (`linux` grün, `android` läuft). Als Nächstes: Prüfung Stopp-Regel für Schritt 10 (Bibliothek mit Ordnern & `material/`-Format).
+**Fahrplan (Helios, 13.12.2026):** Schritte 1–9 und 11 abgeschlossen; **Release v0.2.0** wird jetzt veröffentlicht (`amky-android` und `amky-linux` sind fertig). Als Nächstes: Schritt 12 (`+ Erstellen / Import` & `Info`-Seite), danach Rückfrage an Amar zum `material/`-Format für Schritt 10 (Bibliothek mit Ordnern).
 
 **Zuletzt fertig, Version 0.1.4 (Helios, 13.12.2026):**
 - Alle fünf `/pruefen`-Verbesserungen, Material-Bereich + zweigeteilte Themen-/Unterthemenseite sowie Audit-Korrekturen für

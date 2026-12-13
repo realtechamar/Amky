@@ -83,6 +83,22 @@ function learningOptionsSection(): HTMLElement {
     savePreferences({ fourStepRating: fourSteps.checked });
   });
 
+  const goalInput = element("input", "", "feld");
+  goalInput.type = "number";
+  goalInput.min = "5";
+  goalInput.max = "500";
+  goalInput.step = "5";
+  goalInput.value = String(prefs.dailyGoal);
+  goalInput.ariaLabel = "Tagesziel in Karten";
+  const goalStatus = element("p", "", "hinweis");
+  goalStatus.role = "status";
+  goalInput.addEventListener("change", () => {
+    const val = Math.min(500, Math.max(5, Math.round(Number(goalInput.value) || 20)));
+    goalInput.value = String(val);
+    savePreferences({ dailyGoal: val });
+    goalStatus.textContent = `Tagesziel auf ${val} Karten pro Tag gesetzt.`;
+  });
+
   return element("section", [
     element("h2", "Lernen"),
     element("label", [
@@ -90,6 +106,8 @@ function learningOptionsSection(): HTMLElement {
       " Vier Bewertungsstufen bei Karteikarten (Nochmal · Schwer · Gut · Leicht)",
     ], "option"),
     element("p", "Standardmässig bewertest du mit «Nochmal (1)» und «Gut (2)».", "hinweis"),
+    element("label", ["Tagesziel (Karten pro Tag)", goalInput]),
+    goalStatus,
   ], "bereich");
 }
 

@@ -1,37 +1,201 @@
-// Ansicht der Statistiken
-import { element, pageTitle } from "./dom.ts";
+// Ansicht «Fortschritt» (Layout v2 + B3 Tagesziel):
+// 4 Beherrschungszahlen, Tagesziel, Serie/Lernzeit/Trefferquote, 12-Wochen-Kalender (CSS),
+// 30-Tage-Balken (CSS), Wiederholungsübersicht (heute/morgen/diese Woche) & Zeitraumtabelle.
+import { element, pageTitle, plural } from "./dom.ts";
+import type { Chapter } from "./format.ts";
+import { masteryBar } from "./home.ts";
+import { countMastery } from "./mastery.ts";
+import { loadPreferences } from "./preferences.ts";
 import { readProgress } from "./progress-store.ts";
+import { getFlaggedCards } from "./ranked-store.ts";
 import { showPage } from "./shell.ts";
-import { formatDuration, formatRate, streak, summarize } from "./stats.ts";
+import {
+  dailyGoalStatus,
+  dailyRepetitions,
+  formatDuration,
+  formatRate,
+  reviewForecast,
+  streak,
+  summarize,
+  type DayRepetition,
+} from "./stats.ts";
 
-export async function showStats(back: () => void): Promise<void> {
-  const title = pageTitle("Alle Geräte zusammen", "Statistik");
+export async function showStats(chapters: readonly Chapter[], back: () => void): Promise<void> {
+  const title = pageTitle("Alle Geräte zusammen", "Fortschritt");
   try {
     const { progress, warnings } = await readProgress();
     const today = new Date();
+    const allCards = chapters.flatMap((ch) => ch.cards);
+    const mastery = countMastery(allCards, progress.cards);
     const length = streak(progress.days, today);
+    const total = summarize(progress.days, today);
+    const forecast = reviewForecast(allCards, progress.cards, today, getFlaggedCards());
+    const prefs = loadPreferences();
+    const goal = dailyGoalStatus(progress.days, today, prefs.dailyGoal);
     const columns = [1, 7, undefined].map((count) => summarize(progress.days, today, count));
+
+    // 1. Beherrschung (4 Zahlen + Balken)
+    const masteryCards = element("div", [
+      masteryTile("Neu", mastery.new, "seg-neu"),
+      masteryTile("Lernen", mastery.learning, "seg-lernen"),
+      masteryTile("Sicher", mastery.familiar, "seg-sicher"),
+      masteryTile("Gemeistert", mastery.mastered, "seg-gemeistert"),
+    ], "beherrschung-raster");
+
+    const masterySection = element("section", [
+      element("h2", `Beherrschung (${plural(mastery.total, "Karte", "Karten")})`),
+      masteryCards,
+      ...(mastery.total > 0 ? [element("div", [masteryBar(mastery)], "fortschritt-balken-wrap")] : []),
+    ], "kapitel-abschnitt");
+
+    // 2. B3 Tagesziel & Kernwerte (Serie, Lernzeit, Trefferquote)
+    const goalFill = element("span", "", "lern-balken-fuellung");
+    goalFill.style.width = `${goal.percent}%`;
+    const estMinutes = Math.max(1, Math.ceil((forecast.today * 15) / 60));
+    const goalNote = goal.reached
+      ? `Tagesziel erreicht! (${goal.done} von ${goal.goal} Karten heute)`
+      : `${goal.done} von ${goal.goal} Karten heute · noch ${goal.goal - goal.done} bis zum Tagesziel`;
+
+    const kpiSection = element("section", [
+      element("div", [
+        element("div", [
+          element("h2", "Tagesziel"),
+          element("span", `${goal.percent} %`, "wert-klein"),
+        ], "kopfzeile"),
+        element("div", [goalFill], "lern-balken"),
+        element("p", goalNote, "hinweis"),
+        element("div", [
+          kpiBox(plural(length, "Tag", "Tage"), "Serie"),
+          kpiBox(formatDuration(total.seconds), "Lernzeit gesamt"),
+          kpiBox(formatRate(total.cardsRate), "Trefferquote Karten"),
+          kpiBox(formatRate(total.quizRate), "Trefferquote Quiz"),
+        ], "werte"),
+      ], "bereich"),
+    ], "kapitel-abschnitt");
+
+    // 3. Wiederholungsübersicht (heute, morgen, diese Woche)
+    const forecastSection = element("section", [
+      element("h2", "Wiederholungsübersicht"),
+      element("div", [
+        kpiBox(
+          String(forecast.today),
+          forecast.today > 0 ? `Heute fällig (ca. ${estMinutes} min)` : "Heute fällig",
+        ),
+        kpiBox(String(forecast.tomorrow), "Morgen fällig"),
+        kpiBox(String(forecast.week), "Diese Woche (7 Tage)"),
+      ], "werte"),
+    ], "bereich kapitel-abschnitt");
+
+    // 4. Kalender 12 Wochen (84 Tage, reines CSS)
+    const cal84 = dailyRepetitions(progress.days, today, 84);
+    const calendarSection = element("section", [
+      element("h2", "Aktivität der letzten 12 Wochen"),
+      heatmapGrid(cal84),
+      element("div", [
+        element("span", "weniger", "hinweis"),
+        element("span", "", "heat-zelle stufe-0"),
+        element("span", "", "heat-zelle stufe-1"),
+        element("span", "", "heat-zelle stufe-2"),
+        element("span", "", "heat-zelle stufe-3"),
+        element("span", "mehr", "hinweis"),
+      ], "heat-legende"),
+    ], "bereich kapitel-abschnitt");
+
+    // 5. Balken «Wiederholungen pro Tag» (30 Tage, reines CSS)
+    const bars30 = dailyRepetitions(progress.days, today, 30);
+    const chartSection = element("section", [
+      element("h2", "Wiederholungen pro Tag (30 Tage)"),
+      barChart(bars30),
+    ], "bereich kapitel-abschnitt");
+
+    // 6. Zeitraum-Übersichtstabelle (Heute / 7 Tage / Gesamt)
     const row = (name: string, values: string[]) => {
       const head = element("th", name);
       head.scope = "row";
       return element("tr", [head, ...values.map((value) => element("td", value))]);
     };
     const heads = ["", "Heute", "7 Tage", "Gesamt"].map((name) => element("th", name));
-    showPage([
-      title,
-      ...warnings.map((warning) => element("p", warning, "fehler")),
-      element("p", ["Serie: ", element("strong", `${length} ${length === 1 ? "Tag" : "Tage"}`)]),
+    const tableSection = element("section", [
+      element("h2", "Zusammenfassung"),
       element("table", [
         element("thead", [element("tr", heads)]),
         element("tbody", [
-          row("Punkte", columns.map(({ points }) => String(points))),
+          row("Punkte (Quiz)", columns.map(({ points }) => String(points))),
           row("Trefferquote Quiz", columns.map(({ quizRate }) => formatRate(quizRate))),
           row("Trefferquote Karten", columns.map(({ cardsRate }) => formatRate(cardsRate))),
           row("Lernzeit", columns.map(({ seconds }) => formatDuration(seconds))),
         ]),
       ], "statistik"),
+    ], "bereich kapitel-abschnitt");
+
+    showPage([
+      title,
+      ...warnings.map((warning) => element("p", warning, "fehler")),
+      masterySection,
+      kpiSection,
+      forecastSection,
+      calendarSection,
+      chartSection,
+      tableSection,
     ], back, undefined, { nav: "fortschritt" });
   } catch (error) {
     showPage([title, element("p", String(error), "fehler")], back, undefined, { nav: "fortschritt" });
   }
+}
+
+function masteryTile(label: string, value: number, dotCls: string): HTMLElement {
+  return element("div", [
+    element("span", [element("span", "", `punkt ${dotCls}`), label], "beherrschung-label"),
+    element("strong", String(value), "beherrschung-zahl"),
+  ], "beherrschung-karte");
+}
+
+function kpiBox(value: string, label: string): HTMLElement {
+  return element("div", [element("span", value, "wert"), element("span", label)], "kennzahl");
+}
+
+function heatmapLevel(day: DayRepetition, max: number): number {
+  if (!day.active) return 0;
+  if (day.total === 0) return 1; // Nur Audio gehört
+  if (max <= 3) return day.total >= 2 ? 3 : 2;
+  const ratio = day.total / max;
+  if (ratio >= 0.66) return 3;
+  if (ratio >= 0.33) return 2;
+  return 1;
+}
+
+function heatmapGrid(days: DayRepetition[]): HTMLElement {
+  const max = Math.max(1, ...days.map((d) => d.total));
+  const cells = days.map((day) => {
+    const level = heatmapLevel(day, max);
+    const cell = element("span", "", `heat-zelle stufe-${level}`);
+    cell.title = `${day.date}: ${plural(day.total, "Wiederholung", "Wiederholungen")}`;
+    cell.setAttribute("aria-label", cell.title);
+    return cell;
+  });
+  return element("div", cells, "heat-raster");
+}
+
+function barChart(days: DayRepetition[]): HTMLElement {
+  const max = Math.max(1, ...days.map((d) => d.total));
+  const hasAny = days.some((d) => d.total > 0);
+  if (!hasAny) {
+    return element("p", "Noch keine Wiederholungen in den letzten 30 Tagen.", "hinweis");
+  }
+  const bars = days.map((day) => {
+    const pct = Math.round((day.total / max) * 100);
+    const bar = element("span", "", "balken-saeule");
+    bar.style.height = day.total > 0 ? `${Math.max(8, pct)}%` : "2px";
+    bar.classList.toggle("leer", day.total === 0);
+    const col = element("div", [bar], "balken-spalte");
+    col.title = `${day.date}: ${day.cards} Karten · ${day.quiz} Quiz`;
+    col.setAttribute("aria-label", col.title);
+    return col;
+  });
+  const axis = element("div", [
+    element("span", days[0].date, "hinweis"),
+    element("span", `Max. ${max} / Tag`, "hinweis"),
+    element("span", days[days.length - 1].date, "hinweis"),
+  ], "balken-achse");
+  return element("div", [element("div", bars, "balken-diagramm"), axis], "balken-wrap");
 }

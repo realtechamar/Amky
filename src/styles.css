@@ -2380,3 +2380,96 @@ body.vollbild .seite {
   background: var(--karte);
   cursor: pointer;
 }
+
+/* Fortschritt-Ansicht: 12-Wochen-Kalender und 30-Tage-Balken (reines CSS) */
+
+.fortschritt-balken-wrap {
+  margin-top: 0.75rem;
+}
+
+.wert-klein {
+  color: var(--ring);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.heat-raster {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  grid-auto-flow: column;
+  gap: 0.28rem;
+  margin-top: 0.9rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+}
+
+.heat-zelle {
+  width: 0.95rem;
+  height: 0.95rem;
+  border-radius: 0.22rem;
+  background: var(--flaeche);
+  display: block;
+}
+
+.heat-zelle.stufe-0 {
+  background: var(--flaeche);
+}
+
+.heat-zelle.stufe-1 {
+  background: var(--stufe-lernen);
+}
+
+.heat-zelle.stufe-2 {
+  background: var(--stufe-sicher);
+}
+
+.heat-zelle.stufe-3 {
+  background: var(--stufe-gemeistert);
+}
+
+.heat-legende {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.3rem;
+  margin-top: 0.65rem;
+}
+
+.balken-wrap {
+  margin-top: 0.9rem;
+}
+
+.balken-diagramm {
+  display: grid;
+  grid-template-columns: repeat(30, minmax(0, 1fr));
+  align-items: end;
+  gap: 0.25rem;
+  height: 7.5rem;
+  padding: 0.5rem 0 0.25rem;
+  border-bottom: 1px solid var(--linie);
+}
+
+.balken-spalte {
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+
+.balken-saeule {
+  width: 100%;
+  border-radius: 0.25rem 0.25rem 0 0;
+  background: var(--akzent);
+}
+
+.balken-saeule.leer {
+  background: var(--linie);
+  opacity: 0.5;
+}
+
+.balken-achse {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+  font-size: 0.75rem;
+}
