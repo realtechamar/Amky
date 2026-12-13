@@ -49,9 +49,9 @@ export function prepareLessons(files: Record<string, string>, mediaFiles: string
       continue;
     }
 
-    // Ohne „audio“ in der Lerndatei gilt die MP3 mit demselben Namen im selben Ordner.
+    // Ohne „audio“ in der Lerndatei gilt das Audio (MP3 oder WAV) mit demselben Namen im selben Ordner.
     const twin = mediaFiles.find((file) =>
-      /\.mp3$/i.test(file) && normal(withoutEnding(file)) === normal(withoutEnding(path)));
+      /\.(mp3|wav)$/i.test(file) && normal(withoutEnding(file)) === normal(withoutEnding(path)));
     if (chapter.audio === undefined && twin) {
       const folder = [chapter.topic, chapter.subtopic].map(asFolder).join("/");
       chapter = { ...chapter, audio: `audio/${folder}/${nameOf(twin)}` };

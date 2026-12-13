@@ -373,6 +373,28 @@ label {
   flex: 999 1 30rem;
 }
 
+.bereich.ki {
+  flex-basis: 100%;
+}
+
+.schritte {
+  margin: 0.75rem 0;
+  padding-left: 1.5rem;
+}
+
+.schritte li {
+  padding: 0.2rem 0;
+}
+
+.ki details {
+  margin-top: 0.75rem;
+}
+
+summary {
+  color: var(--ring);
+  cursor: pointer;
+}
+
 .bereich > .knoepfe,
 .meldung > :last-child {
   margin-bottom: 0;

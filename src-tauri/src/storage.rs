@@ -251,6 +251,7 @@ pub async fn save_audio(
     let source = media_file(&app, &path)?;
     fs::metadata(&source).map_err(|e| describe(&source, e))?;
     let name = source.file_name().unwrap_or_default().to_string_lossy();
+    let extension = source.extension().unwrap_or_default().to_string_lossy().to_lowercase();
     let dialog = app.dialog().file();
     #[cfg(desktop)]
     let dialog = dialog.set_parent(&window);
@@ -259,7 +260,7 @@ pub async fn save_audio(
     let choice = dialog
         .set_title("Audio speichern")
         .set_file_name(name)
-        .add_filter("MP3", &["mp3"])
+        .add_filter(extension.to_uppercase(), &[extension.as_str()])
         .blocking_save_file();
     let Some(choice) = choice else { return Ok(None) };
     save_copy(&app, &source, choice).map(Some)

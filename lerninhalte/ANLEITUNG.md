@@ -6,7 +6,7 @@ Solange hier nur diese Anleitung liegt, startet Amky ohne Themen.
 ## So geht es
 
 1. Lege eine Lerndatei hier ab, z. B. `logikgatter.json`. Claude oder Gemini erstellen sie im Format `lernapp-v1`.
-2. Gibt es ein Audio dazu, gib der MP3 denselben Namen und lege sie daneben: `logikgatter.mp3`.
+2. Gibt es ein Audio dazu, gib der MP3- oder WAV-Datei denselben Namen und lege sie daneben: `logikgatter.mp3`.
 3. Baue die App neu: `npm run tauri build`.
 
 Unterordner darfst du frei anlegen, z. B. `lerninhalte/digitaltechnik/`. Sie dienen nur deiner Ordnung.

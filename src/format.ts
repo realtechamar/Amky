@@ -30,7 +30,7 @@ export interface Chapter {
   chapter: string;
   cards: Card[];
   quiz: QuizQuestion[];
-  /** Relativer Pfad zu einer MP3-Datei im Datenordner */
+  /** Relativer Pfad zu einer MP3- oder WAV-Datei im Datenordner */
   audio?: string;
 }
 
@@ -51,8 +51,11 @@ function isText(value: unknown): value is string {
 }
 
 function isAudioPath(value: unknown): boolean {
-  return isText(value) && /^audio\/.+\.mp3$/i.test(value) && !value.split(/[\\/]/).includes("..");
+  return isText(value) && /^audio\/.+\.(mp3|wav)$/i.test(value) && !value.split(/[\\/]/).includes("..");
 }
+
+/** MIME-Typ eines Audios. Google AI Studio liefert WAV. */
+export const audioType = (path: string) => (/\.wav$/i.test(path) ? "audio/wav" : "audio/mpeg");
 
 /** Prüft eine Importdatei und sammelt alle Fehler, statt beim ersten abzubrechen. */
 export function parseChapter(json: string): ParseResult {

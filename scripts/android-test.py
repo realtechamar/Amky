@@ -93,6 +93,16 @@ def scroll():
     time.sleep(1)
 
 
+def reach(text):
+    """Scrollt auf der Startseite in kleinen Schritten, bis der Knopf zu sehen ist."""
+    for _ in range(10):
+        if find(text, exact=True):
+            break
+        shell("input swipe 540 1600 540 1000 400")
+        time.sleep(1)
+    tap(text, exact=True)
+
+
 adb("install", APK)
 shell(f"am start -W -n {APP}/.MainActivity")
 see("Wie heisst dieses Gerät?")
@@ -106,8 +116,7 @@ for scale in ("1.15", "1.0"):
     shell(f"settings put system font_scale {scale}")
     time.sleep(5)
     see("Noch keine Themen")
-scroll()
-tap("Einstellungen")
+reach("Einstellungen")
 see("Alles zurücksetzen")
 back()
 see("Was möchtest du lernen?")
@@ -123,14 +132,14 @@ with tempfile.TemporaryDirectory() as folder:
     adb("push", str(chapter), str(sound), "/sdcard/Download/")
     size = sound.stat().st_size
 for name in ("eins.json", "ton.mp3"):
-    scroll()
-    tap("Importieren")
+    reach("Importieren")
     for _ in range(3):  # Die Dateiauswahl zeigt nicht immer zuerst „Downloads“.
         if soon(name):
             break
         shot("dateiauswahl")
         tap("Show roots")
         tap("Downloads")
+        time.sleep(3)  # Solange das Menü noch zugeht, trifft der nächste Tipp daneben.
     tap(name, exact=True)  # Daneben liegt ein Knopf „Preview the file …“.
     if name == "eins.json":
         see("Wohin?")
