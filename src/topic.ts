@@ -3,6 +3,7 @@ import { showAudio } from "./audio-view.ts";
 import { showCards } from "./cards-view.ts";
 import { button, choice, element, pageTitle, plural } from "./dom.ts";
 import { showEdit } from "./editor-view.ts";
+import { showExport } from "./export-view.ts";
 import { showGames } from "./games-view.ts";
 import { CHAPTER_DEPTH, countContent, folderAt, foldersIn, formatPath, titles, type Folder, type Library } from "./library.ts";
 import { deleteControl, showMove, showRename } from "./manage-view.ts";
@@ -73,6 +74,9 @@ export function showFolder(place: Place, path: string[]): void {
   if (parent.length > 0) {
     manage.append(button("In anderen Ordner verschieben", () => showMove(place, folder, here, open), "umrandet"));
   }
+  const exportBtn = button("Exportieren", () => showExport(folder.chapters, formatPath(path), here), "umrandet");
+  exportBtn.disabled = folder.chapters.length === 0;
+  manage.append(exportBtn);
   manage.append(resetControl(
     "Fortschritt zurücksetzen",
     `${plural(cardIds.length, "Lernkarte", "Lernkarten")} von „${formatPath(path)}“ ` +

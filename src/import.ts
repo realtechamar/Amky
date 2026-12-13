@@ -2,6 +2,7 @@
 // Rückfrage, wenn es das Kapitel dort schon gibt.
 import { resolveConflict, type ConflictDecision } from "./conflict.ts";
 import { button, element, pageTitle, plural } from "./dom.ts";
+import { extractImportZip } from "./export.ts";
 import { createFolderPicker } from "./folder-picker.ts";
 import { parseChapter, type Chapter } from "./format.ts";
 import { buildLibrary, findIdClash, formatPath, mediaPathsFor, titles } from "./library.ts";
@@ -36,8 +37,8 @@ export function createImportPanel(place: Place, openCreate: () => void): ImportP
   const input = element("input");
   input.type = "file";
   input.multiple = true;
-  // Android kennt .json oft nicht und würde die Dateien ausgrauen.
-  if (!isAndroid()) input.accept = ".json,.mp3,.wav,.png,.jpg,.jpeg,.gif,.webp,.svg";
+  // Android kennt .json/.zip oft nicht und würde die Dateien ausgrauen.
+  if (!isAndroid()) input.accept = ".json,.zip,.mp3,.wav,.png,.jpg,.jpeg,.gif,.webp,.svg";
   input.hidden = true;
   const output = element("div", [], "meldung");
   output.ariaLive = "polite";
@@ -207,6 +208,31 @@ export function createImportPanel(place: Place, openCreate: () => void): ImportP
     const incoming: Incoming[] = [];
     const failed: Report[] = [];
     for (const file of files.filter((file) => !media.includes(file))) {
+      if (/\.zip$/i.test(file.name)) {
+        try {
+          const extracted = extractImportZip(new Uint8Array(await file.arrayBuffer()));
+          if (extracted.chapters.length === 0 && extracted.media.length === 0) {
+            failed.push(failure(`${file.name} enthält keine Lern- oder Mediendateien`, []));
+            continue;
+          }
+          for (const entry of extracted.chapters) {
+            const result = parseChapter(entry.json);
+            if (result.ok) {
+              const virtualFile = new File([entry.json], entry.name, { type: "application/json" });
+              incoming.push({ file: virtualFile, chapter: result.chapter, json: entry.json });
+            } else {
+              failed.push(failure(`${entry.name} (${file.name}) ist ungültig`, result.errors));
+            }
+          }
+          for (const item of extracted.media) {
+            const buf = item.bytes.buffer.slice(item.bytes.byteOffset, item.bytes.byteOffset + item.bytes.byteLength) as ArrayBuffer;
+            media.push(new File([buf], item.name));
+          }
+        } catch (error) {
+          failed.push(failure(`${file.name}: ZIP konnte nicht gelesen werden`, [String(error)]));
+        }
+        continue;
+      }
       try {
         const json = await file.text();
         const result = parseChapter(json);

@@ -2,6 +2,8 @@
 import { formatBackupDate, formatBackupName, formatBackupSize } from "./backup.ts";
 import { deviceForm } from "./device.ts";
 import { button, element, pageTitle, plural } from "./dom.ts";
+import { showExport } from "./export-view.ts";
+import type { Chapter } from "./format.ts";
 import { hasDataFolder } from "./platform.ts";
 import { afterUpdates, resetAllProgress } from "./progress-store.ts";
 import { clearFlagged } from "./ranked-store.ts";
@@ -12,9 +14,19 @@ import { createBackup, getDataDir, getDevice, listBackups, restoreBackup, setDat
 interface Changes {
   onFolder: () => Promise<void>;
   onDevice: (name: string) => void;
+  chapters: () => Chapter[];
 }
 
 export function showSettings(device: string, changes: Changes, back: () => void): void {
+  const here = () => showSettings(device, changes, back);
+  const allChapters = changes.chapters();
+  const exportAll = button(
+    `Alle Themen exportieren (${plural(allChapters.length, "Kapitel", "Kapitel")})`,
+    () => showExport(changes.chapters(), "Alle Themen", here),
+    "primaer",
+  );
+  exportAll.disabled = allChapters.length === 0;
+
   showPage([
     pageTitle(
       `${hasDataFolder() ? "Datenordner und Gerätename gelten" : "Der Gerätename gilt"} nur für dieses Gerät`,
@@ -23,6 +35,11 @@ export function showSettings(device: string, changes: Changes, back: () => void)
     element("div", [
       ...(hasDataFolder() ? [element("section", [folderForm(changes.onFolder)], "bereich")] : []),
       element("section", [deviceForm(device, "Umbenennen", changes.onDevice)], "bereich"),
+      element("section", [
+        element("h2", "Export"),
+        element("p", "Exportiere alle Kapitel als Amky-ZIP (wiederimportierbar) oder als Anki-CSV.", "hinweis"),
+        element("div", [exportAll], "knoepfe"),
+      ], "bereich"),
       element("section", [
         element("h2", "Fortschritt"),
         element("p", "Ein einzelnes Thema setzt du auf seiner Themenseite zurück.", "hinweis"),

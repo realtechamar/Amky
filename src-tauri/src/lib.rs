@@ -51,6 +51,7 @@ pub fn run() {
             storage::read_media,
             storage::save_media,
             storage::save_audio,
+            storage::save_export_file,
             backup::list_backups,
             backup::create_backup,
             backup::restore_backup,

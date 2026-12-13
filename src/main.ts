@@ -52,6 +52,7 @@ function showHome(): void {
       openSettings: () => showSettings(name, {
         onFolder: openFolder,
         onDevice: (changed) => (device = changed),
+        chapters: () => library.chapters,
       }, showHome),
     }),
   ], null, importer.clear);

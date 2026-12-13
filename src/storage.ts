@@ -60,6 +60,14 @@ export async function saveMedia(path: string, file: Blob): Promise<void> {
 /** Fragt nach dem Speicherort und kopiert das Audio dorthin; null = abgebrochen */
 export const saveAudio = (path: string) => call<string | null>("save_audio", { path });
 
+/** Speichert eine Export-Datei (ZIP oder CSV); auf iPhone über „Teilen“ in Dateien. */
+export const saveExportFile = (fileName: string, bytes: Uint8Array, mimeType: string) =>
+  call<string | null>("save_export_file", {
+    fileName,
+    bytes: tauri() ? Array.from(bytes) : bytes,
+    mimeType,
+  });
+
 /** Öffnet Google AI Studio (TTS) im Browser. */
 export const openTtsPage = () => call<void>("open_tts_page");
 
