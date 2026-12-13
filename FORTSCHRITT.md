@@ -215,9 +215,12 @@ Stand: 13.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 
 ## Als Nächstes
 
-1. Helios: Stufe 2 nach [design/stufe-2.md](design/stufe-2.md), weiter mit A2 → A5 (A1 fertig), dann B1 → B3, C nur bei Zeit.
-2. Amar (blockiert A3/A4): Android-Schlüssel und GitHub-Secrets anlegen, HTTPS-Adresse für die iPhone-PWA wählen.
-3. Nach der Reise: Syncthing einrichten und mit zwei Geräten testen.
+Helios arbeitet selbständig nach **[design/fahrplan.md](design/fahrplan.md)** bis zum Launch-Kandidaten (Schritt 1 = A2 Export).
+Layout: [design/layout-v2.md](design/layout-v2.md), Vorlage `design/layout-v2-entwurf.html`.
+
+## Entscheidungen
+
+(Helios trägt hier kleine Entscheidungen ein, die er selbst getroffen hat.)
 
 ## Für Amar
 
