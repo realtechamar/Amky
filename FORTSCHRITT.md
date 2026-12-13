@@ -302,6 +302,9 @@ Stand: 13.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
   In-App-Notiz-Vorschau, eigener Ordner «Prüfung», Verschieben), Info-Version `0.3.0`, Hell/Dunkel und Handy `390×844`
   ohne Konsolenfehler bestanden.
 - **Tests:** 94/94 Node-Tests, 16/16 Rust-Tests, `npx tsc --noEmit`, `npm run build` grün.
+- **Release veröffentlicht:** [v0.3.0](https://github.com/realtechamar/Amky/releases/tag/v0.3.0) mit
+  `Amky_0.3.0_Windows-Setup.exe`, `Amky_0.3.0_Android.apk`, `Amky_0.3.0_amd64.deb` und `Amky_0.3.0_iPhone-PWA.zip`
+  (CI-Lauf [49163888522](https://github.com/realtechamar/Amky/actions/runs/49163888522)).
 
 ### Stufe 2 · B2 Warm-up, Aufholmodus & Prüfungsplan (Schritt 14, Helios, 13.12.2026)
 - **B2 Warm-up (`src/warmup.ts`, `src/warmup-view.ts`, `tests/warmup.test.ts`):**
@@ -334,13 +337,22 @@ Stand: 13.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
   Code-Splitting für KaTeX und `highlight.js`).
 - **Doku für neue Nutzer:** `README.md` (Installation inkl. SmartScreen-Hinweis, Erste Schritte, Datenschutz: alles lokal)
   und `src/info-view.ts` poliert. `lerninhalte/` bleibt leer (eigene Inhalte legt Amar selbst hinein).
-- **Tests:** 101/101 Node-Tests, 16/16 Rust-Tests, `npx tsc --noEmit`, `npm run build`, Browser-Prüfung (Warm-up,
-  Prüfungsplan, Aufholmodus, Info `1.0.0-rc.1`, 0 Konsolenfehler) und `scripts/linux-test.py`-Fix (`click` priorisiert
-  `#ansicht` vor `#seitenleiste`, damit `"Eins"` nicht auf `"Einstellungen"` trifft).
+- **Tests & CI:** 101/101 Node-Tests, 16/16 Rust-Tests, `npx tsc --noEmit`, `npm run build`, Browser-Prüfung (Warm-up,
+  Prüfungsplan, Aufholmodus, Info `1.0.0-rc.1`, 0 Konsolenfehler). Alle vier Linux-Tests (Ubuntu 24.04/26.04 & Xubuntu
+  24.04/26.04) grün im Lauf [49167736830](https://github.com/realtechamar/Amky/actions/runs/49167736830); zusätzlich
+  UX-Fix für sichtbare Import-Rückmeldungen auf `+ Erstellen / Import` (`79c10e5`, CI-Lauf
+  [49169084188](https://github.com/realtechamar/Amky/actions/runs/49169084188): Linux-`.deb`, Android-APK, Ubuntu 24.04/26.04,
+  Xubuntu 26.04 sowie Android-Onboarding/Font-Scale/Import/MP3 grün; `scripts/android-test.py`-Kacheltext danach auf
+  `"Eins 2 Karten"` angepasst).
+- **Pre-Release veröffentlicht:** [v1.0.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.0.0-rc) mit
+  `Amky_1.0.0-rc_Windows-Setup.exe`, `Amky_1.0.0-rc_Android.apk`, `Amky_1.0.0-rc_amd64.deb` und `Amky_1.0.0-rc_iPhone-PWA.zip`.
 
 ## Läuft gerade
 
-**Fahrplan (Helios, 13.12.2026):** Alle Schritte 1–15 umgesetzt! `v0.3.0` und `v1.0.0-rc` werden auf GitHub als Releases veröffentlicht (**`v1.0.0` veröffentlicht nur Amar** nach eigener Prüfung).
+**Fahrplan komplett abgeschlossen (Helios, 13.12.2026):** Alle Schritte 1–15 sind umgesetzt, getestet und als
+[v0.2.0](https://github.com/realtechamar/Amky/releases/tag/v0.2.0),
+[v0.3.0](https://github.com/realtechamar/Amky/releases/tag/v0.3.0) und Pre-Release
+[v1.0.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.0.0-rc) veröffentlicht. Bereit für Amars Prüfung vor `v1.0.0`.
 
 **Zuletzt fertig, Version 0.1.4 (Helios, 13.12.2026):**
 - Alle fünf `/pruefen`-Verbesserungen, Material-Bereich + zweigeteilte Themen-/Unterthemenseite sowie Audit-Korrekturen für
@@ -378,13 +390,16 @@ Stand: 13.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 
 ## Als Nächstes
 
-Helios arbeitet selbständig nach **[design/fahrplan.md](design/fahrplan.md)** bis zum Launch-Kandidaten (Schritt 1 = A2 Export).
-Layout: [design/layout-v2.md](design/layout-v2.md), Vorlage `design/layout-v2-entwurf.html`.
+Launch-Checkliste unter **«Für Amar»** abarbeiten (eigene Inhalte in `lerninhalte/`, Android-Schlüssel, Test auf echten Geräten, iPhone-PWA-Adresse) und danach **`v1.0.0`** freigeben.
 
 ## Entscheidungen
 
 - **A2 ZIP-Export & Medien:** Verknüpfte Bilder werden im Amky-ZIP immer mitgepackt; Audio-Dateien sind per Checkbox optional zuschaltbar (Standard aus, damit Exporte klein bleiben). Anki-CSV nutzt UTF-8 ohne BOM, Semikolon und RFC-4180-Quoting.
 - **A2 Export-Datum:** Der Zeitpunkt des letzten Exports wird lokal in `localStorage` (`amky-letzter-export`) gemerkt (Basis für die 7-Tage-Erinnerung in A4).
+- **Geräte-Einstellungen (`src/preferences.ts`):** Vier Bewertungsstufen, Tagesziel (B3), Warm-up an/aus (B2) und Prüfungsdaten liegen lokal in `localStorage` (`amky-einstellungen-v1`), damit das Fortschrittsformat `amky-fortschritt-v1` unverändert bleibt.
+- **Bibliothek-Ordner (`material/` – von Amar freigegeben):** Optionales `folder?: string` und `path: []` in `amky-material-v1` sowie `material/ordner-<id>.json` (`amky-ordner-v1`) für eigene (auch leere) Ordner; Syncthing-sicher und 100 % abwärtskompatibel.
+- **Isolierte Umgebungsvariable `AMKY_CONFIG_DIR` (Rust):** Erlaubt isolierte Release-Tests und RAM-Messungen in Temp-Ordnern, ohne `C:\Users\amarm\LernApp` oder `%APPDATA%` anzufassen; im normalen Betrieb wirkungslos.
+- **Versionsnummer `1.0.0-rc.1` (Semver) / Tag `v1.0.0-rc`:** Tauri/Cargo verlangen gültiges Semver (`1.0.0-rc.1`), das GitHub Pre-Release trägt wie im Fahrplan den Tag `v1.0.0-rc`.
 
 ## Für Amar
 
