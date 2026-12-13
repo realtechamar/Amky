@@ -1,5 +1,12 @@
 // Speicher im Browser (PWA): dieselben Befehle wie src-tauri/src/storage.rs, aber in IndexedDB.
 // Die Schlüssel sind die Pfade, die die Dateien im Datenordner hätten.
+import {
+  BACKUP_KEEP_COUNT,
+  backupsToDelete,
+  createBackupZip,
+  isBackupFilename,
+  readBackupZip,
+} from "./backup.ts";
 import { audioType } from "./format.ts";
 import type { StoredFile } from "./library.ts";
 import { isSafeUrl, isValidMaterialFilePath } from "./material.ts";
@@ -227,5 +234,63 @@ export const webCommands = {
 
   open_tts_page: async () => {
     window.open(TTS_PAGE, "_blank", "noopener");
+  },
+
+  list_backups: async (): Promise<[string, [string, number][]]> => {
+    const raw = await list("backups");
+    const entries: [string, number][] = [];
+    for (const [name, value] of raw) {
+      if (!isBackupFilename(name)) continue;
+      const bytes = value as unknown as ArrayBuffer | Uint8Array | undefined;
+      const size = bytes ? bytes.byteLength : 0;
+      entries.push([name, size]);
+    }
+    entries.sort((a, b) => b[0].localeCompare(a[0]));
+    return ["Speicher dieser App (backups)", entries];
+  },
+
+  create_backup: async ({ name }: { name: string }): Promise<[string, number]> => {
+    if (!isBackupFilename(name)) throw `${name}: ungültiger Backup-Dateiname`;
+    const files: Record<string, string> = {};
+    for (const [path, json] of await list("inhalte")) {
+      if (typeof json === "string") files[`inhalte/${path}`] = json;
+    }
+    for (const [path, json] of await list("fortschritt")) {
+      if (typeof json === "string") files[`fortschritt/${path}`] = json;
+    }
+    const zip = createBackupZip(files);
+    const buffer = zip.buffer.slice(zip.byteOffset, zip.byteOffset + zip.byteLength) as ArrayBuffer;
+    await write(`backups/${name}`, buffer);
+    const [, existing] = await webCommands.list_backups();
+    const doomed = backupsToDelete(existing.map(([n]) => n), BACKUP_KEEP_COUNT);
+    for (const oldName of doomed) {
+      await run("readwrite", (store) => store.delete(`backups/${oldName}`));
+    }
+    return [name, buffer.byteLength];
+  },
+
+  restore_backup: async ({ name, safetyName }: { name: string; safetyName: string }): Promise<[number, string]> => {
+    if (!isBackupFilename(name)) throw `${name}: ungültiger Backup-Dateiname`;
+    if (!isBackupFilename(safetyName)) throw `${safetyName}: ungültiger Name für Sicherheits-Backup`;
+    const raw = await read<ArrayBuffer>(`backups/${name}`);
+    if (!raw) throw `Backup fehlt: ${name}`;
+    const entries = readBackupZip(new Uint8Array(raw));
+
+    // Zuerst automatisches Backup des aktuellen Stands
+    const [savedSafety] = await webCommands.create_backup({ name: safetyName });
+
+    // Alte JSON-Dateien in inhalte/ und fortschritt/ entfernen (Audio & Material bleiben)
+    const oldContent = await list("inhalte");
+    const oldProgress = await list("fortschritt");
+    for (const [path] of oldContent) {
+      if (/\.json$/i.test(path)) await run("readwrite", (store) => store.delete(`inhalte/${path}`));
+    }
+    for (const [path] of oldProgress) {
+      if (/\.json$/i.test(path)) await run("readwrite", (store) => store.delete(`fortschritt/${path}`));
+    }
+    for (const [path, json] of Object.entries(entries)) {
+      await write(path, json);
+    }
+    return [Object.keys(entries).length, savedSafety];
   },
 };

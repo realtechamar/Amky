@@ -99,3 +99,13 @@ export const openMaterialFile = (path: string) => call<void>("open_material_file
 
 /** Öffnet einen http/https-Link im Standardbrowser. */
 export const openExternalUrl = (url: string) => call<void>("open_url", { url });
+
+/** Backup-Ordner und vorhandene `amky-*.zip`-Backups (neueste zuerst). */
+export const listBackups = () => call<[dir: string, backups: [name: string, size: number][]]>("list_backups");
+
+/** Erstellt ein Backup von `inhalte/` und `fortschritt/` und rotiert auf die letzten 14. */
+export const createBackup = (name: string) => call<[name: string, size: number]>("create_backup", { name });
+
+/** Sichert zuerst den aktuellen Stand unter `safetyName` und stellt dann `name` wieder her. */
+export const restoreBackup = (name: string, safetyName: string) =>
+  call<[restoredFiles: number, safetyBackup: string]>("restore_backup", { name, safetyName });

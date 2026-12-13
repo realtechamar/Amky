@@ -1,3 +1,4 @@
+import { formatBackupName, shouldRunDailyBackup } from "./backup.ts";
 import { showCreate } from "./editor-view.ts";
 import { deviceForm } from "./device.ts";
 import { element, pageTitle } from "./dom.ts";
@@ -6,12 +7,13 @@ import { createImportPanel } from "./import.ts";
 import { installLessons } from "./lessons.ts";
 import { buildLibrary, type Library } from "./library.ts";
 import { showMix } from "./mix-view.ts";
+import { afterUpdates } from "./progress-store.ts";
 import { showSettings } from "./settings.ts";
 import { needsInstall, tauri } from "./platform.ts";
 import { setupShell, showPage } from "./shell.ts";
 import { setupShortcuts } from "./shortcuts.ts";
 import { showStats } from "./stats-view.ts";
-import { getDataDir, getDevice, listChapters, listMaterials } from "./storage.ts";
+import { createBackup, getDataDir, getDevice, listBackups, listChapters, listMaterials } from "./storage.ts";
 import { setupTheme } from "./theme.ts";
 import { showFolder, type Place } from "./topic.ts";
 
@@ -98,7 +100,25 @@ async function boot(): Promise<void> {
     return;
   }
   await openFolder();
+  void runDailyBackup();
   showHome();
+}
+
+/** Beim Start höchstens 1× pro Tag automatisch sichern (inhalte/ und fortschritt/, ohne Audio/Material). */
+async function runDailyBackup(): Promise<void> {
+  if (device === null || library.chapters.length === 0) return;
+  try {
+    await afterUpdates(async () => {
+      const [, backups] = await listBackups();
+      const names = backups.map(([name]) => name);
+      const now = new Date();
+      if (shouldRunDailyBackup(names, now)) {
+        await createBackup(formatBackupName(now, names));
+      }
+    });
+  } catch {
+    // Ein fehlgeschlagenes automatisches Backup darf den Start der App nicht blockieren.
+  }
 }
 
 setupTheme({

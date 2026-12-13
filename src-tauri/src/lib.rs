@@ -1,3 +1,4 @@
+mod backup;
 mod storage;
 
 /// Google AI Studio (TTS), um neue Audios zu erstellen
@@ -50,6 +51,9 @@ pub fn run() {
             storage::read_media,
             storage::save_media,
             storage::save_audio,
+            backup::list_backups,
+            backup::create_backup,
+            backup::restore_backup,
             open_tts_page,
         ])
         .run(tauri::generate_context!())
