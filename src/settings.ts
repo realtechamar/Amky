@@ -99,6 +99,13 @@ function learningOptionsSection(): HTMLElement {
     goalStatus.textContent = `Tagesziel auf ${val} Karten pro Tag gesetzt.`;
   });
 
+  const warmupToggle = element("input");
+  warmupToggle.type = "checkbox";
+  warmupToggle.checked = prefs.warmupEnabled;
+  warmupToggle.addEventListener("change", () => {
+    savePreferences({ warmupEnabled: warmupToggle.checked });
+  });
+
   return element("section", [
     element("h2", "Lernen"),
     element("label", [
@@ -106,6 +113,10 @@ function learningOptionsSection(): HTMLElement {
       " Vier Bewertungsstufen bei Karteikarten (Nochmal · Schwer · Gut · Leicht)",
     ], "option"),
     element("p", "Standardmässig bewertest du mit «Nochmal (1)» und «Gut (2)».", "hinweis"),
+    element("label", [
+      warmupToggle,
+      " Kurzes Warm-up vor dem Lernen anbieten (max. 3 Min., jederzeit überspringbar)",
+    ], "option"),
     element("label", ["Tagesziel (Karten pro Tag)", goalInput]),
     goalStatus,
   ], "bereich");

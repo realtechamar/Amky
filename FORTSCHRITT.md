@@ -303,9 +303,23 @@ Stand: 13.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
   ohne Konsolenfehler bestanden.
 - **Tests:** 94/94 Node-Tests, 16/16 Rust-Tests, `npx tsc --noEmit`, `npm run build` grün.
 
+### Stufe 2 · B2 Warm-up, Aufholmodus & Prüfungsplan (Schritt 14, Helios, 13.12.2026)
+- **B2 Warm-up (`src/warmup.ts`, `src/warmup-view.ts`, `tests/warmup.test.ts`):**
+  - Max. 3 Min., jederzeit überspringbar und in den Einstellungen (`src/settings.ts`) abschaltbar.
+  - Teil 1: bis zu 5 schnelle Abrufkarten vom Vortag (automatisch übersprungen, falls keine vorhanden).
+  - Teil 2 (max. 90 s): zufällig eines aus **Stroop (15 Durchgänge)**, **Kopfrechnen (8 Aufgaben)** oder
+    **Schulte-Tabelle 5×5 (1 Runde)** – kein 4×4-Sudoku. Warm-up-Antworten fliessen nie in FSRS ein.
+- **Aufholmodus (`src/planner.ts`, `src/stats-view.ts`, `src/cards-view.ts`, `tests/planner.test.ts`):**
+  - Erkennt Rückstände über dem Tagesziel, priorisiert die ältesten überfälligen Karten zuerst und startet ruhige
+    Pakete in Tagesziel-Grösse (`showCardBatch`).
+- **Prüfungsplan (`src/planner.ts`, `src/stats-view.ts`):**
+  - Prüfungsdatum pro Thema unter «Fortschritt» wählbar (`preferences.examDates`); berechnet verbleibende Tage und
+    nötige Karten pro Tag.
+- **Tests (TDD):** 4 neue Tests (`tests/warmup.test.ts`, `tests/planner.test.ts`, gesamt 98/98 Node-Tests), `tsc --noEmit`, `npm run build` grün.
+
 ## Läuft gerade
 
-**Fahrplan (Helios, 13.12.2026):** Schritte 1–13 abgeschlossen; **v0.3.0** wird gerade gebaut (Windows-Installer, PWA-ZIP, GitHub Actions Linux & Android). Als Nächstes: Schritt 14 (B2 Warm-up, Aufholmodus, Prüfungsplan).
+**Fahrplan (Helios, 13.12.2026):** Schritte 1–14 abgeschlossen (CI-Lauf `49163888522` für `v0.3.0` läuft). Als Nächstes: Schritt 15 (Launch-Vorbereitung: 2000-Karten-Stresstest, RAM-Messung, README & Info polieren, Launch-Checkliste & **Release v1.0.0-rc**).
 
 **Zuletzt fertig, Version 0.1.4 (Helios, 13.12.2026):**
 - Alle fünf `/pruefen`-Verbesserungen, Material-Bereich + zweigeteilte Themen-/Unterthemenseite sowie Audit-Korrekturen für

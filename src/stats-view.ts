@@ -1,11 +1,14 @@
 // Ansicht «Fortschritt» (Layout v2 + B3 Tagesziel):
 // 4 Beherrschungszahlen, Tagesziel, Serie/Lernzeit/Trefferquote, 12-Wochen-Kalender (CSS),
 // 30-Tage-Balken (CSS), Wiederholungsübersicht (heute/morgen/diese Woche) & Zeitraumtabelle.
-import { element, pageTitle, plural } from "./dom.ts";
+import { showCardBatch } from "./cards-view.ts";
+import { button, element, pageTitle, plural } from "./dom.ts";
 import type { Chapter } from "./format.ts";
 import { masteryBar } from "./home.ts";
+import { foldersIn } from "./library.ts";
 import { countMastery } from "./mastery.ts";
-import { loadPreferences } from "./preferences.ts";
+import { buildCatchUpPlan, buildExamPlan } from "./planner.ts";
+import { loadPreferences, savePreferences } from "./preferences.ts";
 import { readProgress } from "./progress-store.ts";
 import { getFlaggedCards } from "./ranked-store.ts";
 import { showPage } from "./shell.ts";
@@ -32,6 +35,7 @@ export async function showStats(chapters: readonly Chapter[], back: () => void):
     const forecast = reviewForecast(allCards, progress.cards, today, getFlaggedCards());
     const prefs = loadPreferences();
     const goal = dailyGoalStatus(progress.days, today, prefs.dailyGoal);
+    const catchUp = buildCatchUpPlan(allCards, progress.cards, today, prefs.dailyGoal, getFlaggedCards());
     const columns = [1, 7, undefined].map((count) => summarize(progress.days, today, count));
 
     // 1. Beherrschung (4 Zahlen + Balken)
@@ -73,7 +77,26 @@ export async function showStats(chapters: readonly Chapter[], back: () => void):
       ], "bereich"),
     ], "kapitel-abschnitt");
 
-    // 3. Wiederholungsübersicht (heute, morgen, diese Woche)
+    // 3. Wiederholungsübersicht (heute, morgen, diese Woche) + Aufholmodus
+    const catchUpNodes: Node[] = [];
+    if (catchUp.isBacklog) {
+      catchUpNodes.push(
+        element("p",
+          `Aufholmodus: ${catchUp.totalDue} fällige Karten` +
+            (catchUp.overdueCount > 0 ? ` (davon ${catchUp.overdueCount} überfällig)` : "") +
+            ` – in ruhigen Paketen à ${prefs.dailyGoal} Karten schaffst du das in ca. ${plural(catchUp.estimatedDays, "Tag", "Tagen")}.`,
+          "hinweis",
+        ),
+        element("div", [
+          button(
+            `Aufhol-Runde starten (${catchUp.batch.length} Karten)`,
+            () => void showCardBatch("Aufholmodus", catchUp.batch, () => void showStats(chapters, back)),
+            "primaer",
+          ),
+        ], "knoepfe"),
+      );
+    }
+
     const forecastSection = element("section", [
       element("h2", "Wiederholungsübersicht"),
       element("div", [
@@ -84,7 +107,12 @@ export async function showStats(chapters: readonly Chapter[], back: () => void):
         kpiBox(String(forecast.tomorrow), "Morgen fällig"),
         kpiBox(String(forecast.week), "Diese Woche (7 Tage)"),
       ], "werte"),
+      ...catchUpNodes,
     ], "bereich kapitel-abschnitt");
+
+    // 3b. Prüfungsplan: Datum pro Thema -> X Karten/Tag
+    const topics = foldersIn(chapters as Chapter[], []);
+    const examSection = buildExamPlanSection(topics, progress.cards, today, () => void showStats(chapters, back));
 
     // 4. Kalender 12 Wochen (84 Tage, reines CSS)
     const cal84 = dailyRepetitions(progress.days, today, 84);
@@ -134,6 +162,7 @@ export async function showStats(chapters: readonly Chapter[], back: () => void):
       masterySection,
       kpiSection,
       forecastSection,
+      ...(examSection ? [examSection] : []),
       calendarSection,
       chartSection,
       tableSection,
@@ -152,6 +181,64 @@ function masteryTile(label: string, value: number, dotCls: string): HTMLElement 
 
 function kpiBox(value: string, label: string): HTMLElement {
   return element("div", [element("span", value, "wert"), element("span", label)], "kennzahl");
+}
+
+function buildExamPlanSection(
+  topics: ReturnType<typeof foldersIn>,
+  cardProgress: Awaited<ReturnType<typeof readProgress>>["progress"]["cards"],
+  today: Date,
+  refresh: () => void,
+): HTMLElement | null {
+  if (topics.length === 0) return null;
+  const prefs = loadPreferences();
+  const rows = topics.map((topic) => {
+    const cards = topic.chapters.flatMap((ch) => ch.cards);
+    const savedDate = prefs.examDates[topic.name] ?? "";
+
+    const dateInput = element("input", "", "feld pruefung-datum");
+    dateInput.type = "date";
+    dateInput.value = savedDate;
+    dateInput.ariaLabel = `Prüfungsdatum für ${topic.name}`;
+    dateInput.addEventListener("change", () => {
+      const nextDates = { ...loadPreferences().examDates };
+      if (dateInput.value) nextDates[topic.name] = dateInput.value;
+      else delete nextDates[topic.name];
+      savePreferences({ examDates: nextDates });
+      refresh();
+    });
+
+    let infoText = "Kein Prüfungsdatum gewählt";
+    if (savedDate) {
+      const plan = buildExamPlan(topic.name, cards, cardProgress, savedDate, today);
+      if (plan.status === "past") infoText = "Prüfungsdatum liegt in der Vergangenheit";
+      else if (plan.status === "today") infoText = `Prüfung heute · ${plural(plan.remainingCards, "Karte", "Karten")} offen`;
+      else infoText = `Noch ${plural(plan.daysLeft, "Tag", "Tage")} · ${plural(plan.cardsPerDay, "Karte", "Karten")}/Tag (${plan.remainingCards} offen)`;
+    }
+
+    const controls: HTMLElement[] = [dateInput];
+    if (savedDate) {
+      controls.push(button("Entfernen", () => {
+        const nextDates = { ...loadPreferences().examDates };
+        delete nextDates[topic.name];
+        savePreferences({ examDates: nextDates });
+        refresh();
+      }, "filter-knopf"));
+    }
+
+    return element("div", [
+      element("div", [
+        element("strong", topic.name),
+        element("span", infoText, "kachel-info"),
+      ], "pruefung-info"),
+      element("div", controls, "pruefung-aktion"),
+    ], "pruefung-zeile");
+  });
+
+  return element("section", [
+    element("h2", "Prüfungsplan"),
+    element("p", "Wähle ein Prüfungsdatum pro Thema – Amky berechnet die nötigen Karten pro Tag.", "hinweis"),
+    element("div", rows, "pruefung-liste"),
+  ], "bereich kapitel-abschnitt");
 }
 
 function heatmapLevel(day: DayRepetition, max: number): number {

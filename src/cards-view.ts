@@ -212,3 +212,17 @@ export async function showCards(folder: Folder, back: () => void): Promise<void>
 
   showSetup();
 }
+
+/** Startet direkt eine feste Karten-Auswahl (z. B. für den Aufholmodus) im selben Vollbild-Ablauf. */
+export async function showCardBatch(title: string, batch: Card[], back: () => void): Promise<void> {
+  if (batch.length === 0) {
+    back();
+    return;
+  }
+  const folder: Folder = {
+    name: title,
+    path: [title],
+    chapters: [{ format: "lernapp-v1", topic: title, subtopic: "", chapter: title, cards: batch, quiz: [] }],
+  };
+  await showCards(folder, back);
+}
