@@ -317,9 +317,30 @@ Stand: 13.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
     nötige Karten pro Tag.
 - **Tests (TDD):** 4 neue Tests (`tests/warmup.test.ts`, `tests/planner.test.ts`, gesamt 98/98 Node-Tests), `tsc --noEmit`, `npm run build` grün.
 
+### Stufe 2 · Launch-Vorbereitung & Release-Kandidat v1.0.0-rc (Schritt 15, Helios, 13.12.2026)
+- **Stabilitäts- & Stresstests (`tests/stress.test.ts`):**
+  - Geprüft mit **leeren Daten**, echten **`testdaten/`** und **2000 Karten** (80 Kapitel, 20 Themen, alle 4
+    Beherrschungsstufen, `dueCards`, Aufholmodus, Prüfungsplan, globale Suche, Warm-up-Vortag, ZIP-Export/Import-Roundtrip):
+    kompletter Durchlauf in **64 ms**, 0 Fehler.
+- **Reale Windows-RAM-Messung (Release-Build `amky.exe` v1.0.0-rc.1, 1200 × 760, 7 Prozesse inkl. WebView2, isolierter Temp-Ordner):**
+
+  | Zustand | Privater Arbeitsspeicher (MB) | Zugesichert (MB) |
+  |---|---|---|
+  | Leer (0 Karten) | **122.5 MB** | 183.6 MB |
+  | Testdaten (10 Karten) | **122.9 MB** | 184.0 MB |
+  | Stresstest (2000 Karten, 80 Kapitel) | **128.3 MB** | 189.6 MB |
+
+  Ziel `< 150 MB` im Betrieb wird selbst mit 2000 Karten deutlich eingehalten (rund 17 MB sparsamer als v0.1.0 dank
+  Code-Splitting für KaTeX und `highlight.js`).
+- **Doku für neue Nutzer:** `README.md` (Installation inkl. SmartScreen-Hinweis, Erste Schritte, Datenschutz: alles lokal)
+  und `src/info-view.ts` poliert. `lerninhalte/` bleibt leer (eigene Inhalte legt Amar selbst hinein).
+- **Tests:** 101/101 Node-Tests, 16/16 Rust-Tests, `npx tsc --noEmit`, `npm run build`, Browser-Prüfung (Warm-up,
+  Prüfungsplan, Aufholmodus, Info `1.0.0-rc.1`, 0 Konsolenfehler) und `scripts/linux-test.py`-Fix (`click` priorisiert
+  `#ansicht` vor `#seitenleiste`, damit `"Eins"` nicht auf `"Einstellungen"` trifft).
+
 ## Läuft gerade
 
-**Fahrplan (Helios, 13.12.2026):** Schritte 1–14 abgeschlossen (CI-Lauf `49163888522` für `v0.3.0` läuft). Als Nächstes: Schritt 15 (Launch-Vorbereitung: 2000-Karten-Stresstest, RAM-Messung, README & Info polieren, Launch-Checkliste & **Release v1.0.0-rc**).
+**Fahrplan (Helios, 13.12.2026):** Alle Schritte 1–15 umgesetzt! `v0.3.0` und `v1.0.0-rc` werden auf GitHub als Releases veröffentlicht (**`v1.0.0` veröffentlicht nur Amar** nach eigener Prüfung).
 
 **Zuletzt fertig, Version 0.1.4 (Helios, 13.12.2026):**
 - Alle fünf `/pruefen`-Verbesserungen, Material-Bereich + zweigeteilte Themen-/Unterthemenseite sowie Audit-Korrekturen für
@@ -368,6 +389,16 @@ Layout: [design/layout-v2.md](design/layout-v2.md), Vorlage `design/layout-v2-en
 ## Für Amar
 
 Dinge, die nur du machen kannst:
+
+### Launch-Checkliste vor `v1.0.0`
+- [ ] **Eigene Lerninhalte einfügen:** Deine Lerndateien (`.json`), Audios (`.mp3`/`.wav`) und Bilder in `lerninhalte/` legen (siehe `lerninhalte/ANLEITUNG.md`), danach neu bauen und prüfen, dass sie beim ersten Start erscheinen.
+- [ ] **Android-Schlüssel anlegen (A3):** GitHub-Secrets `ANDROID_KEYSTORE` und `ANDROID_KEYSTORE_PASSWORD` setzen (Anleitung inkl. PowerShell-Befehl in `README.md`). Einmalige Migration auf dem Handy: erst Amky-ZIP exportieren → alte App deinstallieren → neu signiertes APK installieren → ZIP importieren. Danach ein Update drüberinstallieren, um Daten-Erhalt zu prüfen.
+- [ ] **Auf echten Geräten testen:** Windows-Installer (Installieren, Startmenü, Deinstallieren), Linux `.deb` auf deinem Ubuntu & Xubuntu, Android-APK auf dem Handy, iPhone-PWA im Flugmodus + Audio + Export über «Teilen».
+- [ ] **iPhone-PWA HTTPS-Adresse wählen:** Inhalt von `Amky_*_iPhone-PWA.zip` bei Cloudflare Pages oder Netlify (kostenlos) hochladen und Adresse am iPhone testen («Teilen» → «Zum Home-Bildschirm»).
+- [ ] **Windows-Warnung (SmartScreen) prüfen:** Der Installer ist privat und unsigniert – Hinweis in `README.md` («Weitere Informationen → Trotzdem ausführen») prüfen und bei Weitergabe erwähnen.
+- [ ] **Version `v1.0.0` selbst freigeben:** Erst wenn alle Punkte oben für dich passen, `v1.0.0` bauen und veröffentlichen (Helios baut bewusst nur bis `v1.0.0-rc`).
+
+### Weitere Hinweise
 
 - **Windows-Installer ausprobieren** (Installieren, Startmenü, Taskleiste, Deinstallieren). Geprüft ist, dass Installer,
   Programm, Verknüpfung und Fenster das neue Icon enthalten, installiert habe ich Amky auf deinem PC nicht.

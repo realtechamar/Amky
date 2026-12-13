@@ -54,9 +54,12 @@ def js(script):
 
 def click(text):
     wait(f"Knopf „{text}“", lambda: js(
-        "const b=[...document.querySelectorAll('button')].find(b=>!b.disabled&&!b.hidden&&b.offsetParent!==null&&"
-        "(b.textContent.includes(" + json.dumps(text) + ")||(b.getAttribute('aria-label')||'').includes("
-        + json.dumps(text) + ")));b?.click();return !!b"))
+        "const t=" + json.dumps(text) + ";"
+        "const list=[...document.querySelectorAll('#ansicht button, #vollbild-kopf button, #kopf button, #seitenleiste button')]"
+        ".filter(b=>!b.disabled&&!b.hidden&&b.offsetParent!==null);"
+        "const b=list.find(b=>b.textContent.trim()===t||(b.getAttribute('aria-label')||'')===t)"
+        "||list.find(b=>b.textContent.includes(t)||(b.getAttribute('aria-label')||'').includes(t));"
+        "b?.click();return !!b"))
 
 
 def shot(name):
