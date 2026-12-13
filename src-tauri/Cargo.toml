@@ -1,6 +1,6 @@
 [package]
 name = "amky"
-version = "0.2.0"
+version = "0.3.0"
 description = "Offline-Lern-App mit Karten und Quiz"
 authors = ["realtechamar"]
 edition = "2024"

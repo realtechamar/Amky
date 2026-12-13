@@ -62,6 +62,24 @@ body {
   color: var(--text);
 }
 
+/* Sprunglink für Tastaturnavigation und Screenreader */
+.sprung-link {
+  position: fixed;
+  top: -100px;
+  left: 1rem;
+  z-index: 100;
+  padding: 0.6rem 1.1rem;
+  border-radius: 999px;
+  background: var(--akzent);
+  color: var(--auf-akzent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.sprung-link:focus {
+  top: 0.75rem;
+}
+
 /* Layout v2: Desktop/Tablet (>= 760 px) Seitenleiste links + Inhalt rechts */
 
 #rahmen {

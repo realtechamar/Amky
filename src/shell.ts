@@ -55,6 +55,15 @@ export function setupShell(handlers: ShellHandlers): void {
   backButton.addEventListener("click", () => goBack?.());
   fullscreenClose.addEventListener("click", () => goBack?.());
 
+  // Escape beendet den Vollbild-Lernmodus, wenn kein Eingabefeld fokussiert ist.
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !document.body.classList.contains("vollbild")) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.matches("input, textarea, select") || target?.isContentEditable) return;
+    event.preventDefault();
+    goBack?.();
+  });
+
   searchForm.addEventListener("submit", (event) => {
     event.preventDefault();
     handlers.search(searchInput.value);

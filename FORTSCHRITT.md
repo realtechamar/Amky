@@ -291,9 +291,21 @@ Stand: 13.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
     den Hinweis «Offline nicht verfügbar».
 - **Tests (TDD):** 3 neue Tests in `tests/material.test.ts` (gesamt 94/94 Node-Tests, 16/16 Rust-Tests), `tsc --noEmit`, `npm run build` grün.
 
+### Stufe 2 · Layout v2: Mobil, Tastatur, Barrierefreiheit (C) & Meilenstein v0.3.0 (Schritt 13, Helios, 13.12.2026)
+- **Barrierefreiheit & Tastatur (`index.html`, `src/shell.ts`, `src/library-view.ts`, `src/styles.css`):**
+  - Sprunglink «Zum Inhalt springen» (`<main id="ansicht" tabindex="-1">`), `Escape` beendet Vollbild-Lernmodus und
+    schliesst Menüs mit Fokus-Rückgabe auf den Auslöser, kontrastgeprüfte Hell-/Dunkel-Palette und 0 px horizontaler
+    Überlauf bei `390×844`.
+- **CI-Testskripte aktualisiert (`scripts/linux-test.py`, `scripts/android-test.py`):** Auf Layout v2 angepasst
+  (2×4 Modus-Kacheln, `⋯`-Menü, Vollbild-Karteikarten, Bottom-Tabs).
+- **Browser-Prüfung v0.3.0 (`vite preview`, Port 1427):** Bibliothek (4 Standardordner, YouTube-Auto-Sortierung,
+  In-App-Notiz-Vorschau, eigener Ordner «Prüfung», Verschieben), Info-Version `0.3.0`, Hell/Dunkel und Handy `390×844`
+  ohne Konsolenfehler bestanden.
+- **Tests:** 94/94 Node-Tests, 16/16 Rust-Tests, `npx tsc --noEmit`, `npm run build` grün.
+
 ## Läuft gerade
 
-**Fahrplan (Helios, 13.12.2026):** Schritte 1–12 abgeschlossen! Als Nächstes: Schritt 13 (Handy-Ansicht, Hell/Dunkel, Tastatur, Barrierefreiheit C, Linux-/Android-Testskripte aktualisieren & **Release v0.3.0**).
+**Fahrplan (Helios, 13.12.2026):** Schritte 1–13 abgeschlossen; **v0.3.0** wird gerade gebaut (Windows-Installer, PWA-ZIP, GitHub Actions Linux & Android). Als Nächstes: Schritt 14 (B2 Warm-up, Aufholmodus, Prüfungsplan).
 
 **Zuletzt fertig, Version 0.1.4 (Helios, 13.12.2026):**
 - Alle fünf `/pruefen`-Verbesserungen, Material-Bereich + zweigeteilte Themen-/Unterthemenseite sowie Audit-Korrekturen für
