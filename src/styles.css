@@ -2669,3 +2669,111 @@ kbd {
     gap: 0.75rem;
   }
 }
+
+/* B2 Warm-up & Prüfungsplan */
+
+.warmup-leiste {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1.25rem;
+  padding: 0.95rem 1.25rem;
+}
+
+.warmup-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.warmup-aktionen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.stroop-wort {
+  display: block;
+  font-size: 2.4rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 1rem 0;
+}
+
+.stroop-optionen {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.stroop-knopf {
+  min-height: 3.25rem;
+  font-size: 1.05rem;
+}
+
+.schulte-brett {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.5rem;
+  max-width: 24rem;
+  margin: 1rem auto;
+}
+
+.schulte-zelle {
+  aspect-ratio: 1 / 1;
+  min-height: 3rem;
+  padding: 0;
+  border-radius: 0.75rem;
+  background: var(--karte);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.schulte-treffer {
+  border-color: var(--richtig);
+  background: light-dark(#dceee1, #153520);
+  color: var(--richtig);
+  opacity: 0.55;
+}
+
+.pruefung-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 0.85rem;
+}
+
+.pruefung-zeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--linie);
+  border-radius: 0.85rem;
+  background: var(--grund);
+}
+
+.pruefung-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.pruefung-aktion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pruefung-datum {
+  width: auto;
+  margin: 0;
+}

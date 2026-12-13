@@ -12,6 +12,7 @@ import { installLessons } from "./lessons.ts";
 import { buildLibrary, type Library } from "./library.ts";
 import { showLibraryView } from "./library-view.ts";
 import { isIosWeb, needsInstall, requestStoragePersist, tauri } from "./platform.ts";
+import { loadPreferences } from "./preferences.ts";
 import { afterUpdates } from "./progress-store.ts";
 import { searchResultsView } from "./search-view.ts";
 import { showSettings } from "./settings.ts";
@@ -28,6 +29,8 @@ import { showStats } from "./stats-view.ts";
 import { createBackup, getDataDir, getDevice, listBackups, listChapters, listMaterials } from "./storage.ts";
 import { setupTheme } from "./theme.ts";
 import { showFolder, type Place } from "./topic.ts";
+import { isWarmupDoneToday, markWarmupDoneToday } from "./warmup.ts";
+import { showWarmup } from "./warmup-view.ts";
 
 let library: Library = buildLibrary([]);
 /** null, solange das Gerät noch keinen Namen hat */
@@ -88,11 +91,33 @@ function showHome(): void {
   showPage([
     ...installHint(),
     ...exportHint(),
+    ...warmupHint(),
     ...homeView(library, {
       openTopic: (folder) => showFolder(place, folder.path),
       openCreate: () => navigateTo("erstellen"),
     }),
   ], null, undefined, { nav: "start" });
+}
+
+/** B2: Dezenter, überspringbarer Warm-up-Hinweis (in Einstellungen abschaltbar). */
+function warmupHint(): HTMLElement[] {
+  const allCards = library.chapters.flatMap((ch) => ch.cards);
+  if (allCards.length === 0 || !loadPreferences().warmupEnabled || isWarmupDoneToday()) return [];
+  return [
+    element("section", [
+      element("div", [
+        element("strong", "Kurzes Warm-up (2–3 Min.)"),
+        element("span", "5 Karten von gestern + ein kurzes Denkspiel – zählt nicht für FSRS.", "kachel-info"),
+      ], "warmup-text"),
+      element("div", [
+        button("Warm-up starten", () => void showWarmup(allCards, showHome), "primaer pill-knopf"),
+        button("Heute überspringen", () => {
+          markWarmupDoneToday();
+          showHome();
+        }, "filter-knopf"),
+      ], "warmup-aktionen"),
+    ], "bereich warmup-leiste"),
+  ];
 }
 
 function showCreateHub(): void {
