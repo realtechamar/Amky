@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PHASES, phaseAt, PomodoroClock } from "../src/pomodoro.ts";
+import {
+  BREAK_TIPS,
+  buildPhases,
+  nextPhaseStartMs,
+  PHASES,
+  phaseAt,
+  phaseAtFor,
+  POMODORO_PRESETS,
+  PomodoroClock,
+} from "../src/pomodoro.ts";
 
 const MINUTE = 60_000;
 
@@ -27,4 +36,36 @@ test("angehaltene Zeit zählt nicht", () => {
   clock.reset();
   assert.equal(clock.running, false);
   assert.equal(clock.elapsed(200_000), 0);
+});
+
+test("Presets (klassisch, kurz, tief) erzeugen gültige Phasen und Fortschritt", () => {
+  const deep = buildPhases(POMODORO_PRESETS.tief);
+  assert.deepEqual(deep.map(({ minutes }) => minutes), [50, 10, 50, 10, 50, 20]);
+  const sprint = buildPhases(POMODORO_PRESETS.kurz);
+  assert.deepEqual(sprint.map(({ minutes }) => minutes), [15, 3, 15, 3, 15, 3, 15, 10]);
+
+  const half = phaseAtFor(25 * MINUTE, deep);
+  assert.ok(half);
+  assert.equal(half.index, 0);
+  assert.equal(half.secondsLeft, 25 * 60);
+  assert.equal(Math.round(half.progress * 100), 50);
+
+  assert.equal(nextPhaseStartMs(10 * MINUTE, deep), 50 * MINUTE);
+  assert.equal(nextPhaseStartMs(50 * MINUTE, deep), 60 * MINUTE);
+  assert.equal(nextPhaseStartMs(170 * MINUTE, deep), 190 * MINUTE);
+  assert.equal(nextPhaseStartMs(190 * MINUTE, deep), null);
+  assert.ok(BREAK_TIPS.length >= 4);
+});
+
+test("PomodoroClock.jumpTo springt sauber zur nächsten Phase und behält Laufzustand", () => {
+  const clock = new PomodoroClock();
+  clock.start(1000);
+  clock.jumpTo(25 * MINUTE, 5000);
+  assert.equal(clock.running, true);
+  assert.equal(clock.elapsed(6000), 25 * MINUTE + 1000);
+
+  clock.hold(6000);
+  clock.jumpTo(30 * MINUTE, 10_000);
+  assert.equal(clock.running, false);
+  assert.equal(clock.elapsed(99_000), 30 * MINUTE);
 });

@@ -33,6 +33,11 @@ export const needsInstall = () =>
 
 export type StoragePersistStatus = "granted" | "denied" | "unsupported";
 
+export interface StorageEstimateInfo {
+  usageBytes: number;
+  quotaBytes: number;
+}
+
 /** Fragt dauerhaften Browser-Speicher (navigator.storage.persist) an. */
 export async function requestStoragePersist(): Promise<StoragePersistStatus> {
   if (!navigator.storage?.persist) return "unsupported";
@@ -41,5 +46,17 @@ export async function requestStoragePersist(): Promise<StoragePersistStatus> {
     return (await navigator.storage.persist()) ? "granted" : "denied";
   } catch {
     return "denied";
+  }
+}
+
+/** Liefert belegten Browser-Speicher und Quote (StorageManager.estimate) in PWA/Web. */
+export async function getStorageEstimate(): Promise<StorageEstimateInfo | null> {
+  if (!navigator.storage?.estimate) return null;
+  try {
+    const est = await navigator.storage.estimate();
+    if (typeof est.usage !== "number" || typeof est.quota !== "number") return null;
+    return { usageBytes: est.usage, quotaBytes: est.quota };
+  } catch {
+    return null;
   }
 }

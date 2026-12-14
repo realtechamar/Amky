@@ -55,6 +55,11 @@
   box-sizing: border-box;
 }
 
+html {
+  scroll-padding-top: 5.5rem;
+  scroll-padding-bottom: 5.5rem;
+}
+
 body {
   margin: 0;
   min-height: 100dvh;
@@ -316,6 +321,12 @@ body {
   width: 100%;
   max-width: 1080px;
   padding: 0 2rem;
+}
+
+body.vollbild #timer {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 0.25rem 1.5rem 0;
 }
 
 /* Vollbild-Lernmodus: keine Seitenleiste, keine obere Leiste, keine Handy-Tabs */
@@ -1043,7 +1054,7 @@ section > .auswahl {
 }
 
 #timer .timer {
-  margin: -0.75rem 0 1.5rem;
+  margin: 0.75rem 0 0.25rem;
   gap: 0.5rem 1rem;
   padding: 0.5rem 0.5rem 0.5rem 1.1rem;
 }
@@ -2076,11 +2087,11 @@ pre code {
   margin-top: 1.5rem;
 }
 
-/* 2x4 Modus-Kacheln */
+/* 3x3 Modus-Kacheln */
 
 .modi-raster {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.75rem;
 }
 
@@ -2299,9 +2310,22 @@ pre code {
   color: var(--ring);
 }
 
-@media (max-width: 960px) {
+@media (max-width: 680px) {
   .modi-raster {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+
+  .modus-kachel {
+    gap: 0.55rem;
+    padding: 0.7rem 0.7rem;
+    font-size: 0.875rem;
+  }
+
+  .modus-icon {
+    width: 2rem;
+    height: 2rem;
+    font-size: 0.9rem;
   }
 }
 
@@ -2776,4 +2800,255 @@ kbd {
 .pruefung-datum {
   width: auto;
   margin: 0;
+}
+
+/* Globaler Fokus-Timer-Knopf & Offline-Status in der Kopfzeile */
+
+.kopf-timer-knopf {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.35rem;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  background: var(--karte);
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.kopf-timer-knopf.laufend {
+  border-color: var(--akzent);
+  background: var(--akzent);
+  color: var(--auf-akzent);
+}
+
+.kopf-timer-knopf.pause {
+  border-color: var(--ring);
+  background: var(--weich);
+  color: var(--ring);
+}
+
+.offline-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--strich);
+  border-radius: 999px;
+  background: var(--flaeche);
+  color: var(--text);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+@media (max-width: 520px) {
+  .kopf-timer-knopf:not(.laufend):not(.pause) .kopf-timer-text {
+    display: none;
+  }
+
+  .kopf-timer-knopf {
+    padding: 0 0.65rem;
+  }
+}
+
+/* Erweiterter Pomodoro-Timer (Profile & Fortschrittsbalken) */
+
+.timer-haupt {
+  flex: 1 1 18rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.timer-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.timer-balken {
+  width: 100%;
+  height: 0.42rem;
+  border-radius: 999px;
+  background: var(--flaeche);
+  overflow: hidden;
+}
+
+.timer-balken-fuellung {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--akzent);
+}
+
+.timer.pause .timer-balken-fuellung {
+  background: var(--ring);
+}
+
+#timer .timer-presets,
+#timer .timer-ton {
+  display: none;
+}
+
+#timer .timer-haupt {
+  gap: 0.35rem;
+}
+
+#timer .timer-balken {
+  height: 0.28rem;
+}
+
+/* Active Recall Schreibmodus bei Karteikarten */
+
+.recall-form {
+  margin-top: 1rem;
+  text-align: left;
+}
+
+.recall-feld {
+  margin-bottom: 0.75rem;
+}
+
+.recall-vergleich {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-top: 0.9rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  background: var(--karte);
+  text-align: left;
+}
+
+.recall-exakt {
+  border-color: var(--richtig);
+  background: light-dark(#e6f4ea, #142f1d);
+  color: var(--richtig);
+}
+
+.recall-nah {
+  border-color: var(--ring);
+  background: var(--weich);
+}
+
+.recall-abweichend {
+  border-color: var(--strich);
+}
+
+/* Prüfungsmodus (Klausur-Simulation) */
+
+.pruefung-navigator {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.75rem 0;
+}
+
+.pruefung-nav-punkt {
+  width: 2.1rem;
+  height: 2.1rem;
+  min-height: 2.1rem;
+  padding: 0;
+  border-radius: 0.55rem;
+  background: var(--karte);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pruefung-nav-punkt.beantwortet {
+  border-color: var(--strich);
+  background: var(--weich);
+}
+
+.pruefung-nav-punkt.aktuell {
+  border-color: var(--akzent);
+  background: var(--akzent);
+  color: var(--auf-akzent);
+}
+
+.pruefung-eingabe {
+  margin: 0.75rem 0 1rem;
+}
+
+.pruefung-optionen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.pruefung-option {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  font-weight: 500;
+}
+
+.pruefung-option.gewaehlt {
+  border-color: var(--akzent);
+  background: var(--weich);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.pruefung-abgabe-hinweis {
+  margin-top: 0.85rem;
+}
+
+.pruefung-urteil {
+  display: inline-block;
+  padding: 0.25rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.pruefung-urteil.bestanden {
+  background: light-dark(#dceee1, #153520);
+  color: var(--richtig);
+}
+
+.pruefung-urteil.offen {
+  background: var(--flaeche);
+  color: var(--fehler);
+}
+
+/* Warm-up Vorbereitung & Schulte-Fixpunkt */
+
+.warmup-prep {
+  text-align: left;
+  margin: 1rem 0;
+}
+
+.warmup-prep h2 {
+  font-size: 1rem;
+  margin: 0.9rem 0 0.35rem;
+}
+
+.warmup-prep h2:first-child {
+  margin-top: 0;
+}
+
+.warmup-parkplatz {
+  min-height: 3.5rem;
+}
+
+.schulte-mitte {
+  position: relative;
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 2px var(--ring);
+}
+
+.schulte-mitte::after {
+  content: "";
+  position: absolute;
+  top: 0.32rem;
+  right: 0.32rem;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: var(--akzent);
 }

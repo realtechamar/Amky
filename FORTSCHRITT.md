@@ -1,6 +1,6 @@
 # Fortschritt
 
-Stand: 13.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
+Stand: 14.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 
 ## Fertig
 
@@ -346,6 +346,37 @@ Stand: 13.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
   `"Eins 2 Karten"` angepasst).
 - **Pre-Release veröffentlicht:** [v1.0.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.0.0-rc) mit
   `Amky_1.0.0-rc_Windows-Setup.exe`, `Amky_1.0.0-rc_Android.apk`, `Amky_1.0.0-rc_amd64.deb` und `Amky_1.0.0-rc_iPhone-PWA.zip`.
+
+### Recherche-Auswertung & Lernmethoden-Ausbau (14.12.2026)
+Alle vier Dateien in `Recherche/` wurden ausgewertet und gezielt auf passende, schlanke Verbesserungen für Amky gefiltert:
+- **Globaler Pomodoro-Fokus-Timer (`src/pomodoro.ts`, `src/pomodoro-view.ts`, `index.html`, `src/shell.ts`):**
+  - Jederzeit über den kompakten Knopf «◷ Fokus» in der oberen Leiste erreichbar (zeigt laufenden Countdown live an).
+  - Drei Fokus-Profile: **Klassisch (25 / 5)**, **Sprint (15 / 3)** und **Deep Focus (50 / 10)**, Fortschrittsbalken,
+    **Phase überspringen**, aktive Pausentipps (Bewegung & 20-20-20-Regel statt Scrollen) und optionaler sanfter
+    WebAudio-Signalton (Standard aus).
+- **Prüfungsmodus / Klausur-Simulation (`src/exam.ts`, `src/exam-view.ts`, `src/topic.ts`):**
+  - Neuer 9. Lernmodus im 3×3-Kachelraster auf jeder Ordner- und Kapitelseite.
+  - Kombiniert Quizfragen und Karten-Aufgaben (Multiple Choice oder Active-Recall-Tippen), mit einstellbarem Umfang & Zeitlimit,
+    Fragen-Navigator, ohne Zwischen-Hinweise, Gesamt-Urteil («Prüfungsreif» bis «Mehr Übung nötig»), filterbarer
+    Detailauswertung und automatischem Vormerken falscher Karten für FSRS (ohne FSRS-Verlauf zu verfälschen).
+- **Active-Recall-Schreibmodus & FSRS-Ziel-Behaltensquote (`src/cards.ts`, `src/cards-view.ts`, `src/mix-view.ts`, `src/preferences.ts`, `src/settings.ts`):**
+  - Optionales Eintippen der Antwort vor dem Aufdecken mit sofortigem Vergleichs-Feedback (`compareTypedRecall`: exakt / nah / abweichend).
+  - Konfigurierbare FSRS-6-Ziel-Behaltensquote in den Einstellungen (`80 %`, `85 %`, `90 % Standard`, `92 %`).
+- **Verbessertes kognitives Warm-up (`src/warmup.ts`, `src/warmup-view.ts`, `src/stats-view.ts`):**
+  - Optionaler **Gedanken-Parkplatz** (Attention Residue lokal abladen, wird nicht gespeichert), situationsabhängige
+    Fokus-Wahl (**Zufällig**, **Logik & Code** → Stroop/Kopfrechnen, **Lesen & Texte** → Schulte 5×5), visueller
+    Mittelpunkt-Fixpunkt bei Schulte 5×5 inkl. realistischer Zeit-Einordnung und manueller Start jederzeit unter «Fortschritt».
+- **Sokratischer KI-Tutor-Prompt (`src/ai-guide.ts`):**
+  - Zweiter kopier- und einsehbarer Prompt neben dem Lerndatei-Prompt: zwingt jede KI zu sokratischen Leitfragen statt
+    fertiger Lösungen (vermeidet passives Abschreiben).
+- **Technik, Datenschutz, Barrierefreiheit & Lizenzen (`src-tauri/src/storage.rs`, `src/platform.ts`, `src/settings.ts`, `src/info-view.ts`, `src/styles.css`):**
+  - Rust `write_atomic` & `write_part` rufen jetzt explizit `File::sync_all()` (`fsync`) vor `rename` auf (echte Stromausfall-Sicherheit).
+  - PWA-Speicheranzeige (`navigator.storage.estimate()`, inkl. GB-Formatierung) in den Einstellungen.
+  - Kollabierbarer Bereich «Open-Source- & Schriftlizenzen» (Ubuntu Font Licence 1.0, `ts-fsrs`, `Tauri`, `KaTeX`, `highlight.js`, `fflate`) auf der Info-Seite.
+  - WCAG 2.2 Focus Not Obscured (`scroll-padding-top` / `scroll-padding-bottom`) und dezenter Offline-Hinweis in der Kopfzeile.
+- **Prüfung:** 110/110 Node-Tests (inkl. neuer Tests in `tests/exam.test.ts`, `tests/pomodoro.test.ts`, `tests/cards.test.ts`, `tests/warmup.test.ts`),
+  17/17 Rust-Tests (inkl. `write_atomic_flushes_and_leaves_no_temp_file`), `npx tsc --noEmit`, `npm run build` sowie
+  vollständige Live-Browser-Prüfung (`vite preview` Port 1429, Hell/Dunkel, Desktop & Mobile `390×844`, 0 Konsolenfehler) bestanden.
 
 ## Läuft gerade
 

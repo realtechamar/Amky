@@ -1,6 +1,7 @@
 // B2 Warm-up (max. 3 Min., überspringbar, in Einstellungen abschaltbar):
-// Teil 1: 5 schnelle Karten vom Vortag (überspringen, falls keine).
-// Teil 2: max. 90 s ein zufälliges Mini-Denkspiel (Stroop 15, Kopfrechnen 8, Schulte 5×5).
+// Optionaler Start: Gedanken-Parkplatz (Attention Residue abladen) + Fokus-Wahl (Logik/Lesen/Zufällig).
+// Teil 1: bis zu 5 schnelle Karten vom Vortag (überspringen, falls keine).
+// Teil 2: max. 90 s ein Mini-Denkspiel (Stroop 15, Kopfrechnen 8 oder Schulte 5×5 mit Fixpunkt).
 // Antworten im Warm-up fliessen nicht in FSRS ein.
 import { renderFullscreenProgress } from "./cards-view.ts";
 import { button, element, pageTitle, plural } from "./dom.ts";
@@ -10,13 +11,15 @@ import { richText } from "./render.ts";
 import { fullscreenMeta, showPage } from "./shell.ts";
 import { withKey } from "./shortcuts.ts";
 import {
+  evaluateSchulteTime,
   generateMathTasks,
   generateSchulteGrid,
   generateStroopRounds,
   markWarmupDoneToday,
-  pickWarmupGame,
+  pickWarmupGameForFocus,
   STROOP_COLORS,
   yesterdayCards,
+  type WarmupFocus,
 } from "./warmup.ts";
 
 const PART2_LIMIT_SECONDS = 90;
@@ -30,23 +33,97 @@ export async function showWarmup(allCards: readonly Card[], onDone: () => void):
     recalledCards = [];
   }
 
+  let focus: WarmupFocus = "auto";
+  let parkedThought = "";
+
   const finish = () => {
     markWarmupDoneToday();
     onDone();
   };
 
-  const showSummary = (summaryText: string) => {
+  const showSummary = (summaryText: string, extraNote?: string) => {
     markWarmupDoneToday();
     const go = button("Jetzt lernen", onDone, "primaer");
     showPage([
       element("div", [
         pageTitle("Warm-up", "Kopf ist wach!", summaryText),
+        ...(extraNote ? [element("p", extraNote, "unterzeile")] : []),
+        ...(parkedThought
+          ? [element("p", `Geparkter Gedanke (nur für dich nach der Session): «${parkedThought}»`, "hinweis")]
+          : []),
         element("p", "Warm-up-Antworten verändern deinen FSRS-Lernplan nicht.", "hinweis"),
         element("div", [go], "knoepfe"),
       ], "runde"),
     ], onDone, undefined, { fullscreen: true });
     go.focus();
   };
+
+  // --- Auftakt: Gedanken-Parkplatz (30 s, optional) & Fokus-Wahl ---
+  function showPrep(): void {
+    const thoughtInput = element("textarea", parkedThought, "feld warmup-parkplatz");
+    thoughtInput.rows = 2;
+    thoughtInput.placeholder = "Optional: Was schwirrt dir noch im Kopf herum? Kurz abladen – wird nicht gespeichert …";
+    thoughtInput.ariaLabel = "Gedanken-Parkplatz (optional)";
+
+    const focusOptions: [WarmupFocus, string, string][] = [
+      ["auto", "Zufällig", "Mix aus allen drei Spielen"],
+      ["logic", "Logik & Code", "Stroop oder Kopfrechnen"],
+      ["reading", "Lesen & Texte", "Schulte-Tabelle 5×5"],
+    ];
+
+    const focusButtons = focusOptions.map(([id, label, desc]) => {
+      const btn = button("", () => {
+        parkedThought = thoughtInput.value.trim();
+        focus = id;
+        showPrep();
+      }, focus === id ? "filter-knopf primaer" : "filter-knopf");
+      btn.ariaPressed = String(focus === id);
+      btn.title = desc;
+      btn.textContent = label;
+      return btn;
+    });
+
+    const startBtn = button("Warm-up starten", () => {
+      parkedThought = thoughtInput.value.trim();
+      runPart1();
+    }, "primaer");
+
+    const part1Info = recalledCards.length > 0
+      ? `${plural(recalledCards.length, "Karte", "Karten")} von gestern + `
+      : "";
+    const focusInfo =
+      focus === "reading"
+        ? "Schulte-Tabelle 5×5 (Blickfeld & Lesefluss)"
+        : focus === "logic"
+          ? "Stroop oder Kopfrechnen (Arbeitsgedächtnis & Fokus)"
+          : "ein kurzes Denkspiel (max. 90 s)";
+
+    showPage([
+      element("div", [
+        pageTitle(
+          "Warm-up · Kopf frei machen",
+          "Bereit in 2 Minuten",
+          `${part1Info}${focusInfo}.`,
+        ),
+        element("section", [
+          element("h2", "1. Gedanken-Parkplatz (optional)"),
+          element("p", "Offene Gedanken blockieren das Arbeitsgedächtnis. Kurz parken und nach dem Lernen erledigen.", "hinweis"),
+          thoughtInput,
+          element("h2", "2. Passend zu deiner Lernaufgabe"),
+          element("div", focusButtons, "knoepfe"),
+        ], "bereich warmup-prep"),
+        element("div", [
+          startBtn,
+          button("Überspringen", finish),
+        ], "knoepfe"),
+      ], "runde"),
+    ], finish, undefined, { fullscreen: true });
+
+    fullscreenMeta().replaceChildren(
+      element("span", "Warm-up · Vorbereitung", "lern-zaehler"),
+    );
+    startBtn.focus();
+  }
 
   // --- Teil 1: 5 schnelle Karten vom Vortag ---
   function runPart1(): void {
@@ -109,9 +186,9 @@ export async function showWarmup(allCards: readonly Card[], onDone: () => void):
     showNext();
   }
 
-  // --- Teil 2: max. 90 s ein zufälliges Mini-Denkspiel ---
+  // --- Teil 2: max. 90 s ein Mini-Denkspiel ---
   function runPart2(): void {
-    const kind = pickWarmupGame();
+    const kind = pickWarmupGameForFocus(focus);
     const deadline = Date.now() + PART2_LIMIT_SECONDS * 1000;
     let timerId = 0;
     const stopTimer = () => clearInterval(timerId);
@@ -238,14 +315,16 @@ export async function showWarmup(allCards: readonly Card[], onDone: () => void):
       return;
     }
 
-    // Schulte-Tabelle 5×5 (1 Runde: 1 bis 25 der Reihe nach antippen)
+    // Schulte-Tabelle 5×5 (1 Runde: Blick locker auf dem Mittelpunkt halten, 1 bis 25 antippen)
     const grid = generateSchulteGrid();
     let expected = 1;
     const started = Date.now();
     const targetLabel = element("strong", "Gesucht: 1");
     const timerLabel = element("span", `${timeLeft()} s`, "zeit-wert");
 
-    const cells = grid.map((num) => {
+    const cells = grid.map((num, idx) => {
+      const isCenter = idx === 12;
+      const cls = isCenter ? "schulte-zelle schulte-mitte" : "schulte-zelle";
       const cell = button(String(num), () => {
         if (num !== expected) return;
         cell.disabled = true;
@@ -254,14 +333,19 @@ export async function showWarmup(allCards: readonly Card[], onDone: () => void):
         if (expected > 25) {
           stopTimer();
           const sec = Math.max(1, Math.round((Date.now() - started) / 1000));
-          showSummary(`Schulte-Tabelle 5×5 in ${plural(sec, "Sekunde", "Sekunden")} gelöst!`);
+          const evalResult = evaluateSchulteTime(sec);
+          showSummary(
+            `Schulte-Tabelle 5×5 in ${plural(sec, "Sekunde", "Sekunden")} gelöst (${evalResult.label})!`,
+            evalResult.detail,
+          );
           return;
         }
         targetLabel.textContent = `Gesucht: ${expected}`;
         fullscreenMeta().replaceChildren(
           renderFullscreenProgress(expected - 1, 25, "Warm-up · Schulte 5×5"),
         );
-      }, "schulte-zelle");
+      }, cls);
+      if (isCenter) cell.title = "Fixpunkt in der Mitte";
       return cell;
     });
 
@@ -280,7 +364,11 @@ export async function showWarmup(allCards: readonly Card[], onDone: () => void):
           targetLabel,
           timerLabel,
         ], "ranked-leiste"),
-        element("p", "Tippe die Zahlen von 1 bis 25 der Reihe nach an.", "hinweis"),
+        element(
+          "p",
+          "Halte den Blick locker auf dem markierten Mittelpunkt und tippe 1 bis 25 aus dem Augenwinkel an.",
+          "hinweis",
+        ),
         element("div", cells, "schulte-brett"),
         element("div", [button("Überspringen", finish)], "knoepfe"),
       ], "runde"),
@@ -291,5 +379,5 @@ export async function showWarmup(allCards: readonly Card[], onDone: () => void):
     );
   }
 
-  runPart1();
+  showPrep();
 }

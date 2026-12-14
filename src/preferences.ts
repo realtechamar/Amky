@@ -1,5 +1,8 @@
-// Lokale Geräteeinstellungen für Lern-Optionen (vier Stufen, Tagesziel, Warm-up, Prüfungsplan).
+// Lokale Geräteeinstellungen für Lern-Optionen (vier Stufen, Tagesziel, Warm-up, Prüfungsplan,
+// FSRS-Ziel-Behaltensquote, Active-Recall-Tippen, Pomodoro-Profil und sanfter Pausenton).
 // Bleibt ausserhalb von amky-fortschritt-v1, damit das Datenformat unverändert bleibt.
+import { RETENTION_LEVELS, type TargetRetention } from "./cards.ts";
+import { POMODORO_PRESETS, type PomodoroPresetId } from "./pomodoro.ts";
 
 export interface Preferences {
   /** Vier Bewertungsstufen (Nochmal/Schwer/Gut/Leicht) statt zwei (Nochmal/Gut). */
@@ -10,6 +13,14 @@ export interface Preferences {
   warmupEnabled: boolean;
   /** Prüfungsdatum (JJJJ-MM-TT) pro Themenname. */
   examDates: Record<string, string>;
+  /** FSRS-Ziel-Behaltensquote (empfohlen 85–90 %; Standard 90 %). */
+  targetRetention: TargetRetention;
+  /** Active-Recall-Schreibmodus bei Karteikarten (Antwort vor dem Aufdecken eintippen). */
+  activeRecallTyping: boolean;
+  /** Gewähltes Pomodoro-Profil. */
+  pomodoroPreset: PomodoroPresetId;
+  /** Optionaler sanfter Signalton beim Phasenwechsel (Standard aus). */
+  pomodoroSound: boolean;
 }
 
 const KEY = "amky-einstellungen-v1";
@@ -19,7 +30,19 @@ const DEFAULTS: Preferences = {
   dailyGoal: 20,
   warmupEnabled: true,
   examDates: {},
+  targetRetention: 0.9,
+  activeRecallTyping: false,
+  pomodoroPreset: "klassisch",
+  pomodoroSound: false,
 };
+
+function isValidRetention(value: unknown): value is TargetRetention {
+  return typeof value === "number" && (RETENTION_LEVELS as readonly number[]).includes(value);
+}
+
+function isValidPreset(value: unknown): value is PomodoroPresetId {
+  return typeof value === "string" && value in POMODORO_PRESETS;
+}
 
 export function loadPreferences(): Preferences {
   try {
@@ -35,6 +58,14 @@ export function loadPreferences(): Preferences {
       examDates: parsed.examDates && typeof parsed.examDates === "object"
         ? { ...parsed.examDates }
         : {},
+      targetRetention: isValidRetention(parsed.targetRetention)
+        ? parsed.targetRetention
+        : DEFAULTS.targetRetention,
+      activeRecallTyping: Boolean(parsed.activeRecallTyping),
+      pomodoroPreset: isValidPreset(parsed.pomodoroPreset)
+        ? parsed.pomodoroPreset
+        : DEFAULTS.pomodoroPreset,
+      pomodoroSound: Boolean(parsed.pomodoroSound),
     };
   } catch {
     return { ...DEFAULTS, examDates: {} };
@@ -42,10 +73,11 @@ export function loadPreferences(): Preferences {
 }
 
 export function savePreferences(patch: Partial<Preferences>): Preferences {
+  const current = loadPreferences();
   const next: Preferences = {
-    ...loadPreferences(),
+    ...current,
     ...patch,
-    examDates: patch.examDates ? { ...patch.examDates } : loadPreferences().examDates,
+    examDates: patch.examDates ? { ...patch.examDates } : current.examDates,
   };
   try {
     localStorage.setItem(KEY, JSON.stringify(next));

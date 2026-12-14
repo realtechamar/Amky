@@ -369,9 +369,17 @@ fn write_part(file: &Path, bytes: &[u8], first: bool, last: bool) -> io::Result<
         if let Some(parent) = file.parent() {
             fs::create_dir_all(parent)?;
         }
-        fs::write(&temporary, bytes)?;
+        let mut tmp = fs::File::create(&temporary)?;
+        tmp.write_all(bytes)?;
+        if last {
+            tmp.sync_all()?;
+        }
     } else {
-        fs::OpenOptions::new().append(true).open(&temporary)?.write_all(bytes)?;
+        let mut tmp = fs::OpenOptions::new().append(true).open(&temporary)?;
+        tmp.write_all(bytes)?;
+        if last {
+            tmp.sync_all()?;
+        }
     }
     if last { fs::rename(&temporary, file) } else { Ok(()) }
 }
@@ -692,10 +700,16 @@ fn save(file: &Path, json: &str, replace: bool) -> io::Result<()> {
     write_atomic(file, json)
 }
 
-/// Schreibt zuerst eine temporäre Datei. Bei einem Absturz bleibt die alte Datei heil.
+/// Schreibt zuerst eine temporäre Datei und leert den OS-Schreibpuffer via `sync_all()` (fsync).
+/// Bei einem Absturz oder Stromausfall bleibt die alte Datei unbeschädigt.
 fn write_atomic(file: &Path, text: &str) -> io::Result<()> {
     let temporary = file.with_extension("tmp");
-    let result = fs::write(&temporary, text).and_then(|()| fs::rename(&temporary, file));
+    let result = fs::File::create(&temporary).and_then(|mut tmp| {
+        tmp.write_all(text.as_bytes())?;
+        tmp.sync_all()?;
+        drop(tmp);
+        fs::rename(&temporary, file)
+    });
     if result.is_err() {
         let _ = fs::remove_file(&temporary);
     }
@@ -883,6 +897,19 @@ mod tests {
         assert!(files[0].0.starts_with("Bash"));
         assert_eq!(files[0].1.as_deref(), Some("neu"));
 
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn write_atomic_flushes_and_leaves_no_temp_file() {
+        let dir = std::env::temp_dir().join(format!("amky-atomic-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("fortschritt.json");
+        write_atomic(&file, "{\"v\":1}").unwrap();
+        assert_eq!(fs::read_to_string(&file).unwrap(), "{\"v\":1}");
+        write_atomic(&file, "{\"v\":2}").unwrap();
+        assert_eq!(fs::read_to_string(&file).unwrap(), "{\"v\":2}");
+        assert!(!file.with_extension("tmp").exists());
         fs::remove_dir_all(&dir).unwrap();
     }
 }

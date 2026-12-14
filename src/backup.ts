@@ -56,7 +56,9 @@ export function formatBackupDate(name: string): string {
 export function formatBackupSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   const kb = bytes / 1024;
-  return kb < 1024 ? `${Math.round(kb)} KB` : `${(kb / 1024).toFixed(1)} MB`;
+  if (kb < 1024) return `${Math.round(kb)} KB`;
+  const mb = kb / 1024;
+  return mb < 1024 ? `${mb.toFixed(1)} MB` : `${(mb / 1024).toFixed(1)} GB`;
 }
 
 /** Nur JSON-Dateien unter inhalte/ oder fortschritt/ (ohne .stversions, ohne Audio/Material/..). */

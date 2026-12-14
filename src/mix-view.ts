@@ -194,7 +194,9 @@ export async function showMix(
   function run(mixed: MixedCard[]): void {
     const labels = new Map(mixed.map((entry) => [entry.card.id, entry.label]));
     const round = new CardRound(mixed.map((entry) => entry.card));
-    const fourSteps = loadPreferences().fourStepRating;
+    const prefs = loadPreferences();
+    const fourSteps = prefs.fourStepRating;
+    const desiredRetention = prefs.targetRetention;
     const status = element("p", "", "fehler");
     status.hidden = true;
     const stopwatch = new Stopwatch();
@@ -217,7 +219,7 @@ export async function showMix(
         seconds: stopwatch.lap(),
       };
       const schedule = card && countForFsrs
-        ? review(progress[card.id]?.[direction], grade, now)
+        ? review(progress[card.id]?.[direction], grade, now, desiredRetention)
         : null;
       if (card && schedule) setSchedule(progress, card.id, direction, schedule);
       const side = direction;

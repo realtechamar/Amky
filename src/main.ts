@@ -12,6 +12,7 @@ import { installLessons } from "./lessons.ts";
 import { buildLibrary, type Library } from "./library.ts";
 import { showLibraryView } from "./library-view.ts";
 import { isIosWeb, needsInstall, requestStoragePersist, tauri } from "./platform.ts";
+import { showFocusTimer } from "./pomodoro-view.ts";
 import { loadPreferences } from "./preferences.ts";
 import { afterUpdates } from "./progress-store.ts";
 import { searchResultsView } from "./search-view.ts";
@@ -281,7 +282,18 @@ setupTheme({
   light: document.querySelector<HTMLButtonElement>("#hell")!,
   dark: document.querySelector<HTMLButtonElement>("#dunkel")!,
 });
-setupShell({ navigate: navigateTo, search: handleSearch });
+setupShell({
+  navigate: navigateTo,
+  search: handleSearch,
+  openTimer: () => {
+    if (device === null) {
+      askDeviceName();
+      return;
+    }
+    const previous = currentSection;
+    showFocusTimer(() => navigateTo(previous), showHome);
+  },
+});
 setupShortcuts(focusGlobalSearch);
 void boot();
 

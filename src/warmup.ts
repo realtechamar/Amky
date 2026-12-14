@@ -7,6 +7,8 @@ import { dayKey } from "./stats.ts";
 
 export type WarmupGameKind = "stroop" | "math" | "schulte";
 
+export type WarmupFocus = "auto" | "logic" | "reading";
+
 export interface StroopColor {
   id: string;
   label: string;
@@ -70,6 +72,36 @@ export function pickWarmupGame(rng: () => number = Math.random): WarmupGameKind 
   const kinds: WarmupGameKind[] = ["stroop", "math", "schulte"];
   const index = Math.min(kinds.length - 1, Math.floor(rng() * kinds.length));
   return kinds[index];
+}
+
+/** Situationsabhängige Auswahl passend zur Lernaufgabe (Logik/Code vs. Lesen/Texte). */
+export function pickWarmupGameForFocus(
+  focus: WarmupFocus,
+  rng: () => number = Math.random,
+): WarmupGameKind {
+  if (focus === "reading") return "schulte";
+  if (focus === "logic") return rng() < 0.5 ? "stroop" : "math";
+  return pickWarmupGame(rng);
+}
+
+/** Realistische Einordnung der Schulte-5×5-Zeit (ohne Druck, nur zur Orientierung). */
+export function evaluateSchulteTime(seconds: number): { label: string; detail: string } {
+  if (seconds < 25) {
+    return {
+      label: "Sehr fokussiert",
+      detail: "Unter 25 s – wacher Blick, top bereit zum Lernen.",
+    };
+  }
+  if (seconds <= 40) {
+    return {
+      label: "Guter Fokus",
+      detail: "25–40 s – solider, ruhiger Rhythmus.",
+    };
+  }
+  return {
+    label: "Ruhiger Start",
+    detail: "Über 40 s – dein Blick kommt gerade in Schwung.",
+  };
 }
 
 /** Erzeugt `count` (Standard 15) Stroop-Aufgaben: Farbe des Wortes wählen, nicht den Text. */
