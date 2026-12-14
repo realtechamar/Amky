@@ -5,6 +5,7 @@ import { showCards } from "./cards-view.ts";
 import { buildClozeItems } from "./cloze.ts";
 import { button, choice, element, pageTitle, plural } from "./dom.ts";
 import { showEdit } from "./editor-view.ts";
+import { showExam } from "./exam-view.ts";
 import { showExport } from "./export-view.ts";
 import type { Card, Chapter } from "./format.ts";
 import { showCloze, showMemory } from "./games-view.ts";
@@ -151,7 +152,7 @@ export function showFolder(place: Place, path: string[]): void {
         ], "ordner-geteilt"),
       ];
 
-  // --- 2. Modus-Kacheln (2 Reihen à 4) ---
+  // --- 2. Modus-Kacheln (3×3 auf Desktop) ---
   const modeTile = (icon: string, label: string, enabled: boolean, onClick: () => void): HTMLButtonElement => {
     const btn = button("", onClick, enabled ? "modus-kachel" : "modus-kachel aus");
     btn.disabled = !enabled;
@@ -166,6 +167,7 @@ export function showFolder(place: Place, path: string[]): void {
     element("div", [
       modeTile("▭", "Karteikarten", hasCards, () => void showCards(folder, here)),
       modeTile("✓", "Quiz", hasQuiz, () => showQuiz(folder, here)),
+      modeTile("✎", "Prüfung", hasCards || hasQuiz, () => showExam(folder, here)),
       modeTile("⊕", "Mix", hasCards, () => void showMix(chapters, path, here)),
       modeTile("♪", "Audio", hasAudio, () => showAudio(folder, here)),
       modeTile("⇄", "Memory", allCards.length >= 2, () => showMemory(folder, allCards, here)),
@@ -597,5 +599,8 @@ function methodChoice(
     choice("Quiz", questions
       ? `${plural(questions, "Frage", "Fragen")} · Tippen oder Multiple Choice`
       : "Keine Fragen vorhanden", run(() => showQuiz(folder, here)), questions > 0),
+    choice("Prüfung", cards + questions > 0
+      ? "Klausur-Simulation mit Zeitlimit & Auswertung"
+      : "Keine Inhalte vorhanden", run(() => showExam(folder, here)), cards + questions > 0),
   ], className);
 }

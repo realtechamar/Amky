@@ -1,12 +1,19 @@
-// Ansicht der Lernkarten (Layout v2 Vollbild + B1):
-// Oben «✕», «3 / 20», Fortschrittsbalken. Mitte Karte. «Antwort zeigen» (Leertaste).
+// Ansicht der Lernkarten (Layout v2 Vollbild + B1 + Active Recall Schreibmodus + FSRS-Zielquote):
+// Oben «✕», «3 / 20», Fortschrittsbalken. Mitte Karte. Optional Antwort vor dem Aufdecken eintippen.
 // Bewertung «Nochmal (1) · Gut (2)» (optional 4 Stufen in den Einstellungen).
 // FSRS zählt nur die erste Bewertung pro Karte und Tag; «Nochmal» kommt nach 3–5 Karten wieder.
-import { alreadyReviewedToday, CardRound, dueCards, review, type ReviewGrade } from "./cards.ts";
+import {
+  alreadyReviewedToday,
+  CardRound,
+  compareTypedRecall,
+  dueCards,
+  review,
+  type ReviewGrade,
+} from "./cards.ts";
 import { button, element, pageTitle, plural } from "./dom.ts";
 import type { Card } from "./format.ts";
 import { formatPath, type Folder } from "./library.ts";
-import { loadPreferences } from "./preferences.ts";
+import { loadPreferences, savePreferences } from "./preferences.ts";
 import { addActivity, setSchedule, type CardProgress, type Direction } from "./progress.ts";
 import { readProgress, updateProgress } from "./progress-store.ts";
 import { flagCard, getFlaggedCards, unflagCard } from "./ranked-store.ts";
@@ -47,6 +54,7 @@ export async function showCards(folder: Folder, back: () => void): Promise<void>
   }
 
   function showSetup(): void {
+    const prefs = loadPreferences();
     const flagged = getFlaggedCards();
     const flaggedCount = cards.filter((card) => flagged.has(card.id)).length;
     const due = dueCards(cards, progress, direction, new Date(), flagged);
@@ -58,10 +66,23 @@ export async function showCards(folder: Folder, back: () => void): Promise<void>
     ]);
     directions.role = "radiogroup";
     directions.ariaLabel = "Welche Seite zuerst?";
+
+    const recallInput = element("input");
+    recallInput.type = "checkbox";
+    recallInput.checked = prefs.activeRecallTyping;
+    recallInput.addEventListener("change", () => {
+      savePreferences({ activeRecallTyping: recallInput.checked });
+    });
+    const recallOption = element("label", [
+      recallInput,
+      " Antwort vor dem Aufdecken eintippen (Active Recall mit sofortigem Vergleich)",
+    ], "option");
+
     showPage([
       pageTitle(place, "Welche Seite zuerst?"),
       ...warnings.map((warning) => element("p", warning, "fehler")),
       directions,
+      recallOption,
       ...(flaggedCount > 0
         ? [element("p", `${plural(flaggedCount, "Karte", "Karten")} zur Wiederholung vorgemerkt.`, "hinweis")]
         : []),
@@ -89,7 +110,10 @@ export async function showCards(folder: Folder, back: () => void): Promise<void>
 
   function run(selected: Card[]): void {
     const round = new CardRound(selected);
-    const fourSteps = loadPreferences().fourStepRating;
+    const prefs = loadPreferences();
+    const fourSteps = prefs.fourStepRating;
+    const typingRecall = prefs.activeRecallTyping;
+    const desiredRetention = prefs.targetRetention;
     const status = element("p", "", "fehler");
     status.hidden = true;
 
@@ -113,7 +137,7 @@ export async function showCards(folder: Folder, back: () => void): Promise<void>
         seconds: stopwatch.lap(),
       };
       const schedule = firstInRound && countForFsrs
-        ? review(progress[firstInRound.id]?.[direction], grade, now)
+        ? review(progress[firstInRound.id]?.[direction], grade, now, desiredRetention)
         : null;
       if (firstInRound && schedule) setSchedule(progress, firstInRound.id, direction, schedule);
       const side = direction;
@@ -166,7 +190,12 @@ export async function showCards(folder: Folder, back: () => void): Promise<void>
       reverse.tabIndex = -1;
       reverse.inert = true; // die Antwort bleibt auch für Screenreader verdeckt
       const sheet = element("div", [front, reverse], "blatt");
+      const recallFeedback = element("div", [], "recall-vergleich");
+      recallFeedback.hidden = true;
       let turned = false;
+
+      let recallInputEl: HTMLInputElement | null = null;
+      let recallForm: HTMLFormElement | null = null;
 
       const turn = () => {
         if (turned) return;
@@ -174,6 +203,35 @@ export async function showCards(folder: Folder, back: () => void): Promise<void>
         sheet.classList.add("umgedreht");
         front.inert = true;
         reverse.inert = false;
+        if (recallForm) recallForm.hidden = true;
+
+        if (typingRecall && recallInputEl) {
+          const given = recallInputEl.value.trim();
+          const cmp = compareTypedRecall(answer, given);
+          if (cmp.status === "exact") {
+            recallFeedback.className = "recall-vergleich recall-exakt";
+            recallFeedback.replaceChildren(
+              element("strong", "✓ Stimmt exakt überein"),
+              element("span", `Deine Eingabe: «${given}»`, "hinweis"),
+            );
+            recallFeedback.hidden = false;
+          } else if (cmp.status === "close") {
+            recallFeedback.className = "recall-vergleich recall-nah";
+            recallFeedback.replaceChildren(
+              element("strong", "≈ Sehr nah dran – kurz vergleichen"),
+              element("span", `Deine Eingabe: «${given}»`, "hinweis"),
+            );
+            recallFeedback.hidden = false;
+          } else if (cmp.status === "different") {
+            recallFeedback.className = "recall-vergleich recall-abweichend";
+            recallFeedback.replaceChildren(
+              element("strong", "Vergleiche deine Antwort mit der Lösung"),
+              element("span", `Deine Eingabe: «${given}»`, "hinweis"),
+            );
+            recallFeedback.hidden = false;
+          }
+        }
+
         if (fourSteps) {
           controls.replaceChildren(
             withKey(button("Nochmal", () => rate("again"), "nicht-gewusst"), "1"),
@@ -191,21 +249,45 @@ export async function showCards(folder: Folder, back: () => void): Promise<void>
       };
 
       sheet.addEventListener("click", turn);
-      const flip = withKey(button("Antwort zeigen", turn, "primaer"), " ");
-      controls.append(flip);
+
+      const pageChildren: Node[] = [element("div", [sheet], "lernkarte")];
+
+      if (typingRecall) {
+        recallInputEl = element("input", "", "antwort recall-feld");
+        recallInputEl.type = "text";
+        recallInputEl.placeholder = "Antwort aus dem Gedächtnis eintippen …";
+        recallInputEl.ariaLabel = "Antwort vor dem Aufdecken eintippen";
+        recallInputEl.autocomplete = "off";
+        recallInputEl.spellcheck = false;
+
+        const submitBtn = element("button", "Prüfen & Aufdecken", "primaer");
+        submitBtn.dataset.hint = "Enter";
+        const skipBtn = button("Direkt zeigen", turn);
+
+        recallForm = element("form", [
+          recallInputEl,
+          element("div", [submitBtn, skipBtn], "knoepfe"),
+        ], "recall-form");
+        recallForm.addEventListener("submit", (event) => {
+          event.preventDefault();
+          turn();
+        });
+        pageChildren.push(recallForm, recallFeedback, controls, status);
+      } else {
+        const flip = withKey(button("Antwort zeigen", turn, "primaer"), " ");
+        controls.append(flip);
+        pageChildren.push(controls, status);
+      }
 
       showPage([
-        element("div", [
-          element("div", [sheet], "lernkarte"),
-          controls,
-          status,
-        ], "runde"),
+        element("div", pageChildren, "runde"),
       ], back, undefined, { fullscreen: true });
 
       fullscreenMeta().replaceChildren(
         renderFullscreenProgress(round.completed, round.total, folder.name),
       );
-      flip.focus();
+      if (recallInputEl) recallInputEl.focus();
+      else controls.querySelector<HTMLButtonElement>("button")?.focus();
     };
     showCard();
   }
@@ -213,7 +295,7 @@ export async function showCards(folder: Folder, back: () => void): Promise<void>
   showSetup();
 }
 
-/** Startet direkt eine feste Karten-Auswahl (z. B. für den Aufholmodus) im selben Vollbild-Ablauf. */
+/** Startet direkt eine feste Karten-Auswahl (z. B. für Aufholmodus oder Prüfungsfehler) im selben Vollbild-Ablauf. */
 export async function showCardBatch(title: string, batch: Card[], back: () => void): Promise<void> {
   if (batch.length === 0) {
     back();

@@ -1,10 +1,14 @@
-// Lernkarten: Wiederholungsplan mit FSRS und Ablauf einer Runde (inkl. B1: Nochmal nach 3–5 Karten)
+// Lernkarten: Wiederholungsplan mit FSRS-6 (konfigurierbare Ziel-Behaltensquote),
+// Active-Recall-Antwortvergleich und Rundenablauf (inkl. B1: Nochmal nach 3–5 Karten).
 import { DefaultScheduler, Rating } from "ts-fsrs";
 import type { Card } from "./format.ts";
 import type { CardProgress, Direction, Schedule } from "./progress.ts";
 import { dayKey } from "./stats.ts";
 
 export type ReviewGrade = "again" | "hard" | "good" | "easy";
+
+export const RETENTION_LEVELS = [0.8, 0.85, 0.9, 0.92] as const;
+export type TargetRetention = (typeof RETENTION_LEVELS)[number];
 
 type FsrsGrade = typeof Rating.Again | typeof Rating.Hard | typeof Rating.Good | typeof Rating.Easy;
 
@@ -17,14 +21,28 @@ const GRADE_MAP: Record<ReviewGrade, FsrsGrade> = {
 
 // Ohne Kurzzeitschritte plant FSRS-6 in ganzen Tagen. Nicht gewusste Karten
 // wiederholt stattdessen die Runde selbst nach 3–5 anderen Karten.
-const scheduler = await DefaultScheduler({ version: "FSRS-6", enableShortTerm: false });
+// Für jede empfohlene Ziel-Behaltensquote (80–92 %) halten wir einen Scheduler bereit.
+const schedulers = new Map(
+  await Promise.all(
+    RETENTION_LEVELS.map(async (desiredRetention) => [
+      desiredRetention,
+      await DefaultScheduler({ version: "FSRS-6", enableShortTerm: false, desiredRetention }),
+    ] as const),
+  ),
+);
+
+function schedulerFor(retention: TargetRetention) {
+  return schedulers.get(retention) ?? schedulers.get(0.9)!;
+}
 
 /** Berechnet den neuen Plan einer Karte nach der Bewertung (2-stufig boolean oder 4-stufig ReviewGrade). */
 export function review(
   previous: Schedule | undefined,
   grade: boolean | ReviewGrade,
   now: Date,
+  desiredRetention: TargetRetention = 0.9,
 ): Schedule {
+  const scheduler = schedulerFor(desiredRetention);
   const card = previous
     ? ({
         ...previous,
@@ -40,6 +58,57 @@ export function review(
   return JSON.parse(JSON.stringify(result.card));
 }
 
+export type RecallMatchStatus = "empty" | "exact" | "close" | "different";
+
+export interface RecallComparison {
+  status: RecallMatchStatus;
+  normalizedExpected: string;
+  normalizedGiven: string;
+}
+
+function normalizeRecallText(raw: string): string {
+  return raw
+    .replaceAll("```", " ")
+    .replaceAll("`", "")
+    .replace(/\*\*|__/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLocaleLowerCase("de");
+}
+
+function stripPunctuation(text: string): string {
+  return text.replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Vergleicht eine im Active-Recall-Schreibmodus eingetippte Antwort mit der Karten-Rückseite.
+ * Dient als sofortiges korrigierendes Feedback vor der eigenen Bewertung.
+ */
+export function compareTypedRecall(expected: string, given: string): RecallComparison {
+  const normalizedExpected = normalizeRecallText(expected);
+  const normalizedGiven = normalizeRecallText(given);
+  if (!normalizedGiven) {
+    return { status: "empty", normalizedExpected, normalizedGiven };
+  }
+  if (normalizedGiven === normalizedExpected) {
+    return { status: "exact", normalizedExpected, normalizedGiven };
+  }
+  const cleanExpected = stripPunctuation(normalizedExpected);
+  const cleanGiven = stripPunctuation(normalizedGiven);
+  if (cleanGiven && cleanGiven === cleanExpected) {
+    return { status: "close", normalizedExpected, normalizedGiven };
+  }
+  const expTokens = cleanExpected.split(" ").filter((t) => t.length > 1);
+  const givenTokens = new Set(cleanGiven.split(" ").filter((t) => t.length > 1));
+  if (expTokens.length > 0) {
+    const matched = expTokens.filter((token) => givenTokens.has(token)).length;
+    if (matched / expTokens.length >= 0.75) {
+      return { status: "close", normalizedExpected, normalizedGiven };
+    }
+  }
+  return { status: "different", normalizedExpected, normalizedGiven };
+}
+
 /** Prüft, ob diese Karte heute (Ortszeit) schon einmal für FSRS bewertet wurde. */
 export function alreadyReviewedToday(schedule: Schedule | undefined, now: Date): boolean {
   if (!schedule?.lastReviewAt) return false;
@@ -48,7 +117,7 @@ export function alreadyReviewedToday(schedule: Schedule | undefined, now: Date):
   return dayKey(reviewed) === dayKey(now);
 }
 
-/** Heute fällige Karten: zuerst vorgemerkte (z. B. aus Ranked), dann Wiederholungen, dann neue. */
+/** Heute fällige Karten: zuerst vorgemerkte (z. B. aus Ranked/Prüfung), dann Wiederholungen, dann neue. */
 export function dueCards(
   cards: Card[],
   progress: CardProgress,

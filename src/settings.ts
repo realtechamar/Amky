@@ -1,11 +1,15 @@
-// Einstellungen: Datenordner und Gerätename. Beides gilt nur für dieses Gerät.
+// Einstellungen: Datenordner, Gerätename, Lernoptionen (FSRS-Zielquote, Active Recall,
+// Pomodoro-Profil, Warm-up, Tagesziel), Export/Speicherschutz & Backups.
 import { formatBackupDate, formatBackupName, formatBackupSize } from "./backup.ts";
+import { RETENTION_LEVELS, type TargetRetention } from "./cards.ts";
 import { deviceForm } from "./device.ts";
 import { button, element, pageTitle, plural } from "./dom.ts";
 import { formatLastExport, getLastExportDate } from "./export.ts";
 import { showExport } from "./export-view.ts";
 import type { Chapter } from "./format.ts";
-import { hasDataFolder, requestStoragePersist, tauri } from "./platform.ts";
+import { getStorageEstimate, hasDataFolder, requestStoragePersist, tauri } from "./platform.ts";
+import { POMODORO_PRESET_LIST, type PomodoroPresetId } from "./pomodoro.ts";
+import { syncPomodoroPreferences } from "./pomodoro-view.ts";
 import { loadPreferences, savePreferences } from "./preferences.ts";
 import { afterUpdates, resetAllProgress } from "./progress-store.ts";
 import { clearFlagged } from "./ranked-store.ts";
@@ -30,6 +34,7 @@ export function showSettings(device: string, changes: Changes, back: () => void)
   exportAll.disabled = allChapters.length === 0;
 
   const persistLine = element("p", "Speicherschutz wird geprüft …", "hinweis");
+  const estimateLine = element("p", "", "hinweis");
   if (!tauri()) {
     void requestStoragePersist().then((state) => {
       persistLine.textContent = state === "granted"
@@ -37,6 +42,10 @@ export function showSettings(device: string, changes: Changes, back: () => void)
         : state === "denied"
           ? "Speicherschutz (Browser): nicht zugesagt – bitte regelmässig exportieren."
           : "Speicherschutz (Browser): von diesem Browser nicht unterstützt – bitte regelmässig exportieren.";
+    });
+    void getStorageEstimate().then((info) => {
+      if (!info) return;
+      estimateLine.textContent = `Lokaler Browser-Speicher: ${formatBackupSize(info.usageBytes)} von ${formatBackupSize(info.quotaBytes)} belegt.`;
     });
   }
 
@@ -53,7 +62,7 @@ export function showSettings(device: string, changes: Changes, back: () => void)
         element("h2", "Export"),
         element("p", "Exportiere alle Kapitel als Amky-ZIP (wiederimportierbar) oder als Anki-CSV.", "hinweis"),
         element("p", `Letzter Export: ${formatLastExport(getLastExportDate())}`, "hinweis"),
-        ...(!tauri() ? [persistLine] : []),
+        ...(!tauri() ? [persistLine, estimateLine] : []),
         element("div", [exportAll], "knoepfe"),
       ], "bereich"),
       element("section", [
@@ -76,11 +85,62 @@ export function showSettings(device: string, changes: Changes, back: () => void)
 
 function learningOptionsSection(): HTMLElement {
   const prefs = loadPreferences();
+
   const fourSteps = element("input");
   fourSteps.type = "checkbox";
   fourSteps.checked = prefs.fourStepRating;
   fourSteps.addEventListener("change", () => {
     savePreferences({ fourStepRating: fourSteps.checked });
+  });
+
+  const activeRecall = element("input");
+  activeRecall.type = "checkbox";
+  activeRecall.checked = prefs.activeRecallTyping;
+  activeRecall.addEventListener("change", () => {
+    savePreferences({ activeRecallTyping: activeRecall.checked });
+  });
+
+  const retentionSelect = element("select", [], "feld");
+  retentionSelect.ariaLabel = "FSRS Ziel-Behaltensquote";
+  const retentionLabels: Record<TargetRetention, string> = {
+    0.8: "80 % – Weniger Wiederholungen (entspannt)",
+    0.85: "85 % – Ausgewogen (empfohlen)",
+    0.9: "90 % – Standard (empfohlen)",
+    0.92: "92 % – Prüfungsintensiv (mehr Wiederholungen)",
+  };
+  for (const level of RETENTION_LEVELS) {
+    const opt = element("option", retentionLabels[level]);
+    opt.value = String(level);
+    opt.selected = prefs.targetRetention === level;
+    retentionSelect.append(opt);
+  }
+  const retentionStatus = element("p", "", "hinweis");
+  retentionStatus.role = "status";
+  retentionSelect.addEventListener("change", () => {
+    const next = Number(retentionSelect.value) as TargetRetention;
+    savePreferences({ targetRetention: next });
+    retentionStatus.textContent = `Ziel-Behaltensquote auf ${Math.round(next * 100)} % gespeichert (gilt ab der nächsten Bewertung).`;
+  });
+
+  const presetSelect = element("select", [], "feld");
+  presetSelect.ariaLabel = "Standard-Pomodoro-Profil";
+  for (const preset of POMODORO_PRESET_LIST) {
+    const opt = element("option", `${preset.label} (${preset.rounds} Runden)`);
+    opt.value = preset.id;
+    opt.selected = prefs.pomodoroPreset === preset.id;
+    presetSelect.append(opt);
+  }
+  presetSelect.addEventListener("change", () => {
+    savePreferences({ pomodoroPreset: presetSelect.value as PomodoroPresetId });
+    syncPomodoroPreferences();
+  });
+
+  const soundToggle = element("input");
+  soundToggle.type = "checkbox";
+  soundToggle.checked = prefs.pomodoroSound;
+  soundToggle.addEventListener("change", () => {
+    savePreferences({ pomodoroSound: soundToggle.checked });
+    syncPomodoroPreferences();
   });
 
   const goalInput = element("input", "", "feld");
@@ -107,12 +167,24 @@ function learningOptionsSection(): HTMLElement {
   });
 
   return element("section", [
-    element("h2", "Lernen"),
+    element("h2", "Lernen & Fokus"),
     element("label", [
       fourSteps,
       " Vier Bewertungsstufen bei Karteikarten (Nochmal · Schwer · Gut · Leicht)",
     ], "option"),
     element("p", "Standardmässig bewertest du mit «Nochmal (1)» und «Gut (2)».", "hinweis"),
+    element("label", [
+      activeRecall,
+      " Active-Recall-Schreibmodus: Antwort bei Karteikarten vor dem Aufdecken eintippen",
+    ], "option"),
+    element("label", ["FSRS Ziel-Behaltensquote", retentionSelect]),
+    element("p", "85–90 % bieten das beste Verhältnis aus Erinnerung und Aufwand. Höhere Werte steigern die täglichen Karten spürbar.", "hinweis"),
+    retentionStatus,
+    element("label", ["Pomodoro Standard-Profil", presetSelect]),
+    element("label", [
+      soundToggle,
+      " Sanfter Signalton beim Pomodoro-Phasenwechsel",
+    ], "option"),
     element("label", [
       warmupToggle,
       " Kurzes Warm-up vor dem Lernen anbieten (max. 3 Min., jederzeit überspringbar)",

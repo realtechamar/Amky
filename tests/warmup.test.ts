@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { review } from "../src/cards.ts";
 import {
+  evaluateSchulteTime,
   generateMathTasks,
   generateSchulteGrid,
   generateStroopRounds,
   pickWarmupGame,
+  pickWarmupGameForFocus,
   yesterdayCards,
 } from "../src/warmup.ts";
 
@@ -52,4 +54,15 @@ test("B2 Mini-Denkspiele: Stroop (15), Kopfrechnen (8), Schulte 5x5 (1..25), kei
   const grid = generateSchulteGrid(() => 0.5);
   assert.equal(grid.length, 25);
   assert.deepEqual([...grid].sort((a, b) => a - b), Array.from({ length: 25 }, (_, i) => i + 1));
+});
+
+test("Warm-up Fokuswahl & Schulte-Zeitbewertung folgen den Forschungs-Empfehlungen", () => {
+  assert.equal(pickWarmupGameForFocus("reading", () => 0.1), "schulte");
+  assert.equal(pickWarmupGameForFocus("reading", () => 0.9), "schulte");
+  assert.equal(pickWarmupGameForFocus("logic", () => 0.1), "stroop");
+  assert.equal(pickWarmupGameForFocus("logic", () => 0.8), "math");
+
+  assert.equal(evaluateSchulteTime(20).label, "Sehr fokussiert");
+  assert.equal(evaluateSchulteTime(32).label, "Guter Fokus");
+  assert.equal(evaluateSchulteTime(55).label, "Ruhiger Start");
 });

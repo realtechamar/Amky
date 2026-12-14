@@ -12,6 +12,7 @@ import { loadPreferences, savePreferences } from "./preferences.ts";
 import { readProgress } from "./progress-store.ts";
 import { getFlaggedCards } from "./ranked-store.ts";
 import { showPage } from "./shell.ts";
+import { showWarmup } from "./warmup-view.ts";
 import {
   dailyGoalStatus,
   dailyRepetitions,
@@ -108,6 +109,16 @@ export async function showStats(chapters: readonly Chapter[], back: () => void):
         kpiBox(String(forecast.week), "Diese Woche (7 Tage)"),
       ], "werte"),
       ...catchUpNodes,
+      ...(allCards.length > 0
+        ? [
+            element("div", [
+              button(
+                "Kognitives Warm-up starten (2 Min.)",
+                () => void showWarmup(allCards, () => void showStats(chapters, back)),
+              ),
+            ], "knoepfe"),
+          ]
+        : []),
     ], "bereich kapitel-abschnitt");
 
     // 3b. Prüfungsplan: Datum pro Thema -> X Karten/Tag

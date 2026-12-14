@@ -3,7 +3,7 @@
 // Handy (< 760 px): Tabs unten, kompakte obere Leiste.
 // Lernmodi: Vollbild ohne Leisten mit «✕» oben links.
 import { isAndroidApp } from "./platform.ts";
-import { timerPanel } from "./pomodoro-view.ts";
+import { bindHeaderTimer, timerPanel } from "./pomodoro-view.ts";
 
 export type NavSection = "start" | "bibliothek" | "fortschritt" | "erstellen" | "info" | "einstellungen";
 
@@ -17,6 +17,7 @@ export interface PageOptions {
 export interface ShellHandlers {
   navigate: (section: NavSection) => void;
   search: (query: string) => void;
+  openTimer: () => void;
 }
 
 const find = <T extends HTMLElement>(id: string) => document.querySelector<T>(`#${id}`)!;
@@ -32,6 +33,8 @@ const searchInput = find<HTMLInputElement>("globale-suche");
 const fullscreenHeader = find("vollbild-kopf");
 const fullscreenClose = find<HTMLButtonElement>("vollbild-schliessen");
 const fullscreenMetaSlot = find("vollbild-meta");
+const headerTimerBtn = find<HTMLButtonElement>("kopf-pomodoro");
+const offlineBadge = find("offline-status");
 
 let goBack: (() => void) | null = null;
 /** Wir nehmen den Eintrag im Verlauf selbst weg, das ist kein „Zurück“ des Nutzers. */
@@ -54,6 +57,18 @@ export function setupShell(handlers: ShellHandlers): void {
 
   backButton.addEventListener("click", () => goBack?.());
   fullscreenClose.addEventListener("click", () => goBack?.());
+  bindHeaderTimer(headerTimerBtn);
+  headerTimerBtn.addEventListener("click", () => {
+    clearSearchInput();
+    handlers.openTimer();
+  });
+
+  const syncOnline = () => {
+    offlineBadge.hidden = navigator.onLine !== false;
+  };
+  syncOnline();
+  window.addEventListener("online", syncOnline);
+  window.addEventListener("offline", syncOnline);
 
   // Escape beendet den Vollbild-Lernmodus, wenn kein Eingabefeld fokussiert ist.
   document.addEventListener("keydown", (event) => {

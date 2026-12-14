@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { alreadyReviewedToday, CardRound, dueCards, review } from "../src/cards.ts";
+import {
+  alreadyReviewedToday,
+  CardRound,
+  compareTypedRecall,
+  dueCards,
+  RETENTION_LEVELS,
+  review,
+} from "../src/cards.ts";
 import { emptyProgress, formatProgress, mergeProgress, parseProgress, type CardProgress } from "../src/progress.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -97,4 +104,23 @@ test("Vier Bewertungsstufen (again, hard, good, easy) planen gültige Abstände"
   assert.ok(Date.parse(again.dueAt) <= Date.parse(hard.dueAt));
   assert.ok(Date.parse(hard.dueAt) <= Date.parse(good.dueAt));
   assert.ok(Date.parse(good.dueAt) <= Date.parse(easy.dueAt));
+});
+
+test("Ziel-Behaltensquote (desiredRetention) steuert den FSRS-Abstand", () => {
+  assert.deepEqual([...RETENTION_LEVELS], [0.8, 0.85, 0.9, 0.92]);
+  const first = review(undefined, "good", now, 0.9);
+  const atReview = new Date(first.dueAt);
+  const relaxed = review(first, "good", atReview, 0.8);
+  const strict = review(first, "good", atReview, 0.92);
+  assert.ok(
+    Date.parse(relaxed.dueAt) > Date.parse(strict.dueAt),
+    `Erwartet längeres Intervall bei 80 % (${relaxed.dueAt}) als bei 92 % (${strict.dueAt})`,
+  );
+});
+
+test("compareTypedRecall erkennt exakte, nahe und abweichende Antworten", () => {
+  assert.equal(compareTypedRecall("TCP/IP", "  ").status, "empty");
+  assert.equal(compareTypedRecall("`git status`", "git   STATUS").status, "exact");
+  assert.equal(compareTypedRecall("**DNS** (Domain Name System)", "dns domain name system").status, "close");
+  assert.equal(compareTypedRecall("Hypertext Transfer Protocol", "Simple Mail Transfer").status, "different");
 });
