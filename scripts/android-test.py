@@ -94,9 +94,10 @@ def scroll():
 
 
 def reach(text, exact=True):
-    """Scrollt in kleinen Schritten nach unten, bis der Knopf zu sehen ist."""
+    """Scrollt in kleinen Schritten nach unten, bis der Knopf oberhalb der unteren Tab-Leiste liegt."""
     for _ in range(12):
-        if find(text, exact=exact):
+        pos = find(text, exact=exact)
+        if pos and pos[1] < 2000:
             break
         shell("input swipe 540 1600 540 1000 400")
         time.sleep(1)
