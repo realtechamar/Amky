@@ -465,6 +465,8 @@ Alle vier Dateien in `Recherche/` wurden ausgewertet und gezielt auf passende, s
 
 Amars Praxistest von [v1.1.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.1.0-rc) (siehe **«Für Amar»**) sowie die Launch-Checkliste vor dem finalen Release.
 
+Danach: **Nachtrag in [design/fahrplan.md](design/fahrplan.md)** (Schritte 16–20: Sicherheits-Check, Importlimits, Fehlerprotokoll, PWA-Paket, Android-Test).
+
 ## Entscheidungen
 
 - **A2 ZIP-Export & Medien:** Verknüpfte Bilder werden im Amky-ZIP immer mitgepackt; Audio-Dateien sind per Checkbox optional zuschaltbar (Standard aus, damit Exporte klein bleiben). Anki-CSV nutzt UTF-8 ohne BOM, Semikolon und RFC-4180-Quoting.
