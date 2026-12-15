@@ -15,6 +15,8 @@ interface ImportPanel {
   panel: HTMLElement;
   /** Entfernt die letzte Meldung. */
   clear: () => void;
+  /** Führt ein bereits über format.ts geprüftes Kapitel (z. B. aus KI-Antwort) in den normalen Import («Wohin?»). */
+  importParsedChapter: (chapter: Chapter, json: string, sourceName?: string) => void;
 }
 
 const MEDIA = /\.(mp3|wav|png|jpe?g|gif|webp|svg)$/i;
@@ -252,7 +254,7 @@ export function createImportPanel(
 
   const panel = element("section", [
     element("h2", "Eigene Themen"),
-    element("p", "Lerndatei von einer KI deiner Wahl (z. B. ChatGPT, Claude, Gemini) importieren, auch mit Audio (MP3, WAV) und Bildern, oder ein Thema selbst anlegen.", "hinweis"),
+    element("p", "Lerndatei (.json/.zip), Audio (MP3/WAV) und Bilder importieren oder ein Thema von Hand anlegen.", "hinweis"),
     element("div", [
       button("Importieren", () => input.click()),
       button("Thema erstellen", openCreate, "primaer"),
@@ -260,7 +262,14 @@ export function createImportPanel(
     input,
     output,
   ], "bereich");
-  return { panel, clear: () => output.replaceChildren(...(reports = [])) };
+  return {
+    panel,
+    clear: () => output.replaceChildren(...(reports = [])),
+    importParsedChapter: (chapter: Chapter, json: string, sourceName = "KI-Antwort.json") => {
+      const virtualFile = new File([json], sourceName, { type: "application/json" });
+      askPlace([{ file: virtualFile, chapter, json }], [], []);
+    },
+  };
 }
 
 /** Kompakter Pfad mit Ellipsis und vollständigem Pfad im Tooltip */

@@ -7,6 +7,7 @@ import { button, element, pageTitle, plural } from "./dom.ts";
 import { formatLastExport, getLastExportDate } from "./export.ts";
 import { showExport } from "./export-view.ts";
 import type { Chapter } from "./format.ts";
+import { isSafeUrl } from "./material.ts";
 import { getStorageEstimate, hasDataFolder, requestStoragePersist, tauri } from "./platform.ts";
 import { POMODORO_PRESET_LIST, type PomodoroPresetId } from "./pomodoro.ts";
 import { syncPomodoroPreferences } from "./pomodoro-view.ts";
@@ -166,6 +167,33 @@ function learningOptionsSection(): HTMLElement {
     savePreferences({ warmupEnabled: warmupToggle.checked });
   });
 
+  const aiLinkInput = element("input", "", "feld");
+  aiLinkInput.type = "url";
+  aiLinkInput.placeholder = "https://chatgpt.com/g/… oder Gemini-Gem-Link";
+  aiLinkInput.value = prefs.customAiUrl;
+  aiLinkInput.ariaLabel = "Eigener KI-Link (optional)";
+  aiLinkInput.autocomplete = "off";
+  aiLinkInput.spellcheck = false;
+  const aiLinkStatus = element("p", "", "hinweis");
+  aiLinkStatus.role = "status";
+  aiLinkInput.addEventListener("change", () => {
+    const val = aiLinkInput.value.trim();
+    if (!val) {
+      savePreferences({ customAiUrl: "" });
+      aiLinkStatus.className = "hinweis";
+      aiLinkStatus.textContent = "Eigener KI-Link entfernt – Standardauswahl (ChatGPT, Claude, Gemini) aktiv.";
+      return;
+    }
+    if (!isSafeUrl(val)) {
+      aiLinkStatus.className = "fehler";
+      aiLinkStatus.textContent = "Bitte eine gültige Adresse mit https:// oder http:// eingeben.";
+      return;
+    }
+    savePreferences({ customAiUrl: val });
+    aiLinkStatus.className = "hinweis";
+    aiLinkStatus.textContent = "Eigener KI-Link gespeichert – «Mit KI erstellen» kopiert ab jetzt nur dein Thema und öffnet diesen Link.";
+  });
+
   return element("section", [
     element("h2", "Lernen & Fokus"),
     element("label", [
@@ -191,6 +219,9 @@ function learningOptionsSection(): HTMLElement {
     ], "option"),
     element("label", ["Tagesziel (Karten pro Tag)", goalInput]),
     goalStatus,
+    element("label", ["Eigener KI-Link (optional)", aiLinkInput]),
+    element("p", "Optionaler Link zu deinem Custom GPT oder Gemini-Gem. Ohne Link nutzt Amky ChatGPT, Claude oder Gemini direkt.", "hinweis"),
+    aiLinkStatus,
   ], "bereich");
 }
 

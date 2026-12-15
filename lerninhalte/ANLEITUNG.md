@@ -27,12 +27,19 @@ Wo ein Kapitel in der App erscheint, steht in der Lerndatei: `topic` (Thema), `s
     { "id": "dt-gatter-q001", "type": "typing", "question": "Wie viele Eingänge hat ein NICHT-Gatter?", "answer": "1" },
     { "id": "dt-gatter-q002", "type": "choice", "question": "Welche Gatter sind universell?",
       "options": ["NAND", "UND", "NOR", "ODER"], "correct": [0, 2] }
-  ]
+  ],
+  "typing": [
+    "UND-Gatter = Ausgang 1 nur wenn alle Eingänge 1 sind",
+    "NICHT-Gatter = kehrt den Eingang um"
+  ],
+  "script": "In diesem Kapitel lernst du die Grundgatter der Digitaltechnik kennen …"
 }
 ```
 
 - Jede `id` kommt nur einmal vor und ändert sich nie, daran hängt dein Fortschritt.
 - `correct` zählt ab 0: `[0, 2]` heisst erste und dritte Antwort.
+- `script` (optional, höchstens 8000 Zeichen): Fliesstext zum Vorlesen oder für Google AI Studio (Speech).
+- `typing` (optional, Liste mit Zeilen bis je 120 Zeichen): kurze Merksätze/Definitionen für den Lernmodus «Tippen».
 - Nur ein Audio ohne Karten: `"cards": []` und `"quiz": []` setzen.
 - Bilder stehen im Text als `![](bilder/schema.png)`. Die Datei `schema.png` legst du hier ab.
 

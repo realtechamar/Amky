@@ -96,6 +96,7 @@ function showHome(): void {
     ...homeView(library, {
       openTopic: (folder) => showFolder(place, folder.path),
       openCreate: () => navigateTo("erstellen"),
+      importChapter: (chapter, json) => importer.importParsedChapter(chapter, json),
     }),
   ], null, undefined, { nav: "start" });
 }
@@ -140,7 +141,7 @@ function showCreateHub(): void {
         element("div", [exportBtn], "knoepfe"),
       ], "bereich"),
     ], "bereiche"),
-    aiGuide(),
+    aiGuide({ onImportChapter: (chapter, json) => importer.importParsedChapter(chapter, json) }),
   ], null, importer.clear, { nav: "erstellen" });
 }
 

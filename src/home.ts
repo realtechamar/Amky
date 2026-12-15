@@ -3,6 +3,7 @@
 import { aiGuide } from "./ai-guide.ts";
 import { dueCards } from "./cards.ts";
 import { button, element, plural } from "./dom.ts";
+import type { Chapter } from "./format.ts";
 import { foldersIn, topicOrigin, type Folder, type Library } from "./library.ts";
 import { lessonIds } from "./lessons.ts";
 import { countMastery, masteryPercentages, type MasteryCounts } from "./mastery.ts";
@@ -12,6 +13,7 @@ import { getFlaggedCards } from "./ranked-store.ts";
 interface Actions {
   openTopic: (folder: Folder) => void;
   openCreate: () => void;
+  importChapter: (chapter: Chapter, json: string) => void;
 }
 
 const VISIBLE_TOPICS = 4;
@@ -39,7 +41,7 @@ export function homeView(library: Library, actions: Actions): Node[] {
     ], "seitentitel"),
     topicGrid(topics, library, actions),
     ...problems(library.problems),
-    aiGuide(actions.openCreate),
+    aiGuide({ onImportChapter: actions.importChapter, onImportFile: actions.openCreate }),
   ];
 }
 

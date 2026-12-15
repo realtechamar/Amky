@@ -59,3 +59,25 @@ test("alle Fehler werden gesammelt", () => {
   });
   assert.equal(errors.length, 3);
 });
+
+test("script ist optional, nicht-leer und höchstens 8000 Zeichen lang", () => {
+  assert.equal(errorsAfter((d) => (d.script = "Heute lernen wir die wichtigsten Bash-Befehle.")).length, 0);
+  assert.equal(errorsAfter((d) => (d.script = "a".repeat(8000))).length, 0);
+  assert.equal(errorsAfter((d) => (d.script = "a".repeat(8001))).length, 1);
+  for (const bad of ["", "   ", 42, null, []]) {
+    assert.equal(errorsAfter((d) => (d.script = bad)).length, 1, String(bad));
+  }
+});
+
+test("typing ist optional, eine Liste nicht-leerer Zeilen je höchstens 120 Zeichen", () => {
+  assert.equal(
+    errorsAfter((d) => (d.typing = ["ls = zeigt Dateien an", "cd = wechselt den Ordner"])).length,
+    0,
+  );
+  assert.equal(errorsAfter((d) => (d.typing = [])).length, 0);
+  assert.equal(errorsAfter((d) => (d.typing = ["x".repeat(120)])).length, 0);
+  assert.equal(errorsAfter((d) => (d.typing = ["x".repeat(121)])).length, 1);
+  for (const bad of ["kein array", 123, [""], ["   "], [42]]) {
+    assert.equal(errorsAfter((d) => (d.typing = bad)).length, 1, JSON.stringify(bad));
+  }
+});

@@ -32,6 +32,10 @@ export interface Chapter {
   quiz: QuizQuestion[];
   /** Relativer Pfad zu einer MP3- oder WAV-Datei im Datenordner */
   audio?: string;
+  /** Optionaler Sprechtext als Fliesstext (3–5 Min., höchstens 8000 Zeichen) */
+  script?: string;
+  /** Optionale kurze Merksätze/Definitionen zum Abtippen (je höchstens 120 Zeichen) */
+  typing?: string[];
 }
 
 export type ParseResult =
@@ -41,6 +45,8 @@ export type ParseResult =
 type JsonObject = Record<string, unknown>;
 
 const OPTION_COUNT = 4;
+const MAX_SCRIPT_CHARS = 8000;
+const MAX_TYPING_CHARS = 120;
 
 function isObject(value: unknown): value is JsonObject {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -105,6 +111,26 @@ export function parseChapter(json: string): ParseResult {
   requireTexts(data, ["topic", "subtopic", "chapter"], "Datei");
   if (data.audio !== undefined && !isAudioPath(data.audio)) {
     errors.push("Datei: „audio“ muss ein Pfad wie „audio/bash/grundbefehle.mp3“ sein.");
+  }
+  if (data.script !== undefined) {
+    if (!isText(data.script)) {
+      errors.push("Datei: „script“ muss ein nicht-leerer Text sein.");
+    } else if ([...data.script].length > MAX_SCRIPT_CHARS) {
+      errors.push(`Datei: „script“ darf höchstens ${MAX_SCRIPT_CHARS} Zeichen lang sein.`);
+    }
+  }
+  if (data.typing !== undefined) {
+    if (!Array.isArray(data.typing)) {
+      errors.push("Datei: „typing“ muss eine Liste von Texten sein.");
+    } else {
+      data.typing.forEach((line: unknown, index) => {
+        if (!isText(line)) {
+          errors.push(`typing[${index}]: Zeile fehlt oder ist leer.`);
+        } else if ([...line.trim()].length > MAX_TYPING_CHARS) {
+          errors.push(`typing[${index}]: darf höchstens ${MAX_TYPING_CHARS} Zeichen lang sein.`);
+        }
+      });
+    }
   }
 
   checkList("cards", (card, place) => requireTexts(card, ["front", "back"], place));

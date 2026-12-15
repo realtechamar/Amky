@@ -11,5 +11,9 @@ export function resolveConflict(existing: Chapter, incoming: Chapter): ConflictD
   const entries = ({ cards, quiz }: Chapter) => [...cards, ...quiz].map((entry) => JSON.stringify(entry));
   const kept = new Set(entries(incoming));
   const unchanged = entries(existing).every((entry) => kept.has(entry));
-  return unchanged && (existing.audio ?? incoming.audio) === incoming.audio ? "replace" : "ask";
+  const audioOk = (existing.audio ?? incoming.audio) === incoming.audio;
+  const scriptOk = (existing.script ?? incoming.script) === incoming.script;
+  const typingOk = existing.typing === undefined ||
+    JSON.stringify(existing.typing) === JSON.stringify(incoming.typing);
+  return unchanged && audioOk && scriptOk && typingOk ? "replace" : "ask";
 }
