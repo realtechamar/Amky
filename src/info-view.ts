@@ -2,6 +2,7 @@
 // Warm-up, Bibliothek, KI-Erstellung & sokratischer Tutor, Datenschutz, Backups, Tastenkürzel & Lizenzen.
 import pkg from "../package.json";
 import { button, element, pageTitle } from "./dom.ts";
+import { errorLogSection } from "./error-log.ts";
 import { showPage } from "./shell.ts";
 
 interface InfoActions {
@@ -167,6 +168,6 @@ export function showInfo(actions: InfoActions): void {
 
   showPage([
     pageTitle("Anleitung, Datenschutz, Tastenkürzel & Lizenzen", "Info"),
-    element("div", [intro, firstSteps, learning, ai, privacy, backups, shortcuts, licenses], "bereiche"),
+    element("div", [intro, firstSteps, learning, ai, privacy, backups, shortcuts, errorLogSection(pkg.version), licenses], "bereiche"),
   ], null, undefined, { nav: "info" });
 }
