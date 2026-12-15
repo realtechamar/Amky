@@ -435,6 +435,14 @@ Alle vier Dateien in `Recherche/` wurden ausgewertet und gezielt auf passende, s
 - **Überall eingebunden:** `src/import.ts`, `src/export.ts`, `src/backup.ts`, `src/audio-store.ts`, `src/ai-workflow.ts`, `src/material-view.ts`, `src/library-view.ts` – jeweils mit verständlicher deutscher Fehlermeldung statt Absturz.
 - **Tests (TDD):** 4 neue Tests in `tests/limits.test.ts` (inkl. ~160-Byte-Zip-Bombe-Attrappe > 500 MB, hochkomprimierten Nullen, zu vielen Dateien und > 2 MB KI-Antwort; gesamt 130/130 Node-Tests), `npx tsc --noEmit` und `npm run build` grün.
 
+### Nachtrag · Schritt 18: Lokales Fehlerprotokoll ohne Senden (15.12.2026)
+- **Lokales Protokoll (`src/error-log.ts`, `src/main.ts`):**
+  - Fängt unbehandelte Laufzeitfehler (`window.error`, `unhandledrejection`) sowie Lade-/Startfehler lokal in `localStorage` (`amky-fehlerprotokoll-v1`) ab – **kein Netzwerk, keine Telemetrie**.
+  - Begrenzt auf höchstens **200 Einträge** (FIFO), anonymisiert Benutzernamen in Windows-, Linux- und macOS-Pfaden (`<BENUTZER>/…`) und kürzt lange Meldungen (keine Lerninhalte).
+- **UI in Einstellungen & Info (`src/settings.ts`, `src/info-view.ts`):**
+  - Abschnitt «Fehlerprotokoll» mit Datenschutz-Hinweis, Knopf **«Fehler melden»** (kopiert den formatierten Bericht inkl. Version & Plattform in die Zwischenablage, mit Textfeld-Fallback) und **«Protokoll leeren»**.
+- **Tests (TDD):** 3 neue Tests in `tests/error-log.test.ts` (Pfad-Anonymisierung, 200er-Limit, Berichtsformat; gesamt 133/133 Node-Tests), `npx tsc --noEmit` und `npm run build` grün.
+
 ## Läuft gerade
 
 **Auftrag v1.1 komplett umgesetzt (Helios, 15.12.2026):** Alle drei Teile aus `design/auftrag-v1.1.md` (Audio-Fix, schneller KI-Workflow inkl. Vorlesen & Studio-Audio, Lernmethode «Tippen») sind umgesetzt, getestet und als Pre-Release [v1.1.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.1.0-rc) veröffentlicht. Bereit für Amars Praxistest.

@@ -3,6 +3,7 @@ import { formatBackupName, shouldRunDailyBackup } from "./backup.ts";
 import { showCreate } from "./editor-view.ts";
 import { deviceForm } from "./device.ts";
 import { button, element, pageTitle, plural } from "./dom.ts";
+import { installErrorLogHandlers, logError } from "./error-log.ts";
 import { getLastExportDate, isExportReminderDue, formatLastExport } from "./export.ts";
 import { showExport } from "./export-view.ts";
 import { homeView } from "./home.ts";
@@ -51,6 +52,7 @@ async function loadLibrary(): Promise<void> {
     const [chapters, materials] = await Promise.all([listChapters(), listMaterials()]);
     library = buildLibrary(chapters, materials);
   } catch (error) {
+    logError("loadLibrary", error);
     library = { ...buildLibrary([]), problems: [String(error)] };
   }
 }
@@ -253,6 +255,7 @@ async function boot(): Promise<void> {
   try {
     [device, suggestion] = await getDevice();
   } catch (error) {
+    logError("boot", error);
     showPage([element("p", String(error), "fehler")], null);
     return;
   }
@@ -279,6 +282,7 @@ async function runDailyBackup(): Promise<void> {
   }
 }
 
+installErrorLogHandlers();
 setupTheme({
   light: document.querySelector<HTMLButtonElement>("#hell")!,
   dark: document.querySelector<HTMLButtonElement>("#dunkel")!,

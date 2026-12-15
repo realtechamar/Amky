@@ -1,9 +1,11 @@
 // Einstellungen: Datenordner, Gerätename, Lernoptionen (FSRS-Zielquote, Active Recall,
 // Pomodoro-Profil, Warm-up, Tagesziel), Export/Speicherschutz & Backups.
+import pkg from "../package.json";
 import { formatBackupDate, formatBackupName, formatBackupSize } from "./backup.ts";
 import { RETENTION_LEVELS, type TargetRetention } from "./cards.ts";
 import { deviceForm } from "./device.ts";
 import { button, element, pageTitle, plural } from "./dom.ts";
+import { errorLogSection } from "./error-log.ts";
 import { formatLastExport, getLastExportDate } from "./export.ts";
 import { showExport } from "./export-view.ts";
 import type { Chapter } from "./format.ts";
@@ -82,6 +84,7 @@ export function showSettings(device: string, changes: Changes, back: () => void)
         ),
       ], "bereich"),
       backupSection(changes.onFolder),
+      errorLogSection(pkg.version),
     ], "bereiche"),
   ], back, undefined, { nav: "einstellungen" });
 }
