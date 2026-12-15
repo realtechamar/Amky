@@ -20,12 +20,9 @@ jobs:
 
   cargo-audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: rustsec/audit-check@v2
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          lockfile: src-tauri/Cargo.lock
-          # Transitive Abhängigkeit aus Tauri ohne Sicherheitslücke (unmaintained-Hinweis, siehe FORTSCHRITT.md)
-          ignore: RUSTSEC-2026-0543
+      - uses: taiki-e/install-action@cargo-audit
+      # RUSTSEC-2026-0543: unmaintained-Hinweis für transitive Tauri-Abhängigkeit chrono (keine Sicherheitslücke)
+      - run: cargo audit --file src-tauri/Cargo.lock --ignore RUSTSEC-2026-0543
