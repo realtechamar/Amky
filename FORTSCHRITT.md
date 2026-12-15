@@ -411,12 +411,21 @@ Alle vier Dateien in `Recherche/` wurden ausgewertet und gezielt auf passende, s
   - Fliesst nie in FSRS ein. Speichert WPM & Genauigkeit pro Tag lokal unter `amky-tippen-v1` (`localStorage`, ohne Änderung an `amky-fortschritt-v1`) und zeigt die Statistik unter «Fortschritt» (inkl. Zurücksetzen über «Alles zurücksetzen»).
 - **Tests (TDD):** 5 neue Tests in `tests/typing.test.ts` (gesamt 126/126 Node-Tests, 17/17 Rust-Tests), `npx tsc --noEmit` und `npm run build` grün.
 
+### v1.1 · Abschluss & Pre-Release v1.1.0-rc (15.12.2026)
+- **Live-Browser-Prüfung (`vite preview` Port 1430, v1.1.0-rc.1):** Alle 5 Prüfpunkte mit **0 Konsolen- und Seitenfehlern** bestanden:
+  1. KI-Antwort mit Markdown-Codeblock & Begleittext eingefügt → sofortige grüne Erkennung (`Netzwerke › DNS Grundlagen`, 2 Karten, 1 Quizfrage, 2 Tippzeilen, Sprechtext) → normaler «Wohin?»-Import.
+  2. Kachel «Audio» ohne Audio klickbar → «Vorlesen lassen (Sprechtext)» + «Studio-Audio erstellen» + leerer Upload-Zustand → echte MP3-Datei hochgeladen → spielbare Audio-Karte (`0:02`, `Abspielen`, `Audio ersetzen`, `Herunterladen`) & Unterzeile `1 Audio`.
+  3. «⌨ Tippen» neben «__ Lückentext» → Vollbild mit Live-WPM (`54 WPM`), Genauigkeit (`97 %`), Fehler-Markierung (`.tippen-z-wrong`), Backspace, Auto-Weiterschaltung, Zusammenfassung inkl. «Fehlerzeilen wiederholen» & Anzeige unter «Fortschritt».
+  4. Einstellungen («Eigener KI-Link»), Info (`1.1.0-rc.1`), Hell/Dunkel und Mobile `390×844` (2×5 Modus-Raster ohne Wortumbruch, 0 px Überlauf).
+- **Builds & CI ([Lauf 49521247817](https://github.com/realtechamar/Amky/actions/runs/49521247817)):**
+  - Windows-NSIS-Installer (`2.74 MB`) und iPhone-PWA-ZIP (`1.33 MB`) lokal gebaut.
+  - Linux-`.deb` (`3.31 MB`), Android-APK (`7.79 MB`) sowie **alle 4 Linux-Tests** (Ubuntu 24.04/26.04, Xubuntu 24.04/26.04) grün.
+  - Im Android-Emulator liefen Start, Schriftgrössen-Wechsel + Zurück, JSON-/MP3-Import, Karten und Ebenen-Zurück grün; erst `reach("Audio", exact=False)` traf auf der Themenseite die Kachel `Teil (1 Audio)` statt `♪ Audio` – in `scripts/android-test.py` auf `reach("♪ Audio", exact=False)` präzisiert.
+- **Pre-Release veröffentlicht:** [v1.1.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.1.0-rc) mit allen 4 Dateien (`Amky_1.1.0-rc_Windows-Setup.exe`, `Amky_1.1.0-rc_Android.apk`, `Amky_1.1.0-rc_amd64.deb`, `Amky_1.1.0-rc_iPhone-PWA.zip`).
+
 ## Läuft gerade
 
-**Fahrplan komplett abgeschlossen (Helios, 13.12.2026):** Alle Schritte 1–15 sind umgesetzt, getestet und als
-[v0.2.0](https://github.com/realtechamar/Amky/releases/tag/v0.2.0),
-[v0.3.0](https://github.com/realtechamar/Amky/releases/tag/v0.3.0) und Pre-Release
-[v1.0.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.0.0-rc) veröffentlicht. Bereit für Amars Prüfung vor `v1.0.0`.
+**Auftrag v1.1 komplett umgesetzt (Helios, 15.12.2026):** Alle drei Teile aus `design/auftrag-v1.1.md` (Audio-Fix, schneller KI-Workflow inkl. Vorlesen & Studio-Audio, Lernmethode «Tippen») sind umgesetzt, getestet und als Pre-Release [v1.1.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.1.0-rc) veröffentlicht. Bereit für Amars Praxistest.
 
 **Zuletzt fertig, Version 0.1.4 (Helios, 13.12.2026):**
 - Alle fünf `/pruefen`-Verbesserungen, Material-Bereich + zweigeteilte Themen-/Unterthemenseite sowie Audit-Korrekturen für
@@ -454,7 +463,7 @@ Alle vier Dateien in `Recherche/` wurden ausgewertet und gezielt auf passende, s
 
 ## Als Nächstes
 
-**Helios:** [design/auftrag-v1.1.md](design/auftrag-v1.1.md) (Audio-Fix, schneller KI-Workflow, Lernmethode «Tippen»). Redman ist aufgespart.
+Amars Praxistest von [v1.1.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.1.0-rc) (siehe **«Für Amar»**) sowie die Launch-Checkliste vor dem finalen Release.
 
 ## Entscheidungen
 
@@ -470,6 +479,13 @@ Alle vier Dateien in `Recherche/` wurden ausgewertet und gezielt auf passende, s
 ## Für Amar
 
 Dinge, die nur du machen kannst:
+
+### Praxistest für `v1.1.0-rc` (von Amar zu testen)
+- [ ] **Audio-Upload & Ton:** Ein Kapitel ohne Audio öffnen → «Audio» klicken → MP3/WAV hochladen (oder per Drag & Drop hineinziehen) und echten Ton unter Windows, Android und iPhone-PWA prüfen.
+- [ ] **Schneller KI-Workflow:** Unter «Mit KI erstellen» ein Thema eingeben → ChatGPT/Claude/Gemini öffnen (und optional unter Einstellungen deinen eigenen Custom-GPT-/Gemini-Gem-Link eintragen) → KI-Antwort einfügen → «Thema erkannt … → Importieren» prüfen.
+- [ ] **Vorlesen lassen & Studio-Audio:** Bei einem Kapitel mit `script` unter Windows und iPhone-PWA **«Vorlesen lassen»** (Pause, Tempo 0.85×–1.5×, echte Sprachausgabe) sowie **«Studio-Audio erstellen»** (Google AI Studio) ausprobieren.
+- [ ] **Tippen auf Handy/iPhone:** Lernmethode «Tippen» auf echtem iPhone/Android mit Bildschirmtastatur testen (Fokus im Eingabefeld, kein Safari-Zoom, Backspace, WPM & Genauigkeit in «Fortschritt»).
+- [ ] **Pre-Release-Dateien prüfen:** [v1.1.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.1.0-rc) (`Windows-Setup.exe`, `Android.apk`, `amd64.deb`, `iPhone-PWA.zip`).
 
 ### Launch-Checkliste vor `v1.0.0`
 - [ ] **Eigene Lerninhalte einfügen:** Deine Lerndateien (`.json`), Audios (`.mp3`/`.wav`) und Bilder in `lerninhalte/` legen (siehe `lerninhalte/ANLEITUNG.md`), danach neu bauen und prüfen, dass sie beim ersten Start erscheinen.

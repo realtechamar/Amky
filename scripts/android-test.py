@@ -169,7 +169,7 @@ for page in ("Karteikarten", "Kapitel", "Unterthemen", "Was möchtest du lernen?
 print("ok: Zurück-Taste geht Ebene für Ebene", flush=True)
 
 tap("Test")
-reach("Audio", exact=False)
+reach("♪ Audio", exact=False)
 see("0:26")
 tap("Abspielen")
 see("Anhalten")
