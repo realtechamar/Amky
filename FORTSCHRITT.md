@@ -443,6 +443,16 @@ Alle vier Dateien in `Recherche/` wurden ausgewertet und gezielt auf passende, s
   - Abschnitt «Fehlerprotokoll» mit Datenschutz-Hinweis, Knopf **«Fehler melden»** (kopiert den formatierten Bericht inkl. Version & Plattform in die Zwischenablage, mit Textfeld-Fallback) und **«Protokoll leeren»**.
 - **Tests (TDD):** 3 neue Tests in `tests/error-log.test.ts` (Pfad-Anonymisierung, 200er-Limit, Berichtsformat; gesamt 133/133 Node-Tests), `npx tsc --noEmit` und `npm run build` grün.
 
+### Nachtrag · Schritt 19: PWA-Veröffentlichungspaket `pwa-dist/` mit CSP & Offline-Test (15.12.2026)
+- **Build-Skript (`scripts/build-pwa.ts`, `npm run build:pwa`):**
+  - Prüft zuerst, dass `lerninhalte/` leer ist (keine privaten Dateien öffentlich), baut `dist/` und erzeugt `pwa-dist/` fertig für Cloudflare Pages Direct Upload (in `.gitignore`, bleibt lokal auf Platte bereit).
+  - Schreibt `pwa-dist/_headers` mit strenger PWA-CSP (`default-src 'self'`, `script-src 'self'`, `img-src`/`media-src`/`frame-src 'self' blob:`, `frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy` (ohne Kamera/Mikrofon/Standort/Payment/USB), `X-Frame-Options: DENY` und `Cache-Control: no-cache` für `/sw.js`.
+- **Anleitung für Amar (`design/pwa-veroeffentlichen.md`):** Einfache Schritt-für-Schritt-Anleitung für Cloudflare Pages Konto, Direct Upload von `pwa-dist/`, Safari → «Zum Home-Bildschirm» und Flugmodus-/Export-Test.
+- **Live-CSP- & Offline-Prüfung (Chromium gegen lokalen `_headers`-Server auf Port 1431):**
+  - Online-Start mit aktiver Cloudflare-CSP + Fehlerprotokoll-Test («Fehler melden»): **0 CSP-Verstösse**, **0 Konsolenfehler**.
+  - Nach komplettem Beenden des Servers: Reload von `http://localhost:1431/` lieferte **HTTP 200 komplett offline aus dem Service-Worker-Cache**, Navigation zu Start/Info/Einstellungen mit **0 CSP-/Konsolenfehlern** bestanden.
+- **Tests (TDD):** 2 neue Tests in `tests/pwa-build.test.ts` (gesamt 135/135 Node-Tests).
+
 ## Läuft gerade
 
 **Auftrag v1.1 komplett umgesetzt (Helios, 15.12.2026):** Alle drei Teile aus `design/auftrag-v1.1.md` (Audio-Fix, schneller KI-Workflow inkl. Vorlesen & Studio-Audio, Lernmethode «Tippen») sind umgesetzt, getestet und als Pre-Release [v1.1.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.1.0-rc) veröffentlicht. Bereit für Amars Praxistest.
