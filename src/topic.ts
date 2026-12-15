@@ -34,6 +34,8 @@ import { showRanked } from "./ranked-view.ts";
 import { richText } from "./render.ts";
 import { resetControl } from "./reset.ts";
 import { showPage } from "./shell.ts";
+import { buildTypingLines } from "./typing.ts";
+import { showTyping } from "./typing-view.ts";
 
 /** Was die Ordnerseiten von der App brauchen */
 export interface Place {
@@ -78,6 +80,7 @@ export function showFolder(place: Place, path: string[]): void {
   const quizCount = folder.chapters.reduce((sum, ch) => sum + ch.quiz.length, 0);
   const audioCount = folder.chapters.filter((ch) => Boolean(ch.audio)).length;
   const clozeCount = buildClozeItems(allCards, () => 0).length;
+  const typingCount = buildTypingLines(folder).length;
   const hasCards = allCards.length > 0;
   const hasQuiz = quizCount > 0;
 
@@ -171,6 +174,7 @@ export function showFolder(place: Place, path: string[]): void {
       modeTile("♪", "Audio", true, () => showAudio(place, path, here)),
       modeTile("⇄", "Memory", allCards.length >= 2, () => showMemory(folder, allCards, here)),
       modeTile("__", "Lückentext", clozeCount > 0, () => showCloze(folder, allCards, here)),
+      modeTile("⌨", "Tippen", typingCount > 0, () => showTyping(folder, here)),
       modeTile("⏱", "Ranked", hasCards || hasQuiz, () => showRanked(folder, here)),
       modeTile("◷", "Pomodoro", hasCards || hasQuiz, () => showPomodoro(folder, here)),
     ], "modi-raster"),

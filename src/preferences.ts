@@ -23,6 +23,10 @@ export interface Preferences {
   pomodoroSound: boolean;
   /** Optionaler eigener KI-Link (z. B. Custom GPT oder Gemini-Gem, nur http/https). */
   customAiUrl: string;
+  /** Tippen: Gross-/Kleinschreibung streng prüfen. */
+  typingCaseSensitive: boolean;
+  /** Tippen: Reihenfolge der Zeilen mischen. */
+  typingShuffle: boolean;
 }
 
 const KEY = "amky-einstellungen-v1";
@@ -37,6 +41,8 @@ const DEFAULTS: Preferences = {
   pomodoroPreset: "klassisch",
   pomodoroSound: false,
   customAiUrl: "",
+  typingCaseSensitive: true,
+  typingShuffle: false,
 };
 
 function isValidRetention(value: unknown): value is TargetRetention {
@@ -70,6 +76,9 @@ export function loadPreferences(): Preferences {
         : DEFAULTS.pomodoroPreset,
       pomodoroSound: Boolean(parsed.pomodoroSound),
       customAiUrl: typeof parsed.customAiUrl === "string" ? parsed.customAiUrl.trim() : "",
+      typingCaseSensitive:
+        parsed.typingCaseSensitive !== undefined ? Boolean(parsed.typingCaseSensitive) : DEFAULTS.typingCaseSensitive,
+      typingShuffle: Boolean(parsed.typingShuffle),
     };
   } catch {
     return { ...DEFAULTS, examDates: {} };

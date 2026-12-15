@@ -12,6 +12,7 @@ import { loadPreferences, savePreferences } from "./preferences.ts";
 import { readProgress } from "./progress-store.ts";
 import { getFlaggedCards } from "./ranked-store.ts";
 import { showPage } from "./shell.ts";
+import { loadTypingHistory, summarizeTypingStats } from "./typing-store.ts";
 import { showWarmup } from "./warmup-view.ts";
 import {
   dailyGoalStatus,
@@ -125,6 +126,20 @@ export async function showStats(chapters: readonly Chapter[], back: () => void):
     const topics = foldersIn(chapters as Chapter[], []);
     const examSection = buildExamPlanSection(topics, progress.cards, today, () => void showStats(chapters, back));
 
+    // 3c. Tippen-Statistik (WPM & Genauigkeit pro Tag, getrennt von FSRS)
+    const typingSummary = summarizeTypingStats(loadTypingHistory(), today);
+    const typingSection = typingSummary.totalSessions > 0
+      ? element("section", [
+          element("h2", "Tippen (Tempo & Genauigkeit)"),
+          element("div", [
+            kpiBox(typingSummary.todayWpm !== null ? `${typingSummary.todayWpm} WPM` : "–", "Heute Tempo"),
+            kpiBox(typingSummary.todayAccuracy !== null ? `${typingSummary.todayAccuracy} %` : "–", "Heute Genauigkeit"),
+            kpiBox(typingSummary.weekWpm !== null ? `${typingSummary.weekWpm} WPM` : "–", "7 Tage Ø Tempo"),
+            kpiBox(`${typingSummary.bestWpm} WPM`, `Bestwert (${plural(typingSummary.totalLines, "Zeile", "Zeilen")})`),
+          ], "werte"),
+        ], "bereich kapitel-abschnitt")
+      : null;
+
     // 4. Kalender 12 Wochen (84 Tage, reines CSS)
     const cal84 = dailyRepetitions(progress.days, today, 84);
     const calendarSection = element("section", [
@@ -173,6 +188,7 @@ export async function showStats(chapters: readonly Chapter[], back: () => void):
       masterySection,
       kpiSection,
       forecastSection,
+      ...(typingSection ? [typingSection] : []),
       ...(examSection ? [examSection] : []),
       calendarSection,
       chartSection,
