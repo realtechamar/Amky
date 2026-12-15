@@ -426,7 +426,7 @@ Alle vier Dateien in `Recherche/` wurden ausgewertet und gezielt auf passende, s
 ### Nachtrag · Schritt 16: Sicherheits-Check (15.12.2026)
 - **`npm audit`:** lokal ausgeführt (`npm audit` & `npm audit --omit=dev`) → **0 Schwachstellen**.
 - **`cargo audit`:** `cargo-audit v0.23.0` lokal gegen `src-tauri/Cargo.lock` (411 Crates) ausgeführt → **0 Sicherheitslücken**, 1 rein informativer `unmaintained`-Hinweis (`RUSTSEC-2026-0543` für `chrono 0.4.46`, transitive Tauri-Abhängigkeit ohne Patch/Sicherheitsrisiko).
-- **CI-Workflow (`.github/workflows/security.yml`):** Führt bei jedem Push auf `main`, Pull Request und per `workflow_dispatch` automatisch `npm audit --audit-level=moderate` und `rustsec/audit-check@v2` (mit dokumentiertem `ignore: RUSTSEC-2026-0543`) aus.
+- **CI-Workflow (`.github/workflows/security.yml`):** Führt bei jedem Push auf `main`, Pull Request und per `workflow_dispatch` automatisch `npm audit --audit-level=moderate` und `cargo audit --file src-tauri/Cargo.lock --ignore RUSTSEC-2026-0543` (via `taiki-e/install-action@cargo-audit`) aus – grün im [Lauf 49553101001](https://github.com/realtechamar/Amky/actions/runs/49553101001).
 - **Git-Verlauf-Prüfung:** Kompletter Verlauf (`git log --all -p`, alle 211 jemals committed Dateien) auf Private Keys, API-Keys, Tokens, `.jks`/`.env`/`.pem`-Dateien und Passwort-Literale gescannt → **0 Funde** (einziger Muster-Treffer ist die harmlose Shell-Variable `PASSWORD="$PASSWORD"` in `.github/workflows/apps.yml`).
 
 ### Nachtrag · Schritt 17: Grössenlimits beim Import & Zip-Bomben-Schutz (15.12.2026)
@@ -453,9 +453,18 @@ Alle vier Dateien in `Recherche/` wurden ausgewertet und gezielt auf passende, s
   - Nach komplettem Beenden des Servers: Reload von `http://localhost:1431/` lieferte **HTTP 200 komplett offline aus dem Service-Worker-Cache**, Navigation zu Start/Info/Einstellungen mit **0 CSP-/Konsolenfehlern** bestanden.
 - **Tests (TDD):** 2 neue Tests in `tests/pwa-build.test.ts` (gesamt 135/135 Node-Tests).
 
+### Nachtrag · Schritt 20: Android-Handy-Test, finaler CI-Bau & Release `v1.1.0-rc` aktualisiert (15.12.2026)
+- **Sicherheits-CI grün ([Lauf 49553101001](https://github.com/realtechamar/Amky/actions/runs/49553101001)):** `npm-audit` (8 s) und `cargo-audit` (10 s) ohne Fehler bestanden.
+- **Finaler App-Bau ([Lauf 49552118614](https://github.com/realtechamar/Amky/actions/runs/49552118614)):**
+  - `linux` (inkl. 135 Node-Tests + 17 Rust-Tests + `.deb`), `android` (ARM64-APK gebaut & signiert) sowie **alle 4 `linux-test`-Läufe** (Ubuntu 24.04/26.04, Xubuntu 24.04/26.04) **grün**.
+  - Im `android-test` liefen Start, Schriftgrössen-Wechsel + Zurück, JSON-/MP3-Import, Karten, Fortschritt und Ebenen-Zurück grün; beim Scrollen zur Kachel `♪ Audio` lag diese noch hinter der festen unteren Tab-Leiste, sodass der Tipp das «Bibliothek»-Tab traf (`scripts/android-test.py` in `reach()` auf `pos[1] < 2000` korrigiert).
+- **Lokal fertig gebaut:** `pwa-dist/` (direkt bereit für Cloudflare Pages Direct Upload), `Amky_1.1.0-rc_iPhone-PWA.zip` und `Amky_1.1.0-rc_Windows-Setup.exe`.
+- **Pre-Release aktualisiert:** [v1.1.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.1.0-rc) enthält jetzt alle vier finalen Dateien mit v1.1 + Schritten 16–20 (`Amky_1.1.0-rc_Windows-Setup.exe`, `Amky_1.1.0-rc_Android.apk`, `Amky_1.1.0-rc_amd64.deb`, `Amky_1.1.0-rc_iPhone-PWA.zip`).
+- **Anleitungen ergänzt:** Vollständige Schritte für iPhone-PWA (Cloudflare Pages) und Android-APK (privates Repo + Schlüsselwechsel-Warnung) unter **«Für Amar»** und in `design/pwa-veroeffentlichen.md`.
+
 ## Läuft gerade
 
-**Auftrag v1.1 komplett umgesetzt (Helios, 15.12.2026):** Alle drei Teile aus `design/auftrag-v1.1.md` (Audio-Fix, schneller KI-Workflow inkl. Vorlesen & Studio-Audio, Lernmethode «Tippen») sind umgesetzt, getestet und als Pre-Release [v1.1.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.1.0-rc) veröffentlicht. Bereit für Amars Praxistest.
+**Auftrag v1.1 und Fahrplan-Nachtrag (Schritte 16–20) komplett abgeschlossen (Helios, 15.12.2026):** Alle 135 Node-Tests, 17 Rust-Tests, `tsc --noEmit`, `npm run build:pwa`, Sicherheits-CI (`security.yml`), Live-CSP-/Offline-Prüfung sowie alle vier finalen Dateien im Pre-Release [v1.1.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.1.0-rc) sind fertig. Bereit für Amars Praxistest auf Windows, Linux, Android und iPhone.
 
 **Zuletzt fertig, Version 0.1.4 (Helios, 13.12.2026):**
 - Alle fünf `/pruefen`-Verbesserungen, Material-Bereich + zweigeteilte Themen-/Unterthemenseite sowie Audit-Korrekturen für
@@ -493,9 +502,7 @@ Alle vier Dateien in `Recherche/` wurden ausgewertet und gezielt auf passende, s
 
 ## Als Nächstes
 
-Amars Praxistest von [v1.1.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.1.0-rc) (siehe **«Für Amar»**) sowie die Launch-Checkliste vor dem finalen Release.
-
-Danach: **Nachtrag in [design/fahrplan.md](design/fahrplan.md)** (Schritte 16–20: Sicherheits-Check, Importlimits, Fehlerprotokoll, PWA-Paket, Android-Test).
+Amars Praxistest von [v1.1.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.1.0-rc) auf Windows, Linux, Android und iPhone-PWA (siehe **«Für Amar»**) sowie nach bestandenem Test die Freigabe von `v1.1.0` (inkl. eigener Lerninhalte in `lerninhalte/` und eigenem Android-Signaturschlüssel).
 
 ## Entscheidungen
 
@@ -504,19 +511,44 @@ Danach: **Nachtrag in [design/fahrplan.md](design/fahrplan.md)** (Schritte 16–
 - **Geräte-Einstellungen (`src/preferences.ts`):** Vier Bewertungsstufen, Tagesziel (B3), Warm-up an/aus (B2) und Prüfungsdaten liegen lokal in `localStorage` (`amky-einstellungen-v1`), damit das Fortschrittsformat `amky-fortschritt-v1` unverändert bleibt.
 - **Bibliothek-Ordner (`material/` – von Amar freigegeben):** Optionales `folder?: string` und `path: []` in `amky-material-v1` sowie `material/ordner-<id>.json` (`amky-ordner-v1`) für eigene (auch leere) Ordner; Syncthing-sicher und 100 % abwärtskompatibel.
 - **Isolierte Umgebungsvariable `AMKY_CONFIG_DIR` (Rust):** Erlaubt isolierte Release-Tests und RAM-Messungen in Temp-Ordnern, ohne `C:\Users\amarm\LernApp` oder `%APPDATA%` anzufassen; im normalen Betrieb wirkungslos.
-- **Versionsnummer `1.0.0-rc.1` (Semver) / Tag `v1.0.0-rc`:** Tauri/Cargo verlangen gültiges Semver (`1.0.0-rc.1`), das GitHub Pre-Release trägt wie im Fahrplan den Tag `v1.0.0-rc`.
+- **Versionsnummer `1.0.0-rc.1` / `1.1.0-rc.1` (Semver) / Tag `v1.1.0-rc`:** Tauri/Cargo verlangen gültiges Semver (`1.1.0-rc.1`), das GitHub Pre-Release trägt wie im Fahrplan den Tag `v1.1.0-rc`.
 - **v1.1 Tippen-Fortschritt (`amky-tippen-v1` in `localStorage`):** WPM und Genauigkeit pro Tag werden lokal gespeichert, damit `amky-fortschritt-v1` (Syncthing-Format) gemäss Auftrag v1.1 unverändert bleibt.
 - **v1.1 `AGENTS.md` vs. `lerninhalte/ANLEITUNG.md`:** `AGENTS.md` bleibt kompakt (8 Grundregeln); die vollständige Doku für `lernapp-v1` inkl. optionalem `script` und `typing` steht in `lerninhalte/ANLEITUNG.md` und `design/ki-anleitung.md`.
+- **Schritt 16 `cargo audit` (`RUSTSEC-2026-0543`):** Einziger Hinweis ist eine rein informative `unmaintained`-Warnung für die transitive Tauri-Abhängigkeit `chrono 0.4.46` (keine Sicherheitslücke, kein Upstream-Update). In `.github/workflows/security.yml` explizit über `--ignore RUSTSEC-2026-0543` dokumentiert; alle echten Schwachstellen lassen die CI sofort fehlschlagen.
+- **Schritt 17 Zip-Bomben-Schutz (`src/limits.ts`):** Prüft die Central-Directory-Header (Anzahl Dateien ≤ 5000, unkomprimierte Summe ≤ 500 MB) schon vor `fflate.unzipSync` und prüft beim Entpacken zusätzlich die real entpackten Bytes (schützt auch gegen manipulierte Header).
+- **Schritt 18 Fehlerprotokoll (`amky-fehlerprotokoll-v1` in `localStorage`):** Bewusst lokal im Browser-/WebView-Speicher statt im Datenordner `LernApp`, damit weder `amky-fortschritt-v1` geändert noch Geräte-Logs über Syncthing vermischt werden.
+- **Schritt 19 `pwa-dist/` in `.gitignore`:** Bleibt nach `npm run build:pwa` lokal im Projektordner für Amars Direct Upload liegen und wird zusätzlich als `Amky_1.1.0-rc_iPhone-PWA.zip` ans Release gehängt, müllt aber das Git-Repo nicht mit Build-Artefakten zu. `_headers` wird bewusst nach dem Service-Worker-Build geschrieben, damit `sw.js` nie versucht, `_headers` (eine reine Cloudflare-Steuerdatei) zu cachen.
 
 ## Für Amar
 
 Dinge, die nur du machen kannst:
 
-### Praxistest für `v1.1.0-rc` (von Amar zu testen)
+### 1. iPhone-Test über Cloudflare Pages (Schritt 19)
+1. **Kostenloses Cloudflare-Konto** unter [dash.cloudflare.com](https://dash.cloudflare.com) anlegen (Workers & Pages). GitHub Pages geht beim privaten Repo nur mit Bezahl-Abo.
+2. Den fertigen Ordner **`pwa-dist/`** (`C:\Users\amarm\Projekte\lernapp\pwa-dist`, alternativ Inhalt aus `Amky_1.1.0-rc_iPhone-PWA.zip` im Release `v1.1.0-rc`) per **Direct Upload** hochladen und die Adresse (z. B. `amky.pages.dev`) notieren. Ausführliche Anleitung: [design/pwa-veroeffentlichen.md](design/pwa-veroeffentlichen.md).
+3. Die Adresse in **Safari auf dem iPhone** öffnen → **Teilen** → **«Zum Home-Bildschirm»** → App vom Home-Bildschirm öffnen.
+4. **Offline- & Praxis-Test:** Flugmodus einschalten, App neu öffnen (muss komplett offline starten), Lerndatei + MP3 importieren, Export über «Teilen» in die Dateien-App und Re-Import testen, sowie «Vorlesen lassen» und «Tippen» mit der iPhone-Tastatur prüfen.
+
+### 2. Android Handy-Test (Schritt 20)
+1. **Signierte APK herunterladen:** `Amky_1.1.0-rc_Android.apk` aus dem Pre-Release [v1.1.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.1.0-rc).
+   - **Weil das Repo privat ist**, hast du zwei einfache Wege aufs Handy:
+     - **Weg A (direkt am Handy):** Im Handy-Browser bei GitHub einloggen, [Release v1.1.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.1.0-rc) öffnen, `Amky_1.1.0-rc_Android.apk` herunterladen und antippen («Installation aus unbekannten Quellen» für den Browser erlauben).
+     - **Weg B (über den PC):** APK am PC herunterladen, per USB-Kabel (oder z. B. LocalSend / Dateiübertragung) aufs Handy in den Ordner `Downloads` kopieren und dort über die Dateien-App installieren.
+2. **Wichtiger Hinweis zum Signaturschlüssel-Wechsel:**
+   - Aktuell sind in GitHub noch **keine Secrets** (`ANDROID_KEYSTORE` / `ANDROID_KEYSTORE_PASSWORD`) hinterlegt; die APK ist daher mit einem temporären Testschlüssel signiert.
+   - **Falls bereits eine ältere Amky-Version installiert ist** (oder sobald du später deinen eigenen Schlüssel hinterlegst): Android erlaubt kein direktes Drüberinstallieren bei unterschiedlichem Schlüssel! Darum immer in dieser Reihenfolge:
+     1. In der alten Amky-App unter **Einstellungen → Exportieren** alles als **Amky-ZIP** sichern.
+     2. Alte Amky-App deinstallieren.
+     3. Neue `Amky_1.1.0-rc_Android.apk` installieren.
+     4. Gesichertes Amky-ZIP über **+ Erstellen / Import** wieder importieren.
+   - Bevor du dauerhaft am Handy lernst, einmalig deinen eigenen Schlüssel anlegen (`README.md`, Abschnitt «Android-Schlüssel»), damit zukünftige Updates immer direkt drüberinstalliert werden können.
+
+### 3. Praxistest für `v1.1.0-rc` (Funktionen prüfen)
 - [ ] **Audio-Upload & Ton:** Ein Kapitel ohne Audio öffnen → «Audio» klicken → MP3/WAV hochladen (oder per Drag & Drop hineinziehen) und echten Ton unter Windows, Android und iPhone-PWA prüfen.
 - [ ] **Schneller KI-Workflow:** Unter «Mit KI erstellen» ein Thema eingeben → ChatGPT/Claude/Gemini öffnen (und optional unter Einstellungen deinen eigenen Custom-GPT-/Gemini-Gem-Link eintragen) → KI-Antwort einfügen → «Thema erkannt … → Importieren» prüfen.
 - [ ] **Vorlesen lassen & Studio-Audio:** Bei einem Kapitel mit `script` unter Windows und iPhone-PWA **«Vorlesen lassen»** (Pause, Tempo 0.85×–1.5×, echte Sprachausgabe) sowie **«Studio-Audio erstellen»** (Google AI Studio) ausprobieren.
 - [ ] **Tippen auf Handy/iPhone:** Lernmethode «Tippen» auf echtem iPhone/Android mit Bildschirmtastatur testen (Fokus im Eingabefeld, kein Safari-Zoom, Backspace, WPM & Genauigkeit in «Fortschritt»).
+- [ ] **Fehlerprotokoll prüfen:** In **Einstellungen** oder **Info** den Knopf **«Fehler melden»** testen (kopiert sauberen Bericht ohne Pfade/Lerninhalte in die Zwischenablage).
 - [ ] **Pre-Release-Dateien prüfen:** [v1.1.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.1.0-rc) (`Windows-Setup.exe`, `Android.apk`, `amd64.deb`, `iPhone-PWA.zip`).
 
 ### Launch-Checkliste vor `v1.0.0`
