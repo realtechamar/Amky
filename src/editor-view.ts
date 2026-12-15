@@ -1,5 +1,6 @@
 // Editor für Karten, Quizfragen und Audio: „Thema erstellen“ und „Kapitel bearbeiten“.
 // Beim Bearbeiten behält jede Karte und Frage ihre id, also auch den Fortschritt.
+import { isValidAudioFile, newAudioPath } from "./audio-store.ts";
 import { button, element, pageTitle } from "./dom.ts";
 import { createFolderPicker } from "./folder-picker.ts";
 import { parseChapter, type Card, type Chapter, type ChoiceQuestion, type QuizQuestion, type TypingQuestion } from "./format.ts";
@@ -216,16 +217,6 @@ async function store(place: Place, original: Original | null, edited: Chapter, f
   }
 }
 
-/**
- * Immer ein neuer Name: Das alte Audio kann auch zu anderen Kapiteln gehören, und eine neue Fassung
- * der mitgelieferten Audios würde ein gleichnamiges eigenes überschreiben.
- */
-function newAudioPath({ topic, chapter }: Chapter, fileName: string): string {
-  const safe = (title: string) =>
-    [...title.normalize("NFC").replace(/[^\p{L}\p{N}]+/gu, "-")].slice(0, 40).join("").replace(/^-|-$/g, "") || "eigen";
-  return `audio/${safe(topic)}/${safe(chapter)}-${crypto.randomUUID().slice(0, 8)}.${fileName.split(".").pop()!.toLowerCase()}`;
-}
-
 /** Audio des Kapitels: hinzufügen, ersetzen oder entfernen. Gespeichert wird es mit dem Kapitel. */
 function audioField(saved: string | undefined, onChange: () => void) {
   let path = saved;
@@ -239,7 +230,7 @@ function audioField(saved: string | undefined, onChange: () => void) {
   input.addEventListener("change", () => {
     const chosen = input.files?.[0];
     if (!chosen) return;
-    const valid = /\.(mp3|wav)$/i.test(chosen.name) && chosen.size > 0;
+    const valid = isValidAudioFile(chosen.name, chosen.size);
     if (valid) {
       file = chosen;
       onChange();

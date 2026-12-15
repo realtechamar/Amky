@@ -80,7 +80,6 @@ export function showFolder(place: Place, path: string[]): void {
   const clozeCount = buildClozeItems(allCards, () => 0).length;
   const hasCards = allCards.length > 0;
   const hasQuiz = quizCount > 0;
-  const hasAudio = audioCount > 0;
 
   // --- 1. Kopf mit Pfad, Titel, Etikett, Kurzinfo und Menü «…» ---
   const breadcrumb = buildBreadcrumb(place, parent);
@@ -169,7 +168,7 @@ export function showFolder(place: Place, path: string[]): void {
       modeTile("✓", "Quiz", hasQuiz, () => showQuiz(folder, here)),
       modeTile("✎", "Prüfung", hasCards || hasQuiz, () => showExam(folder, here)),
       modeTile("⊕", "Mix", hasCards, () => void showMix(chapters, path, here)),
-      modeTile("♪", "Audio", hasAudio, () => showAudio(folder, here)),
+      modeTile("♪", "Audio", true, () => showAudio(place, path, here)),
       modeTile("⇄", "Memory", allCards.length >= 2, () => showMemory(folder, allCards, here)),
       modeTile("__", "Lückentext", clozeCount > 0, () => showCloze(folder, allCards, here)),
       modeTile("⏱", "Ranked", hasCards || hasQuiz, () => showRanked(folder, here)),
