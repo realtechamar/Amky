@@ -1,0 +1,31 @@
+# Prüft npm- und Rust-Abhängigkeiten auf bekannte Sicherheitslücken (Schritt 16).
+name: Sicherheits-Check
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  npm-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm audit --audit-level=moderate
+
+  cargo-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: rustsec/audit-check@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          lockfile: src-tauri/Cargo.lock
+          # Transitive Abhängigkeit aus Tauri ohne Sicherheitslücke (unmaintained-Hinweis, siehe FORTSCHRITT.md)
+          ignore: RUSTSEC-2026-0543
