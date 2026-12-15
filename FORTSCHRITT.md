@@ -399,6 +399,18 @@ Alle vier Dateien in `Recherche/` wurden ausgewertet und gezielt auf passende, s
 - **2e Neuer Prompt (`design/ki-anleitung.md`):** Keine Rückfragen, genau ein JSON-Codeblock (`cards` ca. 20, `quiz` ca. 10, `typing` 10–15, `script` 3–5 Min.).
 - **Tests (TDD):** 7 neue Tests in `tests/format.test.ts` und `tests/ai-workflow.test.ts` (gesamt 121/121 Node-Tests), `npx tsc --noEmit` und `npm run build` grün.
 
+### v1.1 · Teil 3: Lernmethode «Tippen» (wie keybr) (15.12.2026)
+- **Tipp-Logik (`src/typing.ts`, `tests/typing.test.ts`):**
+  - Quelle: Feld `typing` des Kapitels; fehlt es, werden Zeilen automatisch aus kurzen Karten (`front` und `back` je ≤ 60 Zeichen als `front = back`) gebildet. Gibt es nichts, bleibt die Kachel ausgegraut.
+  - Zeichenweise Bewertung (Unicode-sicher), sichtbarer Cursor, Backspace, WPM (5 Zeichen = 1 Wort), Genauigkeit (%) und Fehlerzeilen-Ranking.
+- **Vollbild-Ansicht (`src/typing-view.ts`, `src/topic.ts`, `src/styles.css`):**
+  - Neue Modus-Kachel **«⌨ Tippen»** direkt neben «Lückentext» auf jeder Ordner- und Kapitelseite.
+  - Optionen: Gross-/Kleinschreibung streng ja/nein und Reihenfolge gemischt ja/nein (gespeichert in `src/preferences.ts`).
+  - Live-Anzeige von Tempo (WPM), Genauigkeit (%) und Fortschritt (`4 / 15`), fehlerhafte Zeichen rot markiert, Mobile-/iOS-sicheres Eingabefeld (`font-size: 16px`, kein Zoom), Zusammenfassung mit **«Fehlerzeilen wiederholen»**.
+- **Eigener Fortschritt (`src/typing-store.ts`, `src/stats-view.ts`, `src/settings.ts`):**
+  - Fliesst nie in FSRS ein. Speichert WPM & Genauigkeit pro Tag lokal unter `amky-tippen-v1` (`localStorage`, ohne Änderung an `amky-fortschritt-v1`) und zeigt die Statistik unter «Fortschritt» (inkl. Zurücksetzen über «Alles zurücksetzen»).
+- **Tests (TDD):** 5 neue Tests in `tests/typing.test.ts` (gesamt 126/126 Node-Tests, 17/17 Rust-Tests), `npx tsc --noEmit` und `npm run build` grün.
+
 ## Läuft gerade
 
 **Fahrplan komplett abgeschlossen (Helios, 13.12.2026):** Alle Schritte 1–15 sind umgesetzt, getestet und als
@@ -452,6 +464,8 @@ Alle vier Dateien in `Recherche/` wurden ausgewertet und gezielt auf passende, s
 - **Bibliothek-Ordner (`material/` – von Amar freigegeben):** Optionales `folder?: string` und `path: []` in `amky-material-v1` sowie `material/ordner-<id>.json` (`amky-ordner-v1`) für eigene (auch leere) Ordner; Syncthing-sicher und 100 % abwärtskompatibel.
 - **Isolierte Umgebungsvariable `AMKY_CONFIG_DIR` (Rust):** Erlaubt isolierte Release-Tests und RAM-Messungen in Temp-Ordnern, ohne `C:\Users\amarm\LernApp` oder `%APPDATA%` anzufassen; im normalen Betrieb wirkungslos.
 - **Versionsnummer `1.0.0-rc.1` (Semver) / Tag `v1.0.0-rc`:** Tauri/Cargo verlangen gültiges Semver (`1.0.0-rc.1`), das GitHub Pre-Release trägt wie im Fahrplan den Tag `v1.0.0-rc`.
+- **v1.1 Tippen-Fortschritt (`amky-tippen-v1` in `localStorage`):** WPM und Genauigkeit pro Tag werden lokal gespeichert, damit `amky-fortschritt-v1` (Syncthing-Format) gemäss Auftrag v1.1 unverändert bleibt.
+- **v1.1 `AGENTS.md` vs. `lerninhalte/ANLEITUNG.md`:** `AGENTS.md` bleibt kompakt (8 Grundregeln); die vollständige Doku für `lernapp-v1` inkl. optionalem `script` und `typing` steht in `lerninhalte/ANLEITUNG.md` und `design/ki-anleitung.md`.
 
 ## Für Amar
 

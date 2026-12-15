@@ -17,6 +17,7 @@ import { clearFlagged } from "./ranked-store.ts";
 import { confirmControl, resetControl } from "./reset.ts";
 import { showPage } from "./shell.ts";
 import { createBackup, getDataDir, getDevice, listBackups, restoreBackup, setDataDir } from "./storage.ts";
+import { clearTypingHistory } from "./typing-store.ts";
 
 interface Changes {
   onFolder: () => Promise<void>;
@@ -76,6 +77,7 @@ export function showSettings(device: string, changes: Changes, back: () => void)
           async () => {
             await resetAllProgress();
             clearFlagged();
+            clearTypingHistory();
           },
         ),
       ], "bereich"),

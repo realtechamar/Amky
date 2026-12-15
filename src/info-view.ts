@@ -29,7 +29,7 @@ export function showInfo(actions: InfoActions): void {
     element("ol", [
       element("li", "Unter «Erstellen / Import» ein Thema von Hand anlegen oder eine .json-/.zip-Lerndatei importieren."),
       element("li", "Auf «Start» ein Thema öffnen – Themen mit fälligen Karten stehen immer ganz oben."),
-      element("li", "Lernmethode wählen (Karteikarten, Quiz, Prüfung, Mix, Audio, Memory, Lückentext, Ranked oder Pomodoro)."),
+      element("li", "Lernmethode wählen (Karteikarten, Quiz, Prüfung, Mix, Audio, Memory, Lückentext, Tippen, Ranked oder Pomodoro)."),
       element("li", "Optional oben rechts den Fokus-Timer (◷) starten oder unter «Fortschritt» Tagesziel & Prüfungsdaten festlegen."),
     ], "schritte"),
   ], "bereich");
@@ -47,6 +47,10 @@ export function showInfo(actions: InfoActions): void {
         element("strong", "Prüfungsmodus: "),
         "Realistische Klausur-Simulation mit Zeitlimit und Fragen-Navigator ohne Zwischen-Hinweise. " +
           "Falsche Karten werden automatisch für deine nächste Karteikarten-Runde vorgemerkt.",
+      ]),
+      element("li", [
+        element("strong", "Tippen: "),
+        "Kurze Definitionen und Merksätze Zeichen für Zeichen abtippen (wie keybr) mit Live-WPM, Genauigkeit und Fehlerzeilen-Wiederholung. Fliesst nicht in FSRS ein.",
       ]),
       element("li", [
         element("strong", "Pomodoro-Fokus-Timer (◷): "),
@@ -73,8 +77,9 @@ export function showInfo(actions: InfoActions): void {
     element("h2", "Inhalte mit KI erstellen & verstehen"),
     element(
       "p",
-      "Unter «Start» oder «Erstellen / Import» findest du sowohl den Lerndatei-Prompt (.json) als auch einen sokratischen KI-Tutor-Prompt. " +
-        "Der Tutor stellt gezielte Rückfragen statt fertiger Lösungen – so bleibt der Stoff wirklich hängen.",
+      "Unter «Start» oder «Erstellen / Import» tippst du dein Thema ein, öffnest ChatGPT, Claude, Gemini oder deinen eigenen KI-Link " +
+        "und fügst die KI-Antwort einfach ein – Amky erkennt das JSON automatisch und prüft es vor dem Import. " +
+        "Zusätzlich gibt es einen sokratischen KI-Tutor-Prompt für gezielte Rückfragen.",
     ),
     element("p", "Du kannst Themen auch jederzeit ohne KI von Hand im Editor anlegen und bearbeiten.", "hinweis"),
   ], "bereich");
