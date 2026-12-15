@@ -1,6 +1,6 @@
 # Fortschritt
 
-Stand: 14.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
+Stand: 15.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 
 ## Fertig
 
@@ -378,6 +378,14 @@ Alle vier Dateien in `Recherche/` wurden ausgewertet und gezielt auf passende, s
   17/17 Rust-Tests (inkl. `write_atomic_flushes_and_leaves_no_temp_file`), `npx tsc --noEmit`, `npm run build` sowie
   vollständige Live-Browser-Prüfung (`vite preview` Port 1429, Hell/Dunkel, Desktop & Mobile `390×844`, 0 Konsolenfehler) bestanden.
 
+### v1.1 · Teil 1: Audio-Fix auf Kapitelseite & Audio-Ansicht (15.12.2026)
+- **Kachel «Audio» immer klickbar (`src/topic.ts`):** Nicht mehr ausgegraut, wenn ein Kapitel oder Thema noch kein Audio hat.
+- **Gemeinsame Audio-Speicherlogik (`src/audio-store.ts`, `src/editor-view.ts`):** Validierung (`isValidAudioFile`), sicherer Pfad (`newAudioPath`) und atomares Hochladen/Ersetzen inkl. Rollback & Aufräumen alter Dateien (`attachChapterAudio`) ohne doppelte Logik.
+- **Audio-Ansicht mit Upload & Drag-&-Drop (`src/audio-view.ts`, `src/styles.css`):**
+  - Auf Kapitelebene ohne Audio: leerer Zustand mit direktem Knopf **«Audio hochladen»** (MP3/WAV) und Drag-&-Drop-Fläche.
+  - Auf Thema-/Unterthema-Ebene: zuerst Kapitel per Auswahlfeld wählen, dann hochladen; vorhandene Audios lassen sich direkt über **«Audio ersetzen»** aktualisieren.
+- **Tests (TDD):** 4 neue Tests in `tests/audio.test.ts` (gesamt 114/114 Node-Tests), `npx tsc --noEmit` und `npm run build` grün.
+
 ## Läuft gerade
 
 **Fahrplan komplett abgeschlossen (Helios, 13.12.2026):** Alle Schritte 1–15 sind umgesetzt, getestet und als
@@ -421,7 +429,7 @@ Alle vier Dateien in `Recherche/` wurden ausgewertet und gezielt auf passende, s
 
 ## Als Nächstes
 
-Launch-Checkliste unter **«Für Amar»** abarbeiten (eigene Inhalte in `lerninhalte/`, Android-Schlüssel, Test auf echten Geräten, iPhone-PWA-Adresse) und danach **`v1.0.0`** freigeben.
+**Helios:** [design/auftrag-v1.1.md](design/auftrag-v1.1.md) (Audio-Fix, schneller KI-Workflow, Lernmethode «Tippen»). Redman ist aufgespart.
 
 ## Entscheidungen
 

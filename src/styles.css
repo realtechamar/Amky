@@ -3052,3 +3052,15 @@ kbd {
   border-radius: 50%;
   background: var(--akzent);
 }
+
+/* Audio-Upload & Drop-Zone */
+
+.audio-upload {
+  margin-bottom: 1.1rem;
+  border-style: dashed;
+}
+
+.audio-upload.audio-drop-aktiv {
+  border-color: var(--akzent);
+  background: var(--weich);
+}

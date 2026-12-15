@@ -1,17 +1,28 @@
-// Ansicht für Audio: eine Karte pro Audio mit Wiedergabe und Herunterladen
+// Ansicht für Audio: Wiedergabe, Herunterladen und direktes Hochladen/Ersetzen (MP3/WAV).
+// Funktioniert auf Kapitel-, Unterthema- und Thema-Ebene (auch wenn noch kein Audio existiert).
+import { attachChapterAudio, isValidAudioFile, placeAudioAdapter } from "./audio-store.ts";
 import { button, element, pageTitle } from "./dom.ts";
-import { audioType } from "./format.ts";
-import { formatPath, type Folder } from "./library.ts";
+import { audioType, type Chapter } from "./format.ts";
+import { folderAt, formatPath } from "./library.ts";
+import { isAndroid } from "./platform.ts";
 import { addActivity } from "./progress.ts";
 import { updateProgress } from "./progress-store.ts";
 import { showPage } from "./shell.ts";
 import { withKey, withoutKey } from "./shortcuts.ts";
 import { dayKey, formatTime, Stopwatch } from "./stats.ts";
 import { openTtsPage, readMedia, saveAudio } from "./storage.ts";
+import type { Place } from "./topic.ts";
 
 const SKIP_SECONDS = 10;
 /** So oft wird die Lernzeit während der Wiedergabe gespeichert. */
 const SAVE_INTERVAL_MS = 60_000;
+
+interface Track {
+  chapter: Chapter;
+  chapterPath: string;
+  audioPath: string;
+  name: string;
+}
 
 interface Player {
   card: HTMLElement;
@@ -24,25 +35,80 @@ interface Player {
   status: HTMLElement;
 }
 
-export function showAudio(folder: Folder, back: () => void): void {
-  const tracks = folder.chapters.flatMap((chapter) =>
-    chapter.audio ? [{ path: chapter.audio, name: chapter.chapter }] : [],
-  );
+export function showAudio(place: Place, path: string[], back: () => void): void {
+  const library = place.library();
+  const folder = folderAt(library.chapters, path);
+  const chapters = folder.chapters;
+  const tracks: Track[] = chapters.flatMap((chapter) => {
+    const chapterPath = library.paths.get(chapter);
+    return chapter.audio && chapterPath
+      ? [{ chapter, chapterPath, audioPath: chapter.audio, name: chapter.chapter }]
+      : [];
+  });
+
   // Ein Audio-Element für alle Karten, damit immer nur eine Datei im Speicher liegt.
   const audio = new Audio();
-  const players = tracks.map(createPlayer);
   let current = -1;
   let url = "";
   let listening: { stopwatch: Stopwatch; since: number } | null = null;
+  let uploadTarget: Chapter | null = null;
 
-  function createPlayer({ path, name }: { path: string; name: string }, index: number): Player {
+  const uploadStatus = element("p", "", "hinweis");
+  uploadStatus.role = "status";
+
+  const fileInput = element("input");
+  fileInput.type = "file";
+  // Android kennt MIME-Filter teils nicht zuverlässig; daher dort nicht zu streng einschränken.
+  fileInput.accept = isAndroid() ? "audio/*,.mp3,.wav" : ".mp3,.wav,audio/mpeg,audio/wav,audio/x-wav";
+  fileInput.hidden = true;
+  fileInput.ariaLabel = "MP3- oder WAV-Datei wählen";
+
+  async function handleAudioUpload(target: Chapter, file: File): Promise<void> {
+    if (!isValidAudioFile(file.name, file.size)) {
+      uploadStatus.className = "fehler";
+      uploadStatus.textContent = `${file.name} ist keine gültige MP3- oder WAV-Datei oder leer.`;
+      return;
+    }
+    const chapterPath = place.library().paths.get(target);
+    if (!chapterPath) {
+      uploadStatus.className = "fehler";
+      uploadStatus.textContent = "Kapitel nicht mehr gefunden.";
+      return;
+    }
+    uploadStatus.className = "hinweis";
+    uploadStatus.textContent = `«${file.name}» wird hochgeladen …`;
+    try {
+      await attachChapterAudio(placeAudioAdapter(place), chapterPath, target, file);
+      unload();
+      showAudio(place, path, back);
+    } catch (error) {
+      uploadStatus.className = "fehler";
+      uploadStatus.textContent = `Hochladen fehlgeschlagen: ${error}`;
+    }
+  }
+
+  fileInput.addEventListener("change", () => {
+    const file = fileInput.files?.[0];
+    fileInput.value = "";
+    if (!file || !uploadTarget) return;
+    void handleAudioUpload(uploadTarget, file);
+  });
+
+  function pickAudioFor(chapter: Chapter): void {
+    uploadTarget = chapter;
+    fileInput.click();
+  }
+
+  const players = tracks.map(createPlayer);
+
+  function createPlayer(track: Track, index: number): Player {
     const position = element("span", "0:00");
     const duration = element("span", "–");
     const seek = element("input", "", "spulen");
     seek.type = "range";
     seek.min = seek.max = seek.value = "0";
     seek.step = "any";
-    seek.ariaLabel = `Position in ${name}`;
+    seek.ariaLabel = `Position in ${track.name}`;
     seek.addEventListener("input", () => (audio.currentTime = Number(seek.value)));
     const play = button("Abspielen", () => toggle(index), "primaer");
     const rewind = button(`${SKIP_SECONDS} s zurück`, () => skip(-SKIP_SECONDS));
@@ -51,8 +117,8 @@ export function showAudio(folder: Folder, back: () => void): void {
     status.role = "status";
     const card = element("section", [
       element("div", [
-        element("h2", name),
-        element("span", path.split("/").pop()!, "hinweis"),
+        element("h2", track.name),
+        element("span", track.audioPath.split("/").pop()!, "hinweis"),
       ], "kopfzeile"),
       seek,
       element("div", [position, duration], "zeiten"),
@@ -60,11 +126,12 @@ export function showAudio(folder: Folder, back: () => void): void {
         rewind,
         play,
         forward,
+        button("Audio ersetzen", () => pickAudioFor(track.chapter)),
         button("Herunterladen", () => void download(index), "umrandet"),
       ], "knoepfe"),
       status,
     ], "bereich audio");
-    card.ariaLabel = name;
+    card.ariaLabel = track.name;
     return { card, play, rewind, forward, seek, position, duration, status };
   }
 
@@ -101,12 +168,12 @@ export function showAudio(folder: Folder, back: () => void): void {
     withKey(players[index].play, " ");
     showStatus(index, "");
     try {
-      const bytes = await readMedia(tracks[index].path);
+      const bytes = await readMedia(tracks[index].audioPath);
       if (current !== index) return; // inzwischen anderes Audio gewählt oder Ansicht verlassen
-      url = URL.createObjectURL(new Blob([bytes], { type: audioType(tracks[index].path) }));
+      url = URL.createObjectURL(new Blob([bytes], { type: audioType(tracks[index].audioPath) }));
       audio.src = url;
     } catch {
-      if (current === index) showStatus(index, `Audio fehlt: ${tracks[index].path}`, true);
+      if (current === index) showStatus(index, `Audio fehlt: ${tracks[index].audioPath}`, true);
       return;
     }
     if (autoplay) await start();
@@ -122,7 +189,7 @@ export function showAudio(folder: Folder, back: () => void): void {
     audio.removeAttribute("src");
     audio.load();
     URL.revokeObjectURL(url);
-    if (index >= 0) {
+    if (index >= 0 && players[index]) {
       withoutKey(players[index].play);
       updateControls(index);
     }
@@ -140,7 +207,7 @@ export function showAudio(folder: Folder, back: () => void): void {
 
   async function download(index: number): Promise<void> {
     try {
-      const target = await saveAudio(tracks[index].path);
+      const target = await saveAudio(tracks[index].audioPath);
       if (target !== null) showStatus(index, `Gespeichert: ${target}`);
     } catch (error) {
       showStatus(index, `Herunterladen fehlgeschlagen: ${error}`, true);
@@ -148,7 +215,7 @@ export function showAudio(folder: Folder, back: () => void): void {
   }
 
   function updateControls(index = current): void {
-    if (index < 0) return;
+    if (index < 0 || !players[index]) return;
     const { play, rewind, forward, seek, position, duration } = players[index];
     const ready = index === current && Number.isFinite(audio.duration) && audio.duration > 0;
     const time = ready ? audio.currentTime : 0;
@@ -196,18 +263,104 @@ export function showAudio(folder: Folder, back: () => void): void {
     if (current >= 0) showStatus(current, "Die Datei lässt sich nicht abspielen.", true);
   });
 
+  // --- Bereich zum Hochladen (auf Kapitelebene direkt, auf Thema-/Unterthema-Ebene mit Kapitelwahl) ---
+  const uploadPanel = buildUploadSection(chapters, tracks.length === 0, pickAudioFor, handleAudioUpload, uploadStatus);
+
   const linkStatus = element("p", "", "fehler");
   linkStatus.role = "status";
   const create = button("Neues Audio in Google AI Studio erstellen", () => {
     openTtsPage().catch((error) => (linkStatus.textContent = String(error)));
   }, "link");
+
   players.forEach((_, index) => updateControls(index));
+
+  const subtitle = tracks.length > 0
+    ? "Spiel das Audio ab, lade es herunter oder lade direkt ein neues hoch."
+    : "Lade eine MP3- oder WAV-Datei hoch, um dieses Kapitel anzuhören.";
+
   showPage([
-    pageTitle(`${formatPath(folder.path)} · Audio`, "Anhören",
-      "Spiel das Audio ab oder lade es herunter, z. B. für unterwegs."),
+    pageTitle(`${formatPath(folder.path)} · Audio`, "Anhören", subtitle),
     ...players.map(({ card }) => card),
+    uploadPanel,
+    fileInput,
     create,
     linkStatus,
   ], back, unload, { fullscreen: true });
-  void load(0, false);
+
+  if (tracks.length > 0) void load(0, false);
+}
+
+function buildUploadSection(
+  chapters: Chapter[],
+  isEmpty: boolean,
+  onPick: (chapter: Chapter) => void,
+  onDropFile: (chapter: Chapter, file: File) => Promise<void>,
+  status: HTMLElement,
+): HTMLElement {
+  if (chapters.length === 0) {
+    return element("section", [
+      element("h2", "Noch kein Kapitel vorhanden"),
+      element("p", "Lege zuerst ein Kapitel an, bevor du ein Audio hochlädst.", "hinweis"),
+    ], "bereich audio-upload");
+  }
+
+  const single = chapters.length === 1;
+  // Bei mehreren Kapiteln bevorzugt das erste ohne Audio vorauswählen
+  const defaultIndex = Math.max(0, chapters.findIndex((ch) => !ch.audio));
+  let selectedChapter = chapters[defaultIndex];
+
+  const controls: Node[] = [];
+  if (!single) {
+    const select = element("select", [], "feld");
+    select.ariaLabel = "Kapitel für das Audio wählen";
+    chapters.forEach((ch, idx) => {
+      const suffix = ch.audio ? " (Audio ersetzen)" : " (ohne Audio)";
+      const label = ch.subtopic ? `${ch.subtopic} › ${ch.chapter}${suffix}` : `${ch.chapter}${suffix}`;
+      const opt = element("option", label);
+      opt.value = String(idx);
+      opt.selected = idx === defaultIndex;
+      select.append(opt);
+    });
+    select.addEventListener("change", () => {
+      selectedChapter = chapters[Number(select.value)] ?? chapters[0];
+    });
+    controls.push(element("label", ["Kapitel wählen", select]));
+  }
+
+  const heading = isEmpty
+    ? single
+      ? `Noch kein Audio für «${selectedChapter.chapter}»`
+      : "Noch kein Audio in diesem Bereich"
+    : "Audio hinzufügen oder ersetzen";
+
+  const uploadBtn = button(
+    "Audio hochladen",
+    () => onPick(selectedChapter),
+    isEmpty ? "primaer" : "",
+  );
+
+  const section = element("section", [
+    element("h2", heading),
+    element("p", "Unterstützt MP3 und WAV. Du kannst eine Datei auch direkt hierher ziehen.", "hinweis"),
+    ...controls,
+    element("div", [uploadBtn], "knoepfe"),
+    status,
+  ], "bereich audio-upload");
+
+  // Drag & Drop (vorbereitet auch für 2d Studio-Audio)
+  section.addEventListener("dragover", (event) => {
+    event.preventDefault();
+    section.classList.add("audio-drop-aktiv");
+  });
+  section.addEventListener("dragleave", () => {
+    section.classList.remove("audio-drop-aktiv");
+  });
+  section.addEventListener("drop", (event) => {
+    event.preventDefault();
+    section.classList.remove("audio-drop-aktiv");
+    const file = event.dataTransfer?.files?.[0];
+    if (file) void onDropFile(selectedChapter, file);
+  });
+
+  return section;
 }
