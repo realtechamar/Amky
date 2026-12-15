@@ -21,6 +21,8 @@ export interface Preferences {
   pomodoroPreset: PomodoroPresetId;
   /** Optionaler sanfter Signalton beim Phasenwechsel (Standard aus). */
   pomodoroSound: boolean;
+  /** Optionaler eigener KI-Link (z. B. Custom GPT oder Gemini-Gem, nur http/https). */
+  customAiUrl: string;
 }
 
 const KEY = "amky-einstellungen-v1";
@@ -34,6 +36,7 @@ const DEFAULTS: Preferences = {
   activeRecallTyping: false,
   pomodoroPreset: "klassisch",
   pomodoroSound: false,
+  customAiUrl: "",
 };
 
 function isValidRetention(value: unknown): value is TargetRetention {
@@ -66,6 +69,7 @@ export function loadPreferences(): Preferences {
         ? parsed.pomodoroPreset
         : DEFAULTS.pomodoroPreset,
       pomodoroSound: Boolean(parsed.pomodoroSound),
+      customAiUrl: typeof parsed.customAiUrl === "string" ? parsed.customAiUrl.trim() : "",
     };
   } catch {
     return { ...DEFAULTS, examDates: {} };

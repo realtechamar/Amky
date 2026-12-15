@@ -1,5 +1,5 @@
-// Ansicht für Audio: Wiedergabe, Herunterladen und direktes Hochladen/Ersetzen (MP3/WAV).
-// Funktioniert auf Kapitel-, Unterthema- und Thema-Ebene (auch wenn noch kein Audio existiert).
+// Ansicht für Audio: Wiedergabe, Herunterladen, direktes Hochladen/Ersetzen (MP3/WAV),
+// Vorlesen lassen (speechSynthesis mit Pause & Tempo) sowie «Studio-Audio erstellen».
 import { attachChapterAudio, isValidAudioFile, placeAudioAdapter } from "./audio-store.ts";
 import { button, element, pageTitle } from "./dom.ts";
 import { audioType, type Chapter } from "./format.ts";
@@ -16,6 +16,7 @@ import type { Place } from "./topic.ts";
 const SKIP_SECONDS = 10;
 /** So oft wird die Lernzeit während der Wiedergabe gespeichert. */
 const SAVE_INTERVAL_MS = 60_000;
+const SPEECH_RATES = [0.85, 1, 1.25, 1.5] as const;
 
 interface Track {
   chapter: Chapter;
@@ -35,6 +36,14 @@ interface Player {
   status: HTMLElement;
 }
 
+function supportsSpeechSynthesis(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    "speechSynthesis" in window &&
+    typeof SpeechSynthesisUtterance !== "undefined"
+  );
+}
+
 export function showAudio(place: Place, path: string[], back: () => void): void {
   const library = place.library();
   const folder = folderAt(library.chapters, path);
@@ -45,6 +54,7 @@ export function showAudio(place: Place, path: string[], back: () => void): void 
       ? [{ chapter, chapterPath, audioPath: chapter.audio, name: chapter.chapter }]
       : [];
   });
+  const scriptedChapters = chapters.filter((ch) => Boolean(ch.script?.trim()));
 
   // Ein Audio-Element für alle Karten, damit immer nur eine Datei im Speicher liegt.
   const audio = new Audio();
@@ -52,6 +62,7 @@ export function showAudio(place: Place, path: string[], back: () => void): void 
   let url = "";
   let listening: { stopwatch: Stopwatch; since: number } | null = null;
   let uploadTarget: Chapter | null = null;
+  let stopSpeech = () => {};
 
   const uploadStatus = element("p", "", "hinweis");
   uploadStatus.role = "status";
@@ -142,6 +153,7 @@ export function showAudio(place: Place, path: string[], back: () => void): void 
   }
 
   function toggle(index: number): void {
+    stopSpeech();
     // Ohne Dauer ist die Datei noch nicht geladen oder fehlte beim letzten Versuch.
     if (index !== current || !Number.isFinite(audio.duration)) void load(index, true);
     else if (audio.paused) void start();
@@ -179,8 +191,9 @@ export function showAudio(place: Place, path: string[], back: () => void): void 
     if (autoplay) await start();
   }
 
-  /** Gibt die geladene Datei frei. Die Karte steht danach wieder am Anfang. */
+  /** Gibt die geladene Datei frei und beendet laufendes Vorlesen. */
   function unload(): void {
+    stopSpeech();
     saveListening();
     listening = null;
     const index = current;
@@ -263,31 +276,241 @@ export function showAudio(place: Place, path: string[], back: () => void): void 
     if (current >= 0) showStatus(current, "Die Datei lässt sich nicht abspielen.", true);
   });
 
-  // --- Bereich zum Hochladen (auf Kapitelebene direkt, auf Thema-/Unterthema-Ebene mit Kapitelwahl) ---
-  const uploadPanel = buildUploadSection(chapters, tracks.length === 0, pickAudioFor, handleAudioUpload, uploadStatus);
+  // --- 2d: Vorlesen lassen (speechSynthesis) / Sprechtext & Studio-Audio erstellen ---
+  const studioStatus = element("p", "", "hinweis");
+  studioStatus.role = "status";
 
-  const linkStatus = element("p", "", "fehler");
-  linkStatus.role = "status";
-  const create = button("Neues Audio in Google AI Studio erstellen", () => {
-    openTtsPage().catch((error) => (linkStatus.textContent = String(error)));
-  }, "link");
+  async function openStudioAudio(scriptText?: string): Promise<void> {
+    let copied = false;
+    if (scriptText?.trim()) {
+      try {
+        await navigator.clipboard.writeText(scriptText.trim());
+        copied = true;
+      } catch {
+        copied = false;
+      }
+    }
+    try {
+      await openTtsPage();
+      studioStatus.className = "hinweis";
+      studioStatus.textContent = copied
+        ? "Sprechtext kopiert & Google AI Studio geöffnet. Lade das Audio herunter und zieh es hierher oder klicke «Audio hochladen»."
+        : "Google AI Studio geöffnet. Lade das fertige Audio herunter und füge es über «Audio hochladen» hinzu.";
+    } catch (error) {
+      studioStatus.className = "fehler";
+      studioStatus.textContent = copied
+        ? `Sprechtext kopiert. ${error}`
+        : String(error);
+    }
+  }
+
+  const speechNodes: HTMLElement[] = [];
+  if (scriptedChapters.length > 0) {
+    const built = buildSpeechSection(
+      scriptedChapters,
+      () => {
+        if (!audio.paused) audio.pause();
+      },
+      (text) => void openStudioAudio(text),
+    );
+    speechNodes.push(built.node);
+    stopSpeech = built.stop;
+  }
+
+  // --- Bereich zum Hochladen (auf Kapitelebene direkt, auf Thema-/Unterthema-Ebene mit Kapitelwahl) ---
+  const defaultScript = scriptedChapters[0]?.script;
+  const uploadPanel = buildUploadSection(
+    chapters,
+    tracks.length === 0,
+    pickAudioFor,
+    handleAudioUpload,
+    () => void openStudioAudio(defaultScript),
+    uploadStatus,
+  );
 
   players.forEach((_, index) => updateControls(index));
 
   const subtitle = tracks.length > 0
     ? "Spiel das Audio ab, lade es herunter oder lade direkt ein neues hoch."
-    : "Lade eine MP3- oder WAV-Datei hoch, um dieses Kapitel anzuhören.";
+    : scriptedChapters.length > 0
+      ? "Lass dir den Sprechtext direkt vorlesen oder lade eine eigene MP3-/WAV-Datei hoch."
+      : "Lade eine MP3- oder WAV-Datei hoch oder erstelle ein Studio-Audio.";
 
   showPage([
     pageTitle(`${formatPath(folder.path)} · Audio`, "Anhören", subtitle),
     ...players.map(({ card }) => card),
+    ...speechNodes,
     uploadPanel,
+    studioStatus,
     fileInput,
-    create,
-    linkStatus,
   ], back, unload, { fullscreen: true });
 
   if (tracks.length > 0) void load(0, false);
+}
+
+function buildSpeechSection(
+  chapters: Chapter[],
+  onBeforeSpeak: () => void,
+  onStudioAudio: (script: string) => void,
+): { node: HTMLElement; stop: () => void } {
+  let active = chapters[0];
+  let rate = 1;
+  let speaking = false;
+  let paused = false;
+
+  const canSpeak = supportsSpeechSynthesis();
+  const status = element("p", "", "hinweis");
+  status.role = "status";
+
+  const scriptTextEl = element("p", active.script ?? "", "audio-sprechtext");
+
+  const stop = () => {
+    if (canSpeak) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignorieren
+      }
+    }
+    speaking = false;
+    paused = false;
+    updateButtons();
+  };
+
+  const playBtn = button("Vorlesen lassen", () => toggleSpeak(), "primaer");
+  const stopBtn = button("Stopp", () => {
+    stop();
+    status.textContent = "";
+  });
+  stopBtn.hidden = true;
+
+  const rateSelect = element("select", [], "feld tts-tempo");
+  rateSelect.ariaLabel = "Vorlese-Tempo";
+  for (const r of SPEECH_RATES) {
+    const opt = element("option", `${r.toFixed(r === 1 ? 1 : 2).replace(/0$/, "")}×`);
+    opt.value = String(r);
+    opt.selected = r === rate;
+    rateSelect.append(opt);
+  }
+  rateSelect.addEventListener("change", () => {
+    rate = Number(rateSelect.value) || 1;
+    if (speaking) {
+      stop();
+      startSpeaking();
+    }
+  });
+
+  function updateButtons(): void {
+    if (!speaking) {
+      playBtn.textContent = "Vorlesen lassen";
+      stopBtn.hidden = true;
+    } else if (paused) {
+      playBtn.textContent = "Weiter vorlesen";
+      stopBtn.hidden = false;
+    } else {
+      playBtn.textContent = "Pause";
+      stopBtn.hidden = false;
+    }
+  }
+
+  function startSpeaking(): void {
+    if (!canSpeak || !active.script?.trim()) return;
+    onBeforeSpeak();
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(active.script);
+    utterance.lang = "de-CH";
+    utterance.rate = rate;
+    const voices = window.speechSynthesis.getVoices();
+    const germanVoice =
+      voices.find((v) => /^de(-CH|-DE|-AT)?/i.test(v.lang)) ??
+      voices.find((v) => v.lang.toLowerCase().startsWith("de"));
+    if (germanVoice) utterance.voice = germanVoice;
+    utterance.onend = () => {
+      speaking = false;
+      paused = false;
+      status.textContent = "Vorlesen beendet.";
+      updateButtons();
+    };
+    utterance.onerror = () => {
+      speaking = false;
+      paused = false;
+      status.textContent = "Vorlesen wurde unterbrochen.";
+      updateButtons();
+    };
+    speaking = true;
+    paused = false;
+    status.textContent = `Liest «${active.chapter}» vor (${rate}×) …`;
+    updateButtons();
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function toggleSpeak(): void {
+    if (!canSpeak) return;
+    if (!speaking) {
+      startSpeaking();
+    } else if (paused) {
+      window.speechSynthesis.resume();
+      paused = false;
+      status.textContent = `Liest «${active.chapter}» weiter …`;
+      updateButtons();
+    } else {
+      window.speechSynthesis.pause();
+      paused = true;
+      status.textContent = "Vorlesen pausiert.";
+      updateButtons();
+    }
+  }
+
+  const chapterControls: Node[] = [];
+  if (chapters.length > 1) {
+    const picker = element("select", [], "feld");
+    picker.ariaLabel = "Kapitel-Sprechtext wählen";
+    chapters.forEach((ch, idx) => {
+      const opt = element("option", ch.chapter);
+      opt.value = String(idx);
+      picker.append(opt);
+    });
+    picker.addEventListener("change", () => {
+      stop();
+      active = chapters[Number(picker.value)] ?? chapters[0];
+      scriptTextEl.textContent = active.script ?? "";
+    });
+    chapterControls.push(element("label", ["Sprechtext-Kapitel", picker]));
+  }
+
+  const studioBtn = button("Studio-Audio erstellen", () => onStudioAudio(active.script ?? ""), "umrandet");
+
+  const body: Node[] = [
+    element("h2", canSpeak ? "Vorlesen lassen (Sprechtext)" : "Sprechtext zum Mitlesen"),
+    ...chapterControls,
+  ];
+
+  if (canSpeak) {
+    body.push(
+      element("div", [
+        playBtn,
+        stopBtn,
+        element("label", ["Tempo", rateSelect], "tts-tempo-label"),
+        studioBtn,
+      ], "knoepfe tts-leiste"),
+      status,
+      element("details", [
+        element("summary", "Sprechtext anzeigen"),
+        scriptTextEl,
+      ]),
+    );
+  } else {
+    body.push(
+      element("p", "Direktes Vorlesen ist auf diesem Gerät nicht verfügbar. Du kannst den Sprechtext hier lesen oder als Studio-Audio vertonen.", "hinweis"),
+      scriptTextEl,
+      element("div", [studioBtn], "knoepfe"),
+    );
+  }
+
+  return {
+    node: element("section", body, "bereich audio-tts"),
+    stop,
+  };
 }
 
 function buildUploadSection(
@@ -295,6 +518,7 @@ function buildUploadSection(
   isEmpty: boolean,
   onPick: (chapter: Chapter) => void,
   onDropFile: (chapter: Chapter, file: File) => Promise<void>,
+  onStudioAudio: () => void,
   status: HTMLElement,
 ): HTMLElement {
   if (chapters.length === 0) {
@@ -338,16 +562,17 @@ function buildUploadSection(
     () => onPick(selectedChapter),
     isEmpty ? "primaer" : "",
   );
+  const studioBtn = button("Studio-Audio erstellen", onStudioAudio, "umrandet");
 
   const section = element("section", [
     element("h2", heading),
-    element("p", "Unterstützt MP3 und WAV. Du kannst eine Datei auch direkt hierher ziehen.", "hinweis"),
+    element("p", "Unterstützt MP3 und WAV. Zieh eine fertige Audiodatei einfach hierher oder wähle sie aus.", "hinweis"),
     ...controls,
-    element("div", [uploadBtn], "knoepfe"),
+    element("div", [uploadBtn, studioBtn], "knoepfe"),
     status,
   ], "bereich audio-upload");
 
-  // Drag & Drop (vorbereitet auch für 2d Studio-Audio)
+  // Drag & Drop für heruntergeladene Studio-Audios
   section.addEventListener("dragover", (event) => {
     event.preventDefault();
     section.classList.add("audio-drop-aktiv");

@@ -386,6 +386,19 @@ Alle vier Dateien in `Recherche/` wurden ausgewertet und gezielt auf passende, s
   - Auf Thema-/Unterthema-Ebene: zuerst Kapitel per Auswahlfeld wählen, dann hochladen; vorhandene Audios lassen sich direkt über **«Audio ersetzen»** aktualisieren.
 - **Tests (TDD):** 4 neue Tests in `tests/audio.test.ts` (gesamt 114/114 Node-Tests), `npx tsc --noEmit` und `npm run build` grün.
 
+### v1.1 · Teil 2: Schneller KI-Workflow ohne Schlüssel & Vorlesen (15.12.2026)
+- **2a Format-Erweiterung (`src/format.ts`, `src/conflict.ts`, `lerninhalte/ANLEITUNG.md`):**
+  - Zwei optionale, rückwärtskompatible Felder in `lernapp-v1`: `script` (Sprechtext, String ≤ 8000 Zeichen) und `typing` (Liste kurzer Zeilen, je ≤ 120 Zeichen). Bestehende Dateien bleiben ohne Änderung gültig.
+- **2b Schneller KI-Workflow «Mit KI erstellen» (`src/ai-workflow.ts`, `src/ai-guide.ts`, `src/import.ts`, `src/home.ts`, `src/main.ts`):**
+  - 2-Schritt-Ansicht auf Startseite und «Erstellen / Import»: Thema/Lernstoff eingeben → ChatGPT (`?q=` bei kurzem Prompt), Claude oder Gemini öffnen (Prompt automatisch kopiert) → KI-Antwort ins grosse Feld einfügen → Live-JSON-Extraktion (Codeblock oder Fliesstext) & Prüfung über `format.ts` → **«Thema erkannt … → Importieren»** direkt in den normalen «Wohin?»-Import.
+  - Optional in **Einstellungen** (`src/preferences.ts`, `src/settings.ts`): **«Eigener KI-Link»** (Custom GPT / Gemini-Gem, `http/https`-geprüft) – kopiert dann nur das Thema und öffnet diesen Link.
+  - Kein API-Schlüssel, kein Clipboard-Plugin, keine neue Abhängigkeit (2c).
+- **2d Vorlesen & Studio-Audio (`src/audio-view.ts`):**
+  - Wo `speechSynthesis` vorhanden ist (Windows, iPhone): **«Vorlesen lassen»** mit Pause/Weiter/Stopp und Tempo (`0.85×` bis `1.5×`). Ohne `speechSynthesis`: Sprechtext direkt lesbar + «Audio hochladen».
+  - Überall Knopf **«Studio-Audio erstellen»**: kopiert `script` in die Zwischenablage und öffnet Google AI Studio; heruntergeladene Dateien lassen sich direkt auf die Audio-Ansicht ziehen oder hochladen.
+- **2e Neuer Prompt (`design/ki-anleitung.md`):** Keine Rückfragen, genau ein JSON-Codeblock (`cards` ca. 20, `quiz` ca. 10, `typing` 10–15, `script` 3–5 Min.).
+- **Tests (TDD):** 7 neue Tests in `tests/format.test.ts` und `tests/ai-workflow.test.ts` (gesamt 121/121 Node-Tests), `npx tsc --noEmit` und `npm run build` grün.
+
 ## Läuft gerade
 
 **Fahrplan komplett abgeschlossen (Helios, 13.12.2026):** Alle Schritte 1–15 sind umgesetzt, getestet und als
