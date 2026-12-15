@@ -423,6 +423,18 @@ Alle vier Dateien in `Recherche/` wurden ausgewertet und gezielt auf passende, s
   - Im Android-Emulator liefen Start, Schriftgrössen-Wechsel + Zurück, JSON-/MP3-Import, Karten und Ebenen-Zurück grün; erst `reach("Audio", exact=False)` traf auf der Themenseite die Kachel `Teil (1 Audio)` statt `♪ Audio` – in `scripts/android-test.py` auf `reach("♪ Audio", exact=False)` präzisiert.
 - **Pre-Release veröffentlicht:** [v1.1.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.1.0-rc) mit allen 4 Dateien (`Amky_1.1.0-rc_Windows-Setup.exe`, `Amky_1.1.0-rc_Android.apk`, `Amky_1.1.0-rc_amd64.deb`, `Amky_1.1.0-rc_iPhone-PWA.zip`).
 
+### Nachtrag · Schritt 16: Sicherheits-Check (15.12.2026)
+- **`npm audit`:** lokal ausgeführt (`npm audit` & `npm audit --omit=dev`) → **0 Schwachstellen**.
+- **`cargo audit`:** `cargo-audit v0.23.0` lokal gegen `src-tauri/Cargo.lock` (411 Crates) ausgeführt → **0 Sicherheitslücken**, 1 rein informativer `unmaintained`-Hinweis (`RUSTSEC-2026-0543` für `chrono 0.4.46`, transitive Tauri-Abhängigkeit ohne Patch/Sicherheitsrisiko).
+- **CI-Workflow (`.github/workflows/security.yml`):** Führt bei jedem Push auf `main`, Pull Request und per `workflow_dispatch` automatisch `npm audit --audit-level=moderate` und `rustsec/audit-check@v2` (mit dokumentiertem `ignore: RUSTSEC-2026-0543`) aus.
+- **Git-Verlauf-Prüfung:** Kompletter Verlauf (`git log --all -p`, alle 211 jemals committed Dateien) auf Private Keys, API-Keys, Tokens, `.jks`/`.env`/`.pem`-Dateien und Passwort-Literale gescannt → **0 Funde** (einziger Muster-Treffer ist die harmlose Shell-Variable `PASSWORD="$PASSWORD"` in `.github/workflows/apps.yml`).
+
+### Nachtrag · Schritt 17: Grössenlimits beim Import & Zip-Bomben-Schutz (15.12.2026)
+- **Zentrale Limits (`src/limits.ts`):** ZIP-Archiv max. 250 MB / 5000 Dateien / 500 MB entpackt, Audio max. 100 MB, Fotos/PDF/Dokumente max. 50 MB, JSON-Lerndatei max. 5 MB, eingefügte KI-Antwort max. 2 MB.
+- **Zip-Bomben-Schutz vor dem Entpacken (`inspectZipSafety`):** Liest Central-Directory-Header (EOCD + Einträge), stoppt zu viele Dateien oder > 500 MB entpackte Grösse, bevor `fflate.unzipSync` Speicher belegt; zusätzlich Laufzeit-Filter und Prüfung der tatsächlich entpackten Bytes in `src/export.ts` und `src/backup.ts`.
+- **Überall eingebunden:** `src/import.ts`, `src/export.ts`, `src/backup.ts`, `src/audio-store.ts`, `src/ai-workflow.ts`, `src/material-view.ts`, `src/library-view.ts` – jeweils mit verständlicher deutscher Fehlermeldung statt Absturz.
+- **Tests (TDD):** 4 neue Tests in `tests/limits.test.ts` (inkl. ~160-Byte-Zip-Bombe-Attrappe > 500 MB, hochkomprimierten Nullen, zu vielen Dateien und > 2 MB KI-Antwort; gesamt 130/130 Node-Tests), `npx tsc --noEmit` und `npm run build` grün.
+
 ## Läuft gerade
 
 **Auftrag v1.1 komplett umgesetzt (Helios, 15.12.2026):** Alle drei Teile aus `design/auftrag-v1.1.md` (Audio-Fix, schneller KI-Workflow inkl. Vorlesen & Studio-Audio, Lernmethode «Tippen») sind umgesetzt, getestet und als Pre-Release [v1.1.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.1.0-rc) veröffentlicht. Bereit für Amars Praxistest.

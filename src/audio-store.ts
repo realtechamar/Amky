@@ -2,6 +2,7 @@
 // Validierung, sicherer Dateipfad, Speichern mit Rollback und Aufräumen alter Dateien.
 import type { Chapter } from "./format.ts";
 import { unusedMedia, type Library } from "./library.ts";
+import { checkAudioFileLimit, IMPORT_LIMITS } from "./limits.ts";
 import { deleteMedia, saveMedia, updateChapter } from "./storage.ts";
 import type { Place } from "./topic.ts";
 
@@ -15,9 +16,9 @@ export interface AudioStorageAdapter {
 
 const AUDIO_FILE_RE = /\.(mp3|wav)$/i;
 
-/** Prüft, ob die gewählte Datei eine nicht-leere MP3- oder WAV-Datei ist. */
+/** Prüft, ob die gewählte Datei eine nicht-leere MP3- oder WAV-Datei innerhalb des Grössenlimits ist. */
 export function isValidAudioFile(name: string, size: number): boolean {
-  return AUDIO_FILE_RE.test(name) && size > 0;
+  return AUDIO_FILE_RE.test(name) && size > 0 && size <= IMPORT_LIMITS.maxAudioBytes;
 }
 
 /**
@@ -57,6 +58,8 @@ export async function attachChapterAudio(
   file: File,
   uuid: () => string = () => crypto.randomUUID(),
 ): Promise<Chapter> {
+  const sizeError = checkAudioFileLimit(file.name, file.size);
+  if (sizeError) throw new Error(sizeError);
   if (!isValidAudioFile(file.name, file.size)) {
     throw new Error(`${file.name} ist keine MP3- oder WAV-Datei oder leer.`);
   }

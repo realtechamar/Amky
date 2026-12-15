@@ -1,6 +1,15 @@
 // Export (lernapp-v1-ZIP & Anki-CSV) sowie Entpacken importierter ZIP-Dateien
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import type { Chapter } from "./format.ts";
+import {
+  checkAudioFileLimit,
+  checkChapterJsonLimit,
+  checkMaterialFileLimit,
+  formatLimitMb,
+  IMPORT_LIMITS,
+  inspectZipSafety,
+  type ZipLimitOverrides,
+} from "./limits.ts";
 
 const LAST_EXPORT_KEY = "amky-letzter-export";
 const EXPORT_REMINDER_DAYS = 7;
@@ -71,13 +80,42 @@ function isSafeZipPath(path: string): boolean {
   return parts.every((part) => part.length > 0 && part !== "." && part !== "..");
 }
 
-/** Entpackt eine exportierte (oder manuell erstellte) Amky-ZIP-Datei für den Import. */
-export function extractImportZip(bytes: Uint8Array): ExtractedImport {
-  const raw = unzipSync(bytes);
+/** Entpackt eine exportierte (oder manuell erstellte) Amky-ZIP-Datei für den Import (mit Zip-Bomben-Schutz). */
+export function extractImportZip(
+  bytes: Uint8Array,
+  limits: ZipLimitOverrides = {},
+): ExtractedImport {
+  const preCheck = inspectZipSafety(bytes, limits);
+  if (preCheck) throw new Error(preCheck);
+
+  const maxFiles = limits.maxFiles ?? IMPORT_LIMITS.maxZipFiles;
+  const maxUncompressed = limits.maxUncompressedBytes ?? IMPORT_LIMITS.maxZipUncompressedBytes;
+
+  let seenEntries = 0;
+  let seenDeclaredBytes = 0;
+  const raw = unzipSync(bytes, {
+    filter(file) {
+      seenEntries++;
+      if (seenEntries > maxFiles) {
+        throw new Error(`Das ZIP-Archiv enthält zu viele Dateien (erlaubt sind höchstens ${maxFiles}).`);
+      }
+      seenDeclaredBytes += file.originalSize;
+      if (seenDeclaredBytes > maxUncompressed) {
+        throw new Error(`Das ZIP-Archiv wäre entpackt zu gross (erlaubt sind höchstens ${formatLimitMb(maxUncompressed)}).`);
+      }
+      return true;
+    },
+  });
+
   const chapters: ExtractedImport["chapters"] = [];
   const media: ExtractedImport["media"] = [];
+  let actualUncompressed = 0;
 
   for (const [rawPath, data] of Object.entries(raw)) {
+    actualUncompressed += data.byteLength;
+    if (actualUncompressed > maxUncompressed) {
+      throw new Error(`Das ZIP-Archiv ist entpackt zu gross (erlaubt sind höchstens ${formatLimitMb(maxUncompressed)}).`);
+    }
     const path = rawPath.replaceAll("\\", "/");
     if (path.endsWith("/")) continue;
     const parts = path.split("/");
@@ -87,8 +125,14 @@ export function extractImportZip(bytes: Uint8Array): ExtractedImport {
     }
     const name = parts[parts.length - 1];
     if (/\.json$/i.test(name)) {
+      const err = checkChapterJsonLimit(name, data.byteLength);
+      if (err) throw new Error(err);
       chapters.push({ name, json: strFromU8(data) });
     } else if (MEDIA_EXT_RE.test(name)) {
+      const err = /\.(mp3|wav)$/i.test(name)
+        ? checkAudioFileLimit(name, data.byteLength)
+        : checkMaterialFileLimit(name, data.byteLength);
+      if (err) throw new Error(err);
       media.push({ name, path, bytes: data });
     }
   }
