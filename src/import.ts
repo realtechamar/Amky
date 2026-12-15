@@ -6,6 +6,12 @@ import { extractImportZip } from "./export.ts";
 import { createFolderPicker } from "./folder-picker.ts";
 import { parseChapter, type Chapter } from "./format.ts";
 import { buildLibrary, findIdClash, formatPath, mediaPathsFor, titles } from "./library.ts";
+import {
+  checkAudioFileLimit,
+  checkChapterJsonLimit,
+  checkMaterialFileLimit,
+  checkZipFileLimit,
+} from "./limits.ts";
 import { isAndroid } from "./platform.ts";
 import { showPage } from "./shell.ts";
 import { listChapters, loadChapter, saveChapter, saveMedia } from "./storage.ts";
@@ -210,11 +216,26 @@ export function createImportPanel(
     const files = [...(input.files ?? [])];
     input.value = ""; // damit dieselbe Datei erneut gewählt werden kann
     if (files.length === 0) return;
-    const media = files.filter((file) => MEDIA.test(file.name));
+    const rawMedia = files.filter((file) => MEDIA.test(file.name));
+    const media: File[] = [];
     const incoming: Incoming[] = [];
     const failed: Report[] = [];
-    for (const file of files.filter((file) => !media.includes(file))) {
+
+    for (const file of rawMedia) {
+      const limitErr = /\.(mp3|wav)$/i.test(file.name)
+        ? checkAudioFileLimit(file.name, file.size)
+        : checkMaterialFileLimit(file.name, file.size);
+      if (limitErr) failed.push(failure(`${file.name} ist zu gross`, [limitErr]));
+      else media.push(file);
+    }
+
+    for (const file of files.filter((file) => !rawMedia.includes(file))) {
       if (/\.zip$/i.test(file.name)) {
+        const zipErr = checkZipFileLimit(file.name, file.size);
+        if (zipErr) {
+          failed.push(failure(`${file.name} ist zu gross`, [zipErr]));
+          continue;
+        }
         try {
           const extracted = extractImportZip(new Uint8Array(await file.arrayBuffer()));
           if (extracted.chapters.length === 0 && extracted.media.length === 0) {
@@ -237,6 +258,11 @@ export function createImportPanel(
         } catch (error) {
           failed.push(failure(`${file.name}: ZIP konnte nicht gelesen werden`, [String(error)]));
         }
+        continue;
+      }
+      const jsonErr = checkChapterJsonLimit(file.name, file.size);
+      if (jsonErr) {
+        failed.push(failure(`${file.name} ist zu gross`, [jsonErr]));
         continue;
       }
       try {

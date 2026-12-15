@@ -1,5 +1,6 @@
 // Material-Bereich auf Themen- und Unterthemen-Seiten: Dateien, Links und Notizen/Quellen
 import { button, element, pageTitle } from "./dom.ts";
+import { checkMaterialFileLimit } from "./limits.ts";
 import { formatPath } from "./library.ts";
 import {
   isAllowedMaterialFile,
@@ -179,6 +180,12 @@ function showMaterialEditor(
     }
     if (file.size === 0) {
       fileError.textContent = `„${file.name}“ ist leer.`;
+      fileError.hidden = false;
+      return;
+    }
+    const sizeErr = checkMaterialFileLimit(file.name, file.size);
+    if (sizeErr) {
+      fileError.textContent = sizeErr;
       fileError.hidden = false;
       return;
     }

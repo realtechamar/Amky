@@ -1,6 +1,7 @@
 // Bibliothek (Layout v2): Unterlagen in Ordnern (YouTube-Links, Dateien, Audio, Websites + eigene Ordner),
 // automatisches Einsortieren, «+ Hinzufügen»-Menü, In-App-Vorschau (PDF, Foto, Audio, Notiz) & Offline-Hinweis bei Links.
 import { button, element, pageTitle, plural } from "./dom.ts";
+import { checkMaterialFileLimit } from "./limits.ts";
 import { audioType } from "./format.ts";
 import { sameName } from "./library.ts";
 import {
@@ -557,6 +558,12 @@ function showLibraryItemForm(
     }
     if (file.size === 0) {
       fileError.textContent = `„${file.name}“ ist leer.`;
+      fileError.hidden = false;
+      return;
+    }
+    const sizeErr = checkMaterialFileLimit(file.name, file.size);
+    if (sizeErr) {
+      fileError.textContent = sizeErr;
       fileError.hidden = false;
       return;
     }

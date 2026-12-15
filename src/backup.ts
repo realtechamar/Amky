@@ -1,5 +1,6 @@
 // Automatische Backups: Namensmuster, Tagesprüfung, Rotation (14 behalten) und ZIP-Packen/Entpacken
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
+import { formatLimitMb, IMPORT_LIMITS, inspectZipSafety, type ZipLimitOverrides } from "./limits.ts";
 
 export const BACKUP_KEEP_COUNT = 14;
 
@@ -84,11 +85,20 @@ export function createBackupZip(files: Record<string, string>): Uint8Array {
   return zipSync(entries, { level: 6 });
 }
 
-/** Entpackt ein Backup-ZIP und lehnt unerlaubte oder beschädigte Einträge komplett ab. */
-export function readBackupZip(bytes: Uint8Array): Record<string, string> {
+/** Entpackt ein Backup-ZIP und lehnt unerlaubte, zu grosse oder beschädigte Einträge komplett ab. */
+export function readBackupZip(bytes: Uint8Array, limits: ZipLimitOverrides = {}): Record<string, string> {
+  const preCheck = inspectZipSafety(bytes, limits);
+  if (preCheck) throw new Error(preCheck);
+
+  const maxUncompressed = limits.maxUncompressedBytes ?? IMPORT_LIMITS.maxZipUncompressedBytes;
   const raw = unzipSync(bytes);
   const result: Record<string, string> = {};
+  let totalBytes = 0;
   for (const [path, data] of Object.entries(raw)) {
+    totalBytes += data.byteLength;
+    if (totalBytes > maxUncompressed) {
+      throw new Error(`Das Backup-Archiv ist entpackt zu gross (erlaubt sind höchstens ${formatLimitMb(maxUncompressed)}).`);
+    }
     const clean = path.replaceAll("\\", "/");
     if (clean.endsWith("/")) continue; // Ordner-Einträge überspringen
     if (!isSafeBackupEntryPath(clean)) {
