@@ -1,0 +1,241 @@
+# Baut alle vier Release-Dateien (Windows, Linux, Android, iPhone-PWA) und erstellt ein Draft-Release.
+# Start: automatisch bei Tag v* oder manuell (z. B. über scripts/android-schluessel.ps1).
+name: Release bauen (Entwurf)
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  pwa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - name: Version gegen Tag prüfen
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if [ "${GITHUB_REF_TYPE:-}" = "tag" ] && [ "${GITHUB_REF_NAME:-}" != "v${VERSION}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} passt nicht zu package.json (${VERSION})."
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm test
+      - run: npx tsc --noEmit
+      - run: npm run build:pwa
+      - name: iPhone-PWA-ZIP packen
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          mkdir -p release-pwa
+          (cd pwa-dist && zip -r "../release-pwa/Amky_${VERSION}_iPhone-PWA.zip" .)
+          unzip -l "release-pwa/Amky_${VERSION}_iPhone-PWA.zip" | grep -q "_headers"
+          unzip -l "release-pwa/Amky_${VERSION}_iPhone-PWA.zip" | grep -q "sw.js"
+          ls -la release-pwa
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-pwa
+          path: release-pwa/*.zip
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            src-tauri/target
+          key: release-win-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - run: npm ci
+      - run: npm test
+      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - run: npm run tauri build -- --bundles nsis
+      - name: Windows-Setup bereitstellen
+        shell: pwsh
+        run: |
+          $version = node -p "require('./package.json').version"
+          New-Item -ItemType Directory -Force -Path release-win | Out-Null
+          $setup = Get-ChildItem "src-tauri/target/release/bundle/nsis/Amky_*_x64-setup.exe" | Select-Object -First 1
+          if (-not $setup) { throw "NSIS-Setup nicht gefunden." }
+          Copy-Item $setup.FullName "release-win/Amky_${version}_Windows-Setup.exe" -Force
+          Get-ChildItem release-win
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-windows
+          path: release-win/*.exe
+          if-no-files-found: error
+
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            src-tauri/target
+          key: release-linux-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+      - run: npm ci
+      - run: npm test
+      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - run: npm run tauri build -- --bundles deb
+      - name: Linux-Paket bereitstellen
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          mkdir -p release-linux
+          deb=$(find src-tauri/target/release/bundle/deb -name "*.deb" | head -n 1)
+          test -n "$deb"
+          cp "$deb" "release-linux/Amky_${VERSION}_amd64.deb"
+          ls -la release-linux
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-linux
+          path: release-linux/*.deb
+          if-no-files-found: error
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Android-Signatur-Secrets prüfen
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$PASSWORD" ]; then
+            echo "::error::GitHub-Secrets ANDROID_KEYSTORE und/oder ANDROID_KEYSTORE_PASSWORD fehlen! Kein Rückfall auf den Testschlüssel. Bitte zuerst scripts/android-schluessel.ps1 ausführen."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.gradle/caches
+            src-tauri/target
+          key: release-android-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - run: npm ci
+      - run: rustup target add aarch64-linux-android
+      - name: APK bauen
+        run: |
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          npx tauri android init --ci --skip-targets-install
+          cp src-tauri/android/MainActivity.kt src-tauri/gen/android/app/src/main/java/ch/realtechamar/amky/MainActivity.kt
+          npm run icons
+          npx tauri android build --ci --apk --split-per-abi --target aarch64
+      - name: APK signieren und prüfen
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          mkdir -p release-android
+          printf '%s' "$KEYSTORE" | tr -d '\r\n' | base64 -d > amky.jks
+          trap 'rm -f amky.jks' EXIT
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          file=$(find src-tauri/gen/android -name "app-arm64-release-unsigned.apk" | head -n 1)
+          test -n "$file"
+          out="release-android/Amky_${VERSION}_Android.apk"
+          "$tools/zipalign" -P 16 -f 4 "$file" "$out"
+          "$tools/apksigner" sign --ks amky.jks --ks-pass env:PASSWORD "$out"
+          certs=$("$tools/apksigner" verify --verbose --print-certs "$out")
+          echo "$certs"
+          if echo "$certs" | grep -Eqi "Android Debug|CN=Amky Test"; then
+            echo "::error::APK wurde mit einem Debug- oder Testschlüssel signiert – Abbruch!"
+            exit 1
+          fi
+          ls -la release-android
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-android
+          path: release-android/*.apk
+          if-no-files-found: error
+
+  draft-release:
+    needs: [pwa, windows, linux, android]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          path: release-assets
+          merge-multiple: true
+      - name: Entwurf-Release erstellen
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v${VERSION}"
+
+          for f in \
+            "release-assets/Amky_${VERSION}_Windows-Setup.exe" \
+            "release-assets/Amky_${VERSION}_Android.apk" \
+            "release-assets/Amky_${VERSION}_amd64.deb" \
+            "release-assets/Amky_${VERSION}_iPhone-PWA.zip"; do
+            test -s "$f" || { echo "::error::Fehlende Release-Datei: $f"; exit 1; }
+          done
+
+          # Bereits veröffentlichtes Release nicht überschreiben (verhindert Schleife beim Klicken auf «Publish»)
+          published=$(gh api "repos/${GITHUB_REPOSITORY}/releases" --jq ".[] | select(.tag_name == \"${TAG}\" and .draft == false) | .id" | head -n 1)
+          if [ -n "$published" ]; then
+            echo "Release ${TAG} ist bereits veröffentlicht – kein neuer Entwurf angelegt."
+            exit 0
+          fi
+
+          # Bestehenden alten Entwurf für dasselbe Tag sauber ersetzen
+          for draft_id in $(gh api "repos/${GITHUB_REPOSITORY}/releases" --jq ".[] | select(.tag_name == \"${TAG}\" and .draft == true) | .id"); do
+            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/${draft_id}"
+          done
+
+          cat <<EOF > release-notes.md
+          ## Amky ${VERSION}
+
+          ### Neues
+          - **Audio-Fix & Vorlesen:** Kachel «Audio» immer klickbar (Upload & Drag-&-Drop), dazu «Vorlesen lassen» und «Studio-Audio erstellen».
+          - **Schneller KI-Workflow & Tippen:** KI-Antwort einfügen → sofortiger Import (ohne API-Schlüssel, optional eigener KI-Link) plus neuer Modus **«⌨ Tippen»** (Live-WPM & Genauigkeit).
+          - **Sicherheit & Fehlerprotokoll:** Import-Grössenlimits, Zip-Bomben-Schutz, lokales Fehlerprotokoll ohne Senden («Fehler melden») und iPhone-PWA-Paket mit strenger CSP (\`_headers\`).
+
+          ### Bekanntes
+          - Windows-Installer ist privat/unsigniert (SmartScreen: «Weitere Informationen → Trotzdem ausführen»).
+          - Android-Wechsel vom früheren Testschlüssel: vorher Amky-ZIP exportieren → alte App deinstallieren → neue APK installieren → ZIP importieren.
+
+          ### Installation
+          - **Windows:** \`Amky_${VERSION}_Windows-Setup.exe\` · **Linux:** \`sudo apt install ./Amky_${VERSION}_amd64.deb\`
+          - **Android:** \`Amky_${VERSION}_Android.apk\` · **iPhone (PWA):** \`Amky_${VERSION}_iPhone-PWA.zip\` auf Cloudflare Pages hochladen (Anleitung: \`design/pwa-veroeffentlichen.md\`)
+          EOF
+
+          gh release create "${TAG}" \
+            --draft \
+            --target "${GITHUB_SHA}" \
+            --title "Amky ${VERSION}" \
+            --notes-file release-notes.md \
+            "release-assets/Amky_${VERSION}_Windows-Setup.exe" \
+            "release-assets/Amky_${VERSION}_Android.apk" \
+            "release-assets/Amky_${VERSION}_amd64.deb" \
+            "release-assets/Amky_${VERSION}_iPhone-PWA.zip"

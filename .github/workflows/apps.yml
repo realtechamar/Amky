@@ -82,6 +82,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
+      - name: Android-Signatur-Secrets prüfen
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$PASSWORD" ]; then
+            echo "::error::GitHub-Secrets ANDROID_KEYSTORE und/oder ANDROID_KEYSTORE_PASSWORD fehlen! Kein Rückfall auf den Testschlüssel. Bitte zuerst scripts/android-schluessel.ps1 ausführen."
+            exit 1
+          fi
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
@@ -101,26 +110,27 @@ jobs:
           cp src-tauri/android/MainActivity.kt src-tauri/gen/android/app/src/main/java/ch/realtechamar/amky/MainActivity.kt
           npm run icons
           npx tauri android build --ci --apk --split-per-abi --target aarch64 x86_64
-      - name: APK signieren
+      - name: APK signieren und prüfen
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
           PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
+          set -euo pipefail
           mkdir -p apk
-          if [ -n "$KEYSTORE" ]; then
-            echo "$KEYSTORE" | base64 -d > amky.jks
-          else
-            echo "::warning::Kein eigener Schlüssel hinterlegt, siehe README. Dieses APK ist nur zum Ausprobieren."
-            PASSWORD=nur-zum-testen
-            keytool -genkeypair -keystore amky.jks -storepass "$PASSWORD" -alias amky -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Amky Test"
-          fi
+          printf '%s' "$KEYSTORE" | tr -d '\r\n' | base64 -d > amky.jks
+          trap 'rm -f amky.jks' EXIT
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           for abi in arm64 x86_64; do
             file=$(find src-tauri/gen/android -name "app-$abi-release-unsigned.apk")
             "$tools/zipalign" -P 16 -f 4 "$file" "apk/amky-$abi.apk"
-            PASSWORD="$PASSWORD" "$tools/apksigner" sign --ks amky.jks --ks-pass env:PASSWORD "apk/amky-$abi.apk"
+            "$tools/apksigner" sign --ks amky.jks --ks-pass env:PASSWORD "apk/amky-$abi.apk"
+            certs=$("$tools/apksigner" verify --verbose --print-certs "apk/amky-$abi.apk")
+            echo "$certs"
+            if echo "$certs" | grep -Eqi "Android Debug|CN=Amky Test"; then
+              echo "::error::APK wurde mit einem Debug- oder Testschlüssel signiert – Abbruch!"
+              exit 1
+            fi
           done
-          rm amky.jks
           ls -la apk
       - uses: actions/upload-artifact@v7
         with:

@@ -30,10 +30,20 @@ export function tokenize(text: string): Token[] {
     if (block !== undefined) tokens.push({ type: "block", text: block, language });
     else if (code !== undefined) tokens.push({ type: "code", text: trimCode(code) });
     else if (formula !== undefined) tokens.push({ type: "formula", text: formula });
-    else tokens.push({ type: "image", path: image ?? path, alt: alt ?? "" });
+    else {
+      const target = image ?? path;
+      if (isSafeImagePath(target)) tokens.push({ type: "image", path: target, alt: alt ?? "" });
+      else tokens.push({ type: "text", text: match[0] });
+    }
   }
   if (end < text.length) tokens.push({ type: "text", text: text.slice(end) });
   return tokens;
+}
+
+function isSafeImagePath(target: string): boolean {
+  if (!target.startsWith("bilder/") || target.includes("\\")) return false;
+  const parts = target.split("/");
+  return parts.length >= 2 && parts.every((part) => part.length > 0 && part !== "." && part !== "..");
 }
 
 /** Markdown: `` `ls` `` darf innen je ein Leerzeichen haben, das nicht zum Code gehört. */
