@@ -40,3 +40,12 @@ test("Bilder als Markdown oder als blosser Pfad", () => {
     { type: "image", path: "bilder/übersicht.png", alt: "" },
   ]);
 });
+
+test("Pfad-Ausbrüche in Bildpfaden werden nicht als Bild erkannt", () => {
+  assert.deepEqual(tokenize("![Test](bilder/../fortschritt/a.png)"), [
+    text("![Test](bilder/../fortschritt/a.png)"),
+  ]);
+  assert.deepEqual(tokenize("bilder/../geheim.png"), [
+    text("bilder/../geheim.png"),
+  ]);
+});

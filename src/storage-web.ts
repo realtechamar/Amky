@@ -165,7 +165,6 @@ export const webCommands = {
       jpeg: "image/jpeg",
       gif: "image/gif",
       webp: "image/webp",
-      svg: "image/svg+xml",
       txt: "text/plain;charset=utf-8",
       md: "text/plain;charset=utf-8",
       csv: "text/csv;charset=utf-8",

@@ -1,6 +1,10 @@
 # Fortschritt
 
-Stand: 16.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
+## Stand
+
+**16.12.2026 – Startklar für Launch `v1.1.0`:** Alle Tests (136 Node-Tests, 17 Rust-Tests, `tsc --noEmit`), Audits (`npm audit --omit=dev`: 0, `cargo audit`: 0 Schwachstellen), der letzte Sicherheits- & Datenschutzcheck, das PowerShell-Skript [scripts/android-schluessel.ps1](scripts/android-schluessel.ps1), der komplette 4-Plattform-Release-Workflow ([.github/workflows/release.yml](.github/workflows/release.yml) ohne Testschlüssel-Rückfall, erstellt Draft `v1.1.0`), Version `1.1.0` überall sowie das iPhone-PWA-Paket `pwa-dist/` (inkl. Live-CSP- & Offline-Test mit HTTP 200 und Version `1.1.0`) sind fertig. **Nur noch Amar muss:** Skript für den Android-Schlüssel ausführen, die fertigen Dateien kurz testen und den Release-Entwurf `v1.1.0` auf GitHub auf «Publish release» klicken (siehe **«Für Amar»**).
+
+Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 
 ## Fertig
 
@@ -467,47 +471,20 @@ Alle vier Dateien in `Recherche/` wurden ausgewertet und gezielt auf passende, s
 - **README aktualisiert (`README.md`):** Direkter Download-Link zu GitHub Releases (`releases/latest`), neue v1.1-Modi & Sicherheitsfunktionen (Prüfungsmodus, Tippen, schneller KI-Workflow, Vorlesen/Studio-Audio, Pomodoro-Timer, Active-Recall, Import-Schutz, lokales Fehlerprotokoll, `npm run build:pwa`) sowie Lizenz-Abschnitt ergänzt.
 - **Tests:** 135/135 Node-Tests & 17/17 Rust-Tests grün.
 
+### Launch-Vorbereitung `v1.1.0` (`design/auftrag-launch.md`, 16.12.2026)
+- **1. Vollprüfung:** `npm test` **136/136 grün** (483 ms), `npx tsc --noEmit` **0 Fehler**, `cargo test --locked` **17/17 grün** (0.05 s), `npm audit --omit=dev` **0 Schwachstellen**, `cargo audit --file src-tauri/Cargo.lock --ignore RUSTSEC-2026-0543` **0 Schwachstellen** (411 Crates, 1651 Advisories), Sicherheits-CI auf `main` grün ([Lauf 49775249570](https://github.com/realtechamar/Amky/actions/runs/49775249570), 13 s).
+- **2. Letzter Sicherheitscheck:** Gesamter Git-Verlauf (85 Commits) und aktueller Stand ohne `.jks`/`.keystore`/`.env`, ohne Passwörter/Tokens/API-Keys/Private-Keys; `lerninhalte/` leer (nur `ANLEITUNG.md`). CSP (`tauri.conf.json` & `pwa-dist/_headers`), `open_url` (nur `http`/`https`), Import-Limits & Fehlerprotokoll gegengeprüft; zusätzlich per TDD Bildpfade mit `..` in `src/text.ts` blockiert (`tests/text.test.ts`) und `.svg`-Material in `src/storage-web.ts` auf Download statt Tab-Öffnen gehärtet.
+- **3. Android-Schlüssel-Skript:** `scripts/android-schluessel.ps1` (Passwort zweimal per `Read-Host -AsSecureString`, nie ausgegeben, nie in Projektdatei; `-storetype PKCS12` + `-storepass:env` nach `%USERPROFILE%\Amky-Schluessel\amky.jks`, Gültigkeit 10000 Tage, Alias `amky`; prüft `gh auth status`, installiert fehlendes `keytool` via `winget`, setzt `ANDROID_KEYSTORE` & `ANDROID_KEYSTORE_PASSWORD` exakt ohne CRLF, weist auf Backup hin und startet `release.yml`) + Kurzanleitung `design/android-schluessel.md` (15 Zeilen). Syntaxprüfung (0 Fehler) und `-CheckOnly`-Lauf unter PowerShell 5.1 bestanden.
+- **4. Release-Workflow & Version `1.1.0`:** Version auf `1.1.0` in `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` und `src-tauri/tauri.conf.json` gesetzt. Neuer Workflow `.github/workflows/release.yml` (`workflow_dispatch` & Tag `v*`) baut alle 4 Dateien (`Amky_1.1.0_Windows-Setup.exe`, `Amky_1.1.0_Android.apk`, `Amky_1.1.0_amd64.deb`, `Amky_1.1.0_iPhone-PWA.zip`), bricht bei fehlenden Android-Secrets sofort ohne Testschlüssel-Rückfall ab (auch in `.github/workflows/apps.yml` entfernt), prüft `apksigner verify` (kein Debug-/Testschlüssel) und legt Release `v1.1.0` als **Entwurf (Draft)** mit kurzen deutschen Release-Notes an.
+- **5. iPhone-PWA `1.1.0`:** `npm run build:pwa` erzeugt frisches `pwa-dist/` inkl. `_headers` & `sw.js`; `design/pwa-veroeffentlichen.md` aktualisiert. Live-Prüfung in Chromium gegen lokalen `_headers`-Server (Port 1432): Info zeigt **`Installierte Version: 1.1.0`**, nach vollständigem Stoppen des Servers lud Reload mit **HTTP 200 komplett offline** aus dem Service-Worker-Cache (0 CSP-Verstösse, 0 Konsolenfehler).
+
 ## Läuft gerade
 
-**Vorbereitung Release v1.1.0 (16.12.2026):** Schritt 1 (`LICENSE`, `license`-Felder, `README.md`) ist fertig; warte auf Amars eigenen Android-Signaturschlüssel (`ANDROID_KEYSTORE` & `ANDROID_KEYSTORE_PASSWORD` als GitHub-Secrets). Danach folgen Version `1.1.0`, Tag `v1.1.0`, Bau aller 4 Dateien genau aus dem Tag, Signaturprüfung und Release `v1.1.0` als «Latest» (mit `v1.1.0-rc` wieder als Pre-release).
-
-**Zuletzt fertig, Version 0.1.4 (Helios, 13.12.2026):**
-- Alle fünf `/pruefen`-Verbesserungen, Material-Bereich + zweigeteilte Themen-/Unterthemenseite sowie Audit-Korrekturen für
-  Import, Bearbeiten, Verschieben und Löschen umgesetzt und vollständig getestet.
-- **Release veröffentlicht:** [v0.1.4](https://github.com/realtechamar/Amky/releases/tag/v0.1.4) mit
-  `Amky_0.1.4_Windows-Setup.exe`, `Amky_0.1.4_Android.apk`, `Amky_0.1.4_amd64.deb` und `Amky_0.1.4_iPhone-PWA.zip`.
-- **CI-Lauf [49102716134](https://github.com/realtechamar/Amky/actions/runs/49102716134):** `linux`, `android` sowie alle
-  vier `linux-test`-Läufe (Ubuntu & Xubuntu, 24.04 & 26.04) grün. Im `android-test` liefen Start, Zurück-Taste nach
-  Neuaufbau, JSON-/MP3-Import, Lernkarten und Ebenen-Zurück grün; erst `Audio` lag durch Material + neue Modi unterhalb
-  des sichtbaren Bereichs. `scripts/android-test.py` scrollt dort jetzt mit `reach(...)` nach.
-
-**Zuletzt fertig, Version 0.1.3 (Redman, 13.12.2026):**
-- Startseite: Bereich „Mit KI lernen“ (`src/ai-guide.ts`) mit Kurzanleitung und „Prompt kopieren“. Der Prompt kommt beim
-  Bauen aus dem Codeblock in `design/ki-anleitung.md`, die Schritte stehen im Code.
-- Audio: neben MP3 auch WAV, beim Import, im Editor, in `lerninhalte/` und beim Herunterladen.
-- `scripts/android-test.py`: scrollt bis zum Knopf (die Startseite ist länger) und wartet, bis das Menü der Dateiauswahl zu ist.
-- Windows-Installer: `src-tauri/target/release/bundle/nsis/Amky_0.1.3_x64-setup.exe` (nicht im Repo).
-- Geprüft im Browser (Chromium): Prompt kopieren, WAV importieren, hinzufügen, abspielen, herunterladen. Den Installer
-  selbst nicht ausprobiert. Das APK baut GitHub Actions („Apps bauen“).
-
-**Geprüft für 0.1.2:**
-- Windows: gebaute App mit Testdaten durchgespielt, ohne Fehler. Installiert wurde sie nicht.
-- Ubuntu und Xubuntu, je 24.04 und 26.04: alle vier Tests grün
-  ([Lauf 49038713634](https://github.com/realtechamar/Amky/actions/runs/49038713634)).
-- Android, Zurück-Taste nach dem Neuaufbau: mit der alten Fassung rot, mit der neuen grün.
-
-**Noch offen bei 0.1.2:**
-- **`android-test` war mit der neuen Fassung noch nie ganz grün.** Im Lauf 49038713634 brach er beim Import ab: Laut Bild
-  war das Menü der Android-Dateiauswahl noch offen, als `scripts/android-test.py` die Datei antippte. Alles danach (Import,
-  Karten, Editor, Audio, Löschen) ist mit der neuen Zurück-Behandlung ungeprüft. Nächster Schritt: im Skript warten, bis
-  das Menü zu ist, dann `gh workflow run apps.yml`.
-- **Audio unter Linux:** „Audio geladen“ scheiterte vor der Änderung in zwei Läufen, danach in einem Lauf nicht mehr. Ob das
-  lange Warten die Ursache behebt, zeigen erst weitere Läufe.
-- Die Zweige `test-zurueck-alt` und `test-zurueck-neu` waren nur Versuche und werden nicht mehr gebraucht.
+**Bereit für Amars Launch von `v1.1.0`:** Alle Vorarbeiten aus [design/auftrag-launch.md](design/auftrag-launch.md) sind abgeschlossen. Es fehlt nur noch Amars Ausführung der 6 Schritte unter **«Für Amar»** (Repo bleibt privat; Release wird erst durch Amars Klick auf «Publish release» sichtbar).
 
 ## Als Nächstes
 
-Amars Praxistest von [v1.1.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.1.0-rc) auf Windows, Linux, Android und iPhone-PWA (siehe **«Für Amar»**) sowie nach bestandenem Test die Freigabe von `v1.1.0` (inkl. eigener Lerninhalte in `lerninhalte/` und eigenem Android-Signaturschlüssel).
+Amars Launch-Durchlauf nach den 6 Schritten unter **«Für Amar»** inkl. 10-Minuten-Praxistest.
 
 ## Entscheidungen
 
@@ -516,82 +493,37 @@ Amars Praxistest von [v1.1.0-rc](https://github.com/realtechamar/Amky/releases/t
 - **Geräte-Einstellungen (`src/preferences.ts`):** Vier Bewertungsstufen, Tagesziel (B3), Warm-up an/aus (B2) und Prüfungsdaten liegen lokal in `localStorage` (`amky-einstellungen-v1`), damit das Fortschrittsformat `amky-fortschritt-v1` unverändert bleibt.
 - **Bibliothek-Ordner (`material/` – von Amar freigegeben):** Optionales `folder?: string` und `path: []` in `amky-material-v1` sowie `material/ordner-<id>.json` (`amky-ordner-v1`) für eigene (auch leere) Ordner; Syncthing-sicher und 100 % abwärtskompatibel.
 - **Isolierte Umgebungsvariable `AMKY_CONFIG_DIR` (Rust):** Erlaubt isolierte Release-Tests und RAM-Messungen in Temp-Ordnern, ohne `C:\Users\amarm\LernApp` oder `%APPDATA%` anzufassen; im normalen Betrieb wirkungslos.
-- **Versionsnummer `1.0.0-rc.1` / `1.1.0-rc.1` (Semver) / Tag `v1.1.0-rc`:** Tauri/Cargo verlangen gültiges Semver (`1.1.0-rc.1`), das GitHub Pre-Release trägt wie im Fahrplan den Tag `v1.1.0-rc`.
+- **Versionsnummer `1.1.0`:** In `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` und `src-tauri/tauri.conf.json` synchron gesetzt; die App liest die Version direkt aus `package.json` und zeigt «1.1.0».
 - **v1.1 Tippen-Fortschritt (`amky-tippen-v1` in `localStorage`):** WPM und Genauigkeit pro Tag werden lokal gespeichert, damit `amky-fortschritt-v1` (Syncthing-Format) gemäss Auftrag v1.1 unverändert bleibt.
 - **v1.1 `AGENTS.md` vs. `lerninhalte/ANLEITUNG.md`:** `AGENTS.md` bleibt kompakt (8 Grundregeln); die vollständige Doku für `lernapp-v1` inkl. optionalem `script` und `typing` steht in `lerninhalte/ANLEITUNG.md` und `design/ki-anleitung.md`.
 - **Schritt 16 `cargo audit` (`RUSTSEC-2026-0543`):** Einziger Hinweis ist eine rein informative `unmaintained`-Warnung für die transitive Tauri-Abhängigkeit `chrono 0.4.46` (keine Sicherheitslücke, kein Upstream-Update). In `.github/workflows/security.yml` explizit über `--ignore RUSTSEC-2026-0543` dokumentiert; alle echten Schwachstellen lassen die CI sofort fehlschlagen.
 - **Schritt 17 Zip-Bomben-Schutz (`src/limits.ts`):** Prüft die Central-Directory-Header (Anzahl Dateien ≤ 5000, unkomprimierte Summe ≤ 500 MB) schon vor `fflate.unzipSync` und prüft beim Entpacken zusätzlich die real entpackten Bytes (schützt auch gegen manipulierte Header).
 - **Schritt 18 Fehlerprotokoll (`amky-fehlerprotokoll-v1` in `localStorage`):** Bewusst lokal im Browser-/WebView-Speicher statt im Datenordner `LernApp`, damit weder `amky-fortschritt-v1` geändert noch Geräte-Logs über Syncthing vermischt werden.
-- **Schritt 19 `pwa-dist/` in `.gitignore`:** Bleibt nach `npm run build:pwa` lokal im Projektordner für Amars Direct Upload liegen und wird zusätzlich als `Amky_1.1.0-rc_iPhone-PWA.zip` ans Release gehängt, müllt aber das Git-Repo nicht mit Build-Artefakten zu. `_headers` wird bewusst nach dem Service-Worker-Build geschrieben, damit `sw.js` nie versucht, `_headers` (eine reine Cloudflare-Steuerdatei) zu cachen.
+- **Schritt 19 `pwa-dist/` in `.gitignore`:** Bleibt nach `npm run build:pwa` lokal im Projektordner für Amars Direct Upload liegen und wird zusätzlich als `Amky_1.1.0_iPhone-PWA.zip` ans Release gehängt, müllt aber das Git-Repo nicht mit Build-Artefakten zu. `_headers` wird bewusst nach dem Service-Worker-Build geschrieben, damit `sw.js` nie versucht, `_headers` (eine reine Cloudflare-Steuerdatei) zu cachen.
+- **Launch-Sicherheit (`release.yml`, `apps.yml`, `android-schluessel.ps1`):** Kein Testschlüssel-Rückfall mehr (fehlende Secrets brechen den Android-Bau sofort ab); `release.yml` legt ausschliesslich ein Draft-Release an und überschreibt keine bereits veröffentlichte Version (verhindert Schleife beim Klicken auf «Publish»). `android-schluessel.ps1` nutzt `PKCS12`, `-storepass:env` und exaktes UTF-8-Stdin ohne CRLF für `gh secret set`. Zusätzliche Härtung in `src/text.ts` (`..` in Bildpfaden abgelehnt) und `src/storage-web.ts` (`.svg`-Material als Download).
 
 ## Für Amar
 
-Dinge, die nur du machen kannst:
+### Launch-Anleitung `v1.1.0` (6 Schritte)
+1. **Android-Schlüssel erstellen & Release-Bau starten:** PowerShell im Projektordner `C:\Users\amarm\Projekte\lernapp` öffnen und `.\scripts\android-schluessel.ps1` ausführen (Kurzinfo: [design/android-schluessel.md](design/android-schluessel.md)). Passwort selbst wählen und **sofort sichern** (`%USERPROFILE%\Amky-Schluessel\amky.jks` auf USB-Stick + Passwort im Passwortmanager).
+2. **Warten, bis der Bau fertig ist:** Fortschritt unter [GitHub Actions – Release bauen](https://github.com/realtechamar/Amky/actions/workflows/release.yml) beobachten (dauert ca. 10–15 Minuten; prüft Android-Signatur automatisch).
+3. **Entwurf `v1.1.0` prüfen & kurz testen:** Unter [GitHub Releases](https://github.com/realtechamar/Amky/releases) den Entwurf **«Amky 1.1.0»** öffnen, kontrollieren, dass alle 4 Dateien da sind (`Amky_1.1.0_Windows-Setup.exe`, `Amky_1.1.0_Android.apk`, `Amky_1.1.0_amd64.deb`, `Amky_1.1.0_iPhone-PWA.zip`), und Setup.exe / `.deb` (und optional APK – bei Wechsel vom Testschlüssel zuerst Amky-ZIP exportieren → alte App deinstallieren → neue APK installieren → ZIP importieren) kurz mit der 10-Minuten-Checkliste unten prüfen.
+4. **Release veröffentlichen:** Im Entwurf `v1.1.0` auf **«Edit»** → Haken **«Set as the latest release»** setzen → **«Publish release»** klicken.
+5. **Alten RC als Pre-release markieren:** Unter [v1.1.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.1.0-rc) auf **«Edit»** → Haken **«Set as a pre-release»** setzen → **«Update release»**.
+6. **iPhone-PWA hochladen (nur wenn gewünscht):** Den Ordner `pwa-dist/` (oder entpacktes `Amky_1.1.0_iPhone-PWA.zip`) nach [design/pwa-veroeffentlichen.md](design/pwa-veroeffentlichen.md) per Direct Upload bei Cloudflare Pages hochladen und in Safari → Teilen → «Zum Home-Bildschirm» testen.
 
-### 1. iPhone-Test über Cloudflare Pages (Schritt 19)
-1. **Kostenloses Cloudflare-Konto** unter [dash.cloudflare.com](https://dash.cloudflare.com) anlegen (Workers & Pages). GitHub Pages geht beim privaten Repo nur mit Bezahl-Abo.
-2. Den fertigen Ordner **`pwa-dist/`** (`C:\Users\amarm\Projekte\lernapp\pwa-dist`, alternativ Inhalt aus `Amky_1.1.0-rc_iPhone-PWA.zip` im Release `v1.1.0-rc`) per **Direct Upload** hochladen und die Adresse (z. B. `amky.pages.dev`) notieren. Ausführliche Anleitung: [design/pwa-veroeffentlichen.md](design/pwa-veroeffentlichen.md).
-3. Die Adresse in **Safari auf dem iPhone** öffnen → **Teilen** → **«Zum Home-Bildschirm»** → App vom Home-Bildschirm öffnen.
-4. **Offline- & Praxis-Test:** Flugmodus einschalten, App neu öffnen (muss komplett offline starten), Lerndatei + MP3 importieren, Export über «Teilen» in die Dateien-App und Re-Import testen, sowie «Vorlesen lassen» und «Tippen» mit der iPhone-Tastatur prüfen.
+### Kurz-Checkliste Praxistest (ca. 10 Minuten)
+- [ ] **Starten:** App öffnen, Info-Seite prüfen (**«Installierte Version: 1.1.0»**), Hell/Dunkel umschalten.
+- [ ] **Kapitel importieren:** Eine `.json`-Datei oder eine kopierte KI-Antwort unter «Mit KI erstellen» einfügen und per «Wohin?» importieren.
+- [ ] **Karteikarten:** Runde starten, Karte umdrehen (Leertaste/Klick), mit «Nochmal» und «Gut» bewerten.
+- [ ] **Quiz:** Kurzes Quiz durchspielen und Auswertung prüfen.
+- [ ] **Tippen:** Modus **«⌨ Tippen»** öffnen, ein paar Zeilen tippen (WPM, Genauigkeit, Fehler-Markierung).
+- [ ] **Audio:** Kachel «Audio» öffnen (auch ohne vorhandenes Audio klickbar), MP3/WAV hochladen oder «Vorlesen lassen» testen.
+- [ ] **Export / Import:** In den Einstellungen als **Amky-ZIP** exportieren und wieder importieren (Konflikt-/Erfolgsmeldung prüfen).
 
-### 2. Android Handy-Test (Schritt 20)
-1. **Signierte APK herunterladen:** `Amky_1.1.0-rc_Android.apk` aus dem Pre-Release [v1.1.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.1.0-rc).
-   - **Weil das Repo privat ist**, hast du zwei einfache Wege aufs Handy:
-     - **Weg A (direkt am Handy):** Im Handy-Browser bei GitHub einloggen, [Release v1.1.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.1.0-rc) öffnen, `Amky_1.1.0-rc_Android.apk` herunterladen und antippen («Installation aus unbekannten Quellen» für den Browser erlauben).
-     - **Weg B (über den PC):** APK am PC herunterladen, per USB-Kabel (oder z. B. LocalSend / Dateiübertragung) aufs Handy in den Ordner `Downloads` kopieren und dort über die Dateien-App installieren.
-2. **Wichtiger Hinweis zum Signaturschlüssel-Wechsel:**
-   - Aktuell sind in GitHub noch **keine Secrets** (`ANDROID_KEYSTORE` / `ANDROID_KEYSTORE_PASSWORD`) hinterlegt; die APK ist daher mit einem temporären Testschlüssel signiert.
-   - **Falls bereits eine ältere Amky-Version installiert ist** (oder sobald du später deinen eigenen Schlüssel hinterlegst): Android erlaubt kein direktes Drüberinstallieren bei unterschiedlichem Schlüssel! Darum immer in dieser Reihenfolge:
-     1. In der alten Amky-App unter **Einstellungen → Exportieren** alles als **Amky-ZIP** sichern.
-     2. Alte Amky-App deinstallieren.
-     3. Neue `Amky_1.1.0-rc_Android.apk` installieren.
-     4. Gesichertes Amky-ZIP über **+ Erstellen / Import** wieder importieren.
-   - Bevor du dauerhaft am Handy lernst, einmalig deinen eigenen Schlüssel anlegen (`README.md`, Abschnitt «Android-Schlüssel»), damit zukünftige Updates immer direkt drüberinstalliert werden können.
-
-### 3. Praxistest für `v1.1.0-rc` (Funktionen prüfen)
-- [ ] **Audio-Upload & Ton:** Ein Kapitel ohne Audio öffnen → «Audio» klicken → MP3/WAV hochladen (oder per Drag & Drop hineinziehen) und echten Ton unter Windows, Android und iPhone-PWA prüfen.
-- [ ] **Schneller KI-Workflow:** Unter «Mit KI erstellen» ein Thema eingeben → ChatGPT/Claude/Gemini öffnen (und optional unter Einstellungen deinen eigenen Custom-GPT-/Gemini-Gem-Link eintragen) → KI-Antwort einfügen → «Thema erkannt … → Importieren» prüfen.
-- [ ] **Vorlesen lassen & Studio-Audio:** Bei einem Kapitel mit `script` unter Windows und iPhone-PWA **«Vorlesen lassen»** (Pause, Tempo 0.85×–1.5×, echte Sprachausgabe) sowie **«Studio-Audio erstellen»** (Google AI Studio) ausprobieren.
-- [ ] **Tippen auf Handy/iPhone:** Lernmethode «Tippen» auf echtem iPhone/Android mit Bildschirmtastatur testen (Fokus im Eingabefeld, kein Safari-Zoom, Backspace, WPM & Genauigkeit in «Fortschritt»).
-- [ ] **Fehlerprotokoll prüfen:** In **Einstellungen** oder **Info** den Knopf **«Fehler melden»** testen (kopiert sauberen Bericht ohne Pfade/Lerninhalte in die Zwischenablage).
-- [ ] **Pre-Release-Dateien prüfen:** [v1.1.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.1.0-rc) (`Windows-Setup.exe`, `Android.apk`, `amd64.deb`, `iPhone-PWA.zip`).
-
-### Launch-Checkliste vor `v1.0.0`
-- [ ] **Eigene Lerninhalte einfügen:** Deine Lerndateien (`.json`), Audios (`.mp3`/`.wav`) und Bilder in `lerninhalte/` legen (siehe `lerninhalte/ANLEITUNG.md`), danach neu bauen und prüfen, dass sie beim ersten Start erscheinen.
-- [ ] **Android-Schlüssel anlegen (A3):** GitHub-Secrets `ANDROID_KEYSTORE` und `ANDROID_KEYSTORE_PASSWORD` setzen (Anleitung inkl. PowerShell-Befehl in `README.md`). Einmalige Migration auf dem Handy: erst Amky-ZIP exportieren → alte App deinstallieren → neu signiertes APK installieren → ZIP importieren. Danach ein Update drüberinstallieren, um Daten-Erhalt zu prüfen.
-- [ ] **Auf echten Geräten testen:** Windows-Installer (Installieren, Startmenü, Deinstallieren), Linux `.deb` auf deinem Ubuntu & Xubuntu, Android-APK auf dem Handy, iPhone-PWA im Flugmodus + Audio + Export über «Teilen».
-- [ ] **iPhone-PWA HTTPS-Adresse wählen:** Inhalt von `Amky_*_iPhone-PWA.zip` bei Cloudflare Pages oder Netlify (kostenlos) hochladen und Adresse am iPhone testen («Teilen» → «Zum Home-Bildschirm»).
-- [ ] **Windows-Warnung (SmartScreen) prüfen:** Der Installer ist privat und unsigniert – Hinweis in `README.md` («Weitere Informationen → Trotzdem ausführen») prüfen und bei Weitergabe erwähnen.
-- [ ] **Version `v1.0.0` selbst freigeben:** Erst wenn alle Punkte oben für dich passen, `v1.0.0` bauen und veröffentlichen (Helios baut bewusst nur bis `v1.0.0-rc`).
-
-### Weitere Hinweise
-
-- **Windows-Installer ausprobieren** (Installieren, Startmenü, Taskleiste, Deinstallieren). Geprüft ist, dass Installer,
-  Programm, Verknüpfung und Fenster das neue Icon enthalten, installiert habe ich Amky auf deinem PC nicht.
-- **Die 17 alten Lektionen entfernen:** Sie liegen von deinem Test noch in deinem Datenordner. Neue Versionen bringen
-  sie nicht mehr mit, löschen aber auch nichts, sie tragen jetzt das Etikett „Importiert“. Wenn du sie nicht willst:
-  Thema öffnen und „Löschen“ wählen.
-- **Eigene Lerninhalte** in `lerninhalte/` legen, siehe `lerninhalte/ANLEITUNG.md`, dann neu bauen.
-- **Android-Schlüssel anlegen, bevor du ernsthaft auf dem Handy lernst (A3):** Aktuell sind noch keine GitHub-Secrets
-  (`ANDROID_KEYSTORE`, `ANDROID_KEYSTORE_PASSWORD`) hinterlegt. Anleitung (inkl. PowerShell-Befehl): [README.md](README.md),
-  Abschnitt „Android-Schlüssel“. **Wichtig beim einmaligen Wechsel vom Testschlüssel:** 1. zuerst in der App alle Themen
-  als Amky-ZIP exportieren, 2. alte App deinstallieren, 3. neu signierte APK installieren, 4. ZIP wieder importieren.
-  Danach einmal ein zweites APK mit demselben Schlüssel drüberinstallieren, um das Update ohne Datenverlust zu prüfen.
-- **Auf echten Geräten testen** (Dateien im [Release v0.1.0](https://github.com/realtechamar/Amky/releases/tag/v0.1.0)): APK auf dem Handy, `.deb` auf deinem Ubuntu und Xubuntu. Geprüft ist beides nur im
-  Emulator und in Containern, also ohne echten Ton und ohne echte Grafikkarte.
-- **Webadresse für die iPhone-Version wählen.** Eine PWA braucht eine HTTPS-Adresse, und die ist öffentlich. Darum habe
-  ich nichts veröffentlicht. Öffentlich wären die App und alles in `lerninhalte/`, deine Lerndaten bleiben auf dem iPhone.
-  Vorschlag: Konto bei Cloudflare Pages oder Netlify (kostenlos) und den Inhalt von
-  `Amky_0.1.0_iPhone-PWA.zip` aus dem Release hochladen. GitHub Pages ginge
-  auch, verlangt bei einem privaten Repo aber ein Bezahl-Abo.
-- **Auf dem iPhone testen:** Adresse in Safari öffnen, „Teilen“ → „Zum Home-Bildschirm“, dann dort: Lerndatei und MP3
-  importieren, Audio abspielen, Flugmodus, „Herunterladen“ in die Dateien-App.
-- **Neue Modi & Material ausprobieren ([Release v0.1.4](https://github.com/realtechamar/Amky/releases/tag/v0.1.4)):**
-  Ranked-Modus, Mix-Modus, Minispiele (Memory & Lückentext) sowie den neuen Material-Bereich und die zweigeteilte
-  Themenseite mit dem neuen Windows-Installer, `.deb` und APK auf echten Geräten testen.
-- **Android-Dateien/Links direkt öffnen:** Ohne neue Abhängigkeit (`tauri-plugin-opener`) zeigt Android bei Material-Links
-  und -Dateien aktuell den Pfad bzw. die URL als Hinweis (genau wie bei Google AI Studio). Wenn Android Links und PDFs
-  direkt über das System öffnen soll, kurz Bescheid geben (entweder mit `tauri-plugin-opener` oder über `MainActivity.kt`).
+### Funde persönlicher Daten aus dem Sicherheitscheck (nichts gelöscht, für später vor einem Öffentlichstellen)
+- **Keine Geheimnisse / Adressen / Telefonnummern / privaten E-Mails / echten Lerndaten:** Alle Commits nutzen nur `users.noreply.github.com`, `lerninhalte/` enthält nur `ANLEITUNG.md`.
+- **Lokale Spuren (aktuell im privaten Repo unkritisch, vor einem späteren Public-Switch bereinigen):** Windows-Benutzername `amarm` bzw. Pfade `C:\Users\amarm\...` (`AGENTS.md`, `FORTSCHRITT.md`, `design/auftrag-v1.1.md`, `design/pwa-veroeffentlichen.md`, `design/archiv/fahrplan.md`, `design/archiv/stufe-2.md`, `tests/error-log.test.ts`), PC-Name `LNVAMAR` (`src-tauri/src/storage.rs` Kommentar, `FORTSCHRITT.md`, `design/layout-v2-entwurf.html`, `design/startseite-entwurf.dc.html`) sowie Vorname «Amar» in Doku-Dateien und älteren Release-Notes.
 
 ## Zu prüfen
 
