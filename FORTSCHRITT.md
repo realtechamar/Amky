@@ -1,6 +1,6 @@
 # Fortschritt
 
-Stand: 15.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
+Stand: 16.12.2026. Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 
 ## Fertig
 
@@ -462,9 +462,14 @@ Alle vier Dateien in `Recherche/` wurden ausgewertet und gezielt auf passende, s
 - **Pre-Release aktualisiert:** [v1.1.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.1.0-rc) enthält jetzt alle vier finalen Dateien mit v1.1 + Schritten 16–20 (`Amky_1.1.0-rc_Windows-Setup.exe`, `Amky_1.1.0-rc_Android.apk`, `Amky_1.1.0-rc_amd64.deb`, `Amky_1.1.0-rc_iPhone-PWA.zip`).
 - **Anleitungen ergänzt:** Vollständige Schritte für iPhone-PWA (Cloudflare Pages) und Android-APK (privates Repo + Schlüsselwechsel-Warnung) unter **«Für Amar»** und in `design/pwa-veroeffentlichen.md`.
 
+### v1.1.0 Vorbereitung · Schritt 1: MIT-Lizenz & README (16.12.2026)
+- **Lizenz ergänzt:** `LICENSE` (MIT, Copyright 2026 realtechamar) im Repo-Root sowie `license`-Felder in `package.json` und `src-tauri/Cargo.toml` eingetragen; Ubuntu-Schriftarten bleiben separat unter `src/schrift/LICENCE.txt` (Ubuntu Font Licence 1.0).
+- **README aktualisiert (`README.md`):** Direkter Download-Link zu GitHub Releases (`releases/latest`), neue v1.1-Modi & Sicherheitsfunktionen (Prüfungsmodus, Tippen, schneller KI-Workflow, Vorlesen/Studio-Audio, Pomodoro-Timer, Active-Recall, Import-Schutz, lokales Fehlerprotokoll, `npm run build:pwa`) sowie Lizenz-Abschnitt ergänzt.
+- **Tests:** 135/135 Node-Tests & 17/17 Rust-Tests grün.
+
 ## Läuft gerade
 
-**Auftrag v1.1 und Fahrplan-Nachtrag (Schritte 16–20) komplett abgeschlossen (Helios, 15.12.2026):** Alle 135 Node-Tests, 17 Rust-Tests, `tsc --noEmit`, `npm run build:pwa`, Sicherheits-CI (`security.yml`), Live-CSP-/Offline-Prüfung sowie alle vier finalen Dateien im Pre-Release [v1.1.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.1.0-rc) sind fertig. Bereit für Amars Praxistest auf Windows, Linux, Android und iPhone.
+**Vorbereitung Release v1.1.0 (16.12.2026):** Schritt 1 (`LICENSE`, `license`-Felder, `README.md`) ist fertig; warte auf Amars eigenen Android-Signaturschlüssel (`ANDROID_KEYSTORE` & `ANDROID_KEYSTORE_PASSWORD` als GitHub-Secrets). Danach folgen Version `1.1.0`, Tag `v1.1.0`, Bau aller 4 Dateien genau aus dem Tag, Signaturprüfung und Release `v1.1.0` als «Latest» (mit `v1.1.0-rc` wieder als Pre-release).
 
 **Zuletzt fertig, Version 0.1.4 (Helios, 13.12.2026):**
 - Alle fünf `/pruefen`-Verbesserungen, Material-Bereich + zweigeteilte Themen-/Unterthemenseite sowie Audit-Korrekturen für
