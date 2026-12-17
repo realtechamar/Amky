@@ -134,6 +134,7 @@ export function showInfo(actions: InfoActions): void {
 
   const licenses = element("section", [
     element("h2", "Open-Source- & Schriftlizenzen"),
+    element("p", "Copyright (C) 2026 realtechamar. Amky ist freie Software unter der GNU GPL v3 (GPL-3.0-only)."),
     element("p", "Amky nutzt freie Open-Source-Komponenten und lokal gebündelte Schriftarten (keine externen CDNs).", "hinweis"),
     element("details", [
       element("summary", "Verwendete Lizenzen anzeigen"),

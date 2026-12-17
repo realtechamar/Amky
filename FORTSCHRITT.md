@@ -2,7 +2,7 @@
 
 ## Stand
 
-**17.12.2026 – Repo für die Veröffentlichung vorbereitet (weiterhin privat):** Vollständige Sicherung vorab angelegt, alle versionierten Dateien von persönlichen Spuren (lokaler Benutzername, PC-Name, private Pfade, Vorname) gesäubert und durch neutrale Platzhalter ersetzt (`realtechamar` bleibt). Gesamter Git-Verlauf auf Geheimnisse und historische Spuren geprüft (0 echte Geheimnisse, 0 private E-Mails/Telefonnummern; Verlaufs-Statistik im Abschlussbericht), `LICENSE` (MIT) und `README.md` (5 Plattformen, Datenschutz «Alle Daten bleiben lokal», «Lernkarten» statt «Karteikarten») geprüft. Version `1.0.0` mit allen 6 Installationspaketen inkl. Arch/CachyOS-Paket bleibt unverändert bereit. **Manuell offen:** Entscheiden, ob der Git-Verlauf unverändert bleibt, und das Repo selbst auf «Public» stellen (siehe **«Nächste Schritte (manuell)»**).
+**17.12.2026 – Repo für die Veröffentlichung vorbereitet & auf GNU GPL v3 (`GPL-3.0-only`) umgestellt (weiterhin privat):** Vollständige Sicherung vorab angelegt, alle versionierten Dateien von persönlichen Spuren gesäubert (`realtechamar` bleibt), gesamter Git-Verlauf auf Geheimnisse und historische Spuren geprüft (0 echte Geheimnisse). Lizenz vollständig von MIT auf **GNU GPL v3 (`GPL-3.0-only`)** umgestellt (`LICENSE`, `NOTICE`, `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json` inkl. `.deb`-Metadaten, `README.md`, `src/info-view.ts`, `.github/workflows/release.yml` inkl. Arch-PKGBUILD & Release-Texte) und alle 61 npm- sowie 410 Cargo-Abhängigkeiten auf GPL-3.0-Verträglichkeit geprüft. Version `1.0.0` mit allen 6 Installationspaketen bleibt unverändert bereit. **Manuell offen:** Entscheiden, ob der Git-Verlauf unverändert bleibt, und das Repo selbst auf «Public» stellen (siehe **«Nächste Schritte (manuell)»**).
 
 Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 
@@ -503,7 +503,12 @@ Alle vier Dateien in `Recherche/` wurden ausgewertet und gezielt auf passende, s
 ### Vorbereitung für die Veröffentlichung (17.12.2026)
 - **Aktuelle Dateien gesäubert:** Alle 18 betroffenen versionierten Dateien (`AGENTS.md`, `FORTSCHRITT.md`, `design/`, `scripts/android-schluessel.ps1`, `.agents/skills/uebergabe/SKILL.md`, `src-tauri/src/storage.rs`, `tests/error-log.test.ts`) von lokalen Benutzernamen, PC-Namen, privaten Pfaden und Vornamen befreit und durch neutrale Platzhalter (`<Benutzer>`, `<PC>`, `<Projektordner>`, `MeinPC-Windows`, `beispiel`) ersetzt; der GitHub-Name `realtechamar` blieb unverändert.
 - **Geheimnis- & Verlaufsprüfung:** Kompletter Stand und alle 90 Commits auf Passwörter, Tokens, API-Keys, `.jks`/`.keystore`/`.pem`/`.env` und Base64-Blöcke geprüft (0 echte Geheimnisse; Verlauf unverändert gelassen, kein Force-Push).
-- **Öffentliche Dateien geprüft:** `LICENSE` (MIT) und `README.md` (Installation für Windows, Ubuntu/Xubuntu, Arch/CachyOS, Android und iPhone-PWA; Datenschutz-Hinweis «Alle Daten bleiben lokal»; «Karteikarten» durchgehend durch «Lernkarten» ersetzt).
+- **Öffentliche Dateien geprüft:** `LICENSE` und `README.md` (Installation für Windows, Ubuntu/Xubuntu, Arch/CachyOS, Android und iPhone-PWA; Datenschutz-Hinweis «Alle Daten bleiben lokal»; «Karteikarten» durchgehend durch «Lernkarten» ersetzt).
+
+### Lizenz-Umstellung auf GNU GPL v3 (`GPL-3.0-only`, 17.12.2026)
+- **Offizieller Lizenztext & Hinweis:** `LICENSE` durch den offiziellen Text der GNU GPL v3 (`https://www.gnu.org/licenses/gpl-3.0.txt`) ersetzt; neue Datei `NOTICE` und Absatz in `README.md` ergänzt (`Copyright (C) 2026 realtechamar. Dieses Programm ist freie Software unter der GNU GPL v3.`).
+- **Metadaten & Pakete umgestellt:** `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json` (`bundle.license: "GPL-3.0-only"`, `bundle.licenseFile: "../LICENSE"`, `bundle.copyright` sowie `bundle.linux.deb.files` für `/usr/share/doc/amky/copyright` und `/usr/share/doc/amky/LICENSE`), `.github/workflows/release.yml` (Arch-PKGBUILD `license=('GPL-3.0-only')` + `NOTICE`, Release-Texte) und `src/info-view.ts`.
+- **Abhängigkeits-Lizenzprüfung:** Alle 61 npm-Pakete und 410 Cargo-Crates geprüft (alle mit GPL-3.0 verträglich; Abweichungen von MIT/Apache-2.0/BSD sowie Hinweis zur lokal gebündelten Ubuntu Font Licence 1.0 dokumentiert, keine Abhängigkeiten geändert).
 
 ## Läuft gerade
 

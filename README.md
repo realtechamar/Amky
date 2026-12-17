@@ -87,6 +87,8 @@ Android nimmt ein Update nur an, wenn es mit demselben Schlüssel signiert ist. 
 
 ## Lizenz
 
-Amky steht unter der **[MIT-Lizenz](LICENSE)**.
+Copyright (C) 2026 realtechamar. Dieses Programm ist freie Software unter der GNU GPL v3.
+
+Amky steht unter der **[GNU General Public License v3.0 (GPL-3.0-only)](LICENSE)** (siehe auch [NOTICE](NOTICE)).
 
 Die lokal eingebundenen Ubuntu-Schriftarten unter `src/schrift/` stehen separat unter der **Ubuntu Font Licence 1.0** ([src/schrift/LICENCE.txt](src/schrift/LICENCE.txt)). Weitere verwendete Open-Source-Bibliotheken (u. a. Tauri, ts-fsrs, KaTeX, highlight.js, fflate) sind in der App unter **Info → Open-Source- & Schriftlizenzen** aufgeführt.
