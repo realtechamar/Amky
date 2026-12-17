@@ -18,7 +18,7 @@ test("sanitizeLogMessage entfernt Benutzernamen aus Windows-, Linux- und macOS-P
     "Kann <BENUTZER>/LernApp/fortschritt.json nicht öffnen",
   );
   assert.equal(
-    sanitizeLogMessage("Pfad /Users/maxmuster/Documents/a.mp3 fehlt"),
+    sanitizeLogMessage("Pfad /Users/beispiel/Documents/a.mp3 fehlt"),
     "Pfad <BENUTZER>/Documents/a.mp3 fehlt",
   );
 
