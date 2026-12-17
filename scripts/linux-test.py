@@ -73,8 +73,8 @@ try:
     print("Vorschlag:", name)
     assert name.endswith(f"-{sys.argv[2]}"), f"Vorschlag passt nicht zu {sys.argv[2]}"
     click("Weiter")
-    wait("Startseite ohne Themen", lambda: js("return document.body.innerText.includes('Noch keine Themen')"))
-
+    wait("Startseite mit Beispielthemen", lambda: js("return document.body.innerText.includes('CODESYS-Guide')"))
+    initial = js("return document.querySelectorAll('.kachel').length")
     # Dateien direkt in den Datenordner, wie Syncthing es tut. Audio: 5 Sekunden stille MP3-Daten
     (DATA / "audio/test").mkdir(parents=True)
     (DATA / "audio/test/ton.mp3").write_bytes((b"\xff\xfb\x90\x00" + b"\0" * 413) * 192)
@@ -85,7 +85,10 @@ try:
             "format": "lernapp-v1", "topic": topic, "subtopic": "Teil", "chapter": "Eins", "quiz": [],
             "cards": [{"id": f"{topic}-{i}", "front": "$x^2$", "back": "`ls`"} for i in range(cards)], **extra}))
     js("location.reload()")
-    wait("Startseite mit zwei Themen", lambda: js("return document.querySelectorAll('.kachel').length") == 2)
+    wait("Startseite zeigt alle Themen", lambda: js("return document.body.innerText.includes('Mathe')"))
+    if js("return document.body.innerText.includes('Mehr')"):
+        click("Mehr")
+    wait("Mathe und Test sichtbar", lambda: js("return document.body.innerText.includes('Mathe') && document.body.innerText.includes('Test')"))
     shot("start")
     subprocess.run(["import", "-window", "root", str(OUT / "bildschirm.png")], check=True)
 
@@ -108,7 +111,9 @@ try:
     click("Teil")
     click("Weitere Aktionen")
     click("In anderen Ordner verschieben")
-    js("const s=document.querySelector('select');s.value='1';s.dispatchEvent(new Event('change'))")
+    js("const s=document.querySelector('select');"
+       "const opt=[...s.options].find(o=>o.textContent.trim()==='Test');"
+       "if(opt){s.value=opt.value;s.dispatchEvent(new Event('change'));}")
     click("Verschieben")
     wait("Kapitel gibt es dort schon", lambda: js("return document.querySelector('.fehler')?.innerText.includes('gibt es schon')"))
     js("const s=document.querySelector('select');s.value='neu';s.dispatchEvent(new Event('change'));"
@@ -143,10 +148,11 @@ try:
     click("Weitere Aktionen")
     click("Löschen")
     click("Ja, löschen")
-    wait("Unterthema gelöscht", lambda: js("return document.querySelectorAll('.kachel').length") == 1)
-    assert not (DATA / "inhalte/Analysis").exists()
+    wait("Unterthema gelöscht", lambda: not (DATA / "inhalte/Analysis").exists())
 
     js("document.querySelector('#marke').click()")
+    if js("return document.body.innerText.includes('Mehr')"):
+        click("Mehr")
     click("Test")
     click("Audio")
     wait("Audio geladen", lambda: js("return document.querySelector('.zeiten span:last-child').textContent") == "0:05")

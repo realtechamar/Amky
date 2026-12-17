@@ -2,7 +2,7 @@
 
 ## Stand
 
-**16.12.2026 – Startklar für Launch `v1.1.0`:** Alle Tests (136 Node-Tests, 17 Rust-Tests, `tsc --noEmit`), Audits (`npm audit --omit=dev`: 0, `cargo audit`: 0 Schwachstellen), der letzte Sicherheits- & Datenschutzcheck, das PowerShell-Skript [scripts/android-schluessel.ps1](scripts/android-schluessel.ps1), der komplette 4-Plattform-Release-Workflow ([.github/workflows/release.yml](.github/workflows/release.yml) ohne Testschlüssel-Rückfall, erstellt Draft `v1.1.0`), Version `1.1.0` überall sowie das iPhone-PWA-Paket `pwa-dist/` (inkl. Live-CSP- & Offline-Test mit HTTP 200 und Version `1.1.0`) sind fertig. **Nur noch Amar muss:** Skript für den Android-Schlüssel ausführen, die fertigen Dateien kurz testen und den Release-Entwurf `v1.1.0` auf GitHub auf «Publish release» klicken (siehe **«Für Amar»**).
+**17.12.2026 – Version `1.1.1` bereit für Release-Bau:** Drei selbst geschriebene, löschbare Beispielthemen (**CODESYS-Guide**, **Algebra-Regeln** mit KaTeX, **Linux-Bash-Guide** mit im Ubuntu-Terminal geprüften Befehlen) sind in `lerninhalte/` eingebunden, der Release-Workflow baut jetzt zusätzlich **`Amky_1.1.1_x86_64.AppImage`** inkl. automatischem Start-Test (`--appimage-extract` & `xvfb-run`), die `README.md` enthält den Arch/CachyOS-Abschnitt und alle Versionen stehen auf **`1.1.1`** (137 Node-Tests, 17 Rust-Tests, `tsc --noEmit`, `npm run build:pwa` und Live-Browser-Prüfung mit 0 Fehlern grün). Android-Schlüssel, GitHub-Secrets sowie `material/`- und `fortschritt/`-Formate wurden nicht verändert. **Nur noch Amar muss:** den Release-Bau starten (`gh workflow run release.yml` – oder einmalig `.\scripts\android-schluessel.ps1`, falls die Secrets noch nicht gesetzt sind), den Entwurf `v1.1.1` kurz testen und auf «Publish release» klicken (siehe **«Für Amar»**).
 
 Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 
@@ -478,13 +478,25 @@ Alle vier Dateien in `Recherche/` wurden ausgewertet und gezielt auf passende, s
 - **4. Release-Workflow & Version `1.1.0`:** Version auf `1.1.0` in `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` und `src-tauri/tauri.conf.json` gesetzt. Neuer Workflow `.github/workflows/release.yml` (`workflow_dispatch` & Tag `v*`) baut alle 4 Dateien (`Amky_1.1.0_Windows-Setup.exe`, `Amky_1.1.0_Android.apk`, `Amky_1.1.0_amd64.deb`, `Amky_1.1.0_iPhone-PWA.zip`), bricht bei fehlenden Android-Secrets sofort ohne Testschlüssel-Rückfall ab (auch in `.github/workflows/apps.yml` entfernt), prüft `apksigner verify` (kein Debug-/Testschlüssel) und legt Release `v1.1.0` als **Entwurf (Draft)** mit kurzen deutschen Release-Notes an. **Live-Trockenlauf ohne Secrets ([Lauf 49779268765](https://github.com/realtechamar/Amky/actions/runs/49779268765)):** `pwa` (24 s), `linux` (9m29s) und `windows` (`release-windows`, `release-linux`, `release-pwa` hochgeladen & Cargo-Caches vorgewärmt) **alle grün**, `android` brach wie gewünscht nach **4 s** mit klarer Meldung ab (kein Testschlüssel-Rückfall, `draft-release` übersprungen).
 - **5. iPhone-PWA `1.1.0`:** `npm run build:pwa` erzeugt frisches `pwa-dist/` inkl. `_headers` & `sw.js`; `design/pwa-veroeffentlichen.md` aktualisiert. Live-Prüfung in Chromium gegen lokalen `_headers`-Server (Port 1432): Info zeigt **`Installierte Version: 1.1.0`**, nach vollständigem Stoppen des Servers lud Reload mit **HTTP 200 komplett offline** aus dem Service-Worker-Cache (0 CSP-Verstösse, 0 Konsolenfehler).
 
+### Version `1.1.1`: Vorinstallierte Beispielthemen & Linux-AppImage (17.12.2026)
+- **3 vorinstallierte Beispielthemen (`lerninhalte/`):**
+  - `lerninhalte/codesys-guide.json` (**CODESYS-Guide**, IEC 61131-3 & ST: 16 Karten inkl. zweisprachigem Beispiel-Hinweis auf Karte 1, 8 Quizfragen, 12 Tippzeilen, Sprechtext).
+  - `lerninhalte/algebra-regeln.json` (**Algebra-Regeln**, Rechengesetze mit KaTeX-Formeln: 16 Karten inkl. Hinweis, 8 Quizfragen, 10 ASCII-Tippzeilen, Sprechtext; alle Formeln per `katex.renderToString(..., { throwOnError: true })` im Test und mit 41 KaTeX-Elementen / 0 `.katex-error` im Browser verifiziert).
+  - `lerninhalte/linux-bash-guide.json` (**Linux-Bash-Guide**, Terminal-Grundbefehle: 16 Karten inkl. Hinweis, 8 Quizfragen, 14 Tippzeilen, Sprechtext; alle Bash-Befehle in realer Ubuntu-WSL-Bash unter `/tmp` gegengeprüft).
+  - Jedes Thema trägt auf der ersten Karte den exakten Hinweis *«Dieses Thema ist als Beispiel vorinstalliert. Du kannst es löschen, wenn du willst. / This is preinstalled as an example, you can delete it if you want.»*.
+- **PWA-Allowlist & CI-Skripte angepasst:** `scripts/build-pwa.ts` erlaubt explizit die 3 öffentlichen Beispielthemen (`PUBLIC_EXAMPLE_LESSONS`) und blockiert weiterhin jede private Datei in `lerninhalte/`. `scripts/linux-test.py` und `scripts/android-test.py` auf die vorinstallierten Themen angepasst.
+- **Linux-AppImage im Release-Workflow & Arch/CachyOS-Doku:**
+  - `.github/workflows/release.yml` baut im `linux`-Job jetzt `--bundles deb,appimage` (mit `APPIMAGE_EXTRACT_AND_RUN=1` und `NO_STRIP=true`), liefert zusätzlich `Amky_<Version>_x86_64.AppImage`, prüft automatisch `--appimage-extract` sowie den echten Start unter `dbus-run-session -- xvfb-run` (5 s Stabilitätsprüfung) und hängt alle 5 Dateien an das Draft-Release.
+  - `README.md` ergänzt um den Abschnitt **Arch / CachyOS (AppImage)** (`sudo pacman -S webkit2gtk-4.1`, `chmod +x`, starten) sowie den Hinweis auf die 3 löschbaren Beispielthemen.
+- **Version `1.1.1` & Prüfung:** Version auf `1.1.1` in `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `src-tauri/tauri.conf.json` gesetzt (Android-Schlüssel, Secrets sowie `material/`- und `fortschritt/`-Formate unverändert; Bau nicht selbst gestartet, nichts veröffentlicht). **137/137 Node-Tests**, **17/17 Rust-Tests (`--locked`)**, `npx tsc --noEmit`, `npm run build:pwa` sowie Live-Browser-Prüfung (`vite preview` Port 1433: alle 3 Themen mit «Vorinstalliert», Hinweis auf Karte 1, 41 KaTeX-Formeln ohne Fehler, Tippen, Löschen von `CODESYS-Guide` bleibt nach Reload gelöscht, Info zeigt `1.1.1`, 0 Konsolenfehler) bestanden.
+
 ## Läuft gerade
 
-**Bereit für Amars Launch von `v1.1.0`:** Alle Vorarbeiten aus [design/auftrag-launch.md](design/auftrag-launch.md) sind abgeschlossen. Es fehlt nur noch Amars Ausführung der 6 Schritte unter **«Für Amar»** (Repo bleibt privat; Release wird erst durch Amars Klick auf «Publish release» sichtbar).
+**Bereit für Amars Release-Bau `v1.1.1`:** Alle Änderungen für `1.1.1` sind lokal geprüft, committed und gepusht. Der Bau auf GitHub Actions wurde bewusst **nicht** gestartet und nichts veröffentlicht – Amar startet den Bau und klickt nach dem Test auf «Publish release» (siehe **«Für Amar»**).
 
 ## Als Nächstes
 
-Amars Launch-Durchlauf nach den 6 Schritten unter **«Für Amar»** inkl. 10-Minuten-Praxistest.
+Amars Release-Bau `v1.1.1` (alle 5 Dateien inkl. AppImage), Kurz-Checkliste testen und Draft `v1.1.1` veröffentlichen.
 
 ## Entscheidungen
 
@@ -493,36 +505,48 @@ Amars Launch-Durchlauf nach den 6 Schritten unter **«Für Amar»** inkl. 10-Min
 - **Geräte-Einstellungen (`src/preferences.ts`):** Vier Bewertungsstufen, Tagesziel (B3), Warm-up an/aus (B2) und Prüfungsdaten liegen lokal in `localStorage` (`amky-einstellungen-v1`), damit das Fortschrittsformat `amky-fortschritt-v1` unverändert bleibt.
 - **Bibliothek-Ordner (`material/` – von Amar freigegeben):** Optionales `folder?: string` und `path: []` in `amky-material-v1` sowie `material/ordner-<id>.json` (`amky-ordner-v1`) für eigene (auch leere) Ordner; Syncthing-sicher und 100 % abwärtskompatibel.
 - **Isolierte Umgebungsvariable `AMKY_CONFIG_DIR` (Rust):** Erlaubt isolierte Release-Tests und RAM-Messungen in Temp-Ordnern, ohne `C:\Users\amarm\LernApp` oder `%APPDATA%` anzufassen; im normalen Betrieb wirkungslos.
-- **Versionsnummer `1.1.0`:** In `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` und `src-tauri/tauri.conf.json` synchron gesetzt; die App liest die Version direkt aus `package.json` und zeigt «1.1.0».
+- **Versionsnummer `1.1.1`:** In `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` und `src-tauri/tauri.conf.json` synchron gesetzt; die App liest die Version direkt aus `package.json` und zeigt «1.1.1».
 - **v1.1 Tippen-Fortschritt (`amky-tippen-v1` in `localStorage`):** WPM und Genauigkeit pro Tag werden lokal gespeichert, damit `amky-fortschritt-v1` (Syncthing-Format) gemäss Auftrag v1.1 unverändert bleibt.
 - **v1.1 `AGENTS.md` vs. `lerninhalte/ANLEITUNG.md`:** `AGENTS.md` bleibt kompakt (8 Grundregeln); die vollständige Doku für `lernapp-v1` inkl. optionalem `script` und `typing` steht in `lerninhalte/ANLEITUNG.md` und `design/ki-anleitung.md`.
 - **Schritt 16 `cargo audit` (`RUSTSEC-2026-0543`):** Einziger Hinweis ist eine rein informative `unmaintained`-Warnung für die transitive Tauri-Abhängigkeit `chrono 0.4.46` (keine Sicherheitslücke, kein Upstream-Update). In `.github/workflows/security.yml` explizit über `--ignore RUSTSEC-2026-0543` dokumentiert; alle echten Schwachstellen lassen die CI sofort fehlschlagen.
 - **Schritt 17 Zip-Bomben-Schutz (`src/limits.ts`):** Prüft die Central-Directory-Header (Anzahl Dateien ≤ 5000, unkomprimierte Summe ≤ 500 MB) schon vor `fflate.unzipSync` und prüft beim Entpacken zusätzlich die real entpackten Bytes (schützt auch gegen manipulierte Header).
 - **Schritt 18 Fehlerprotokoll (`amky-fehlerprotokoll-v1` in `localStorage`):** Bewusst lokal im Browser-/WebView-Speicher statt im Datenordner `LernApp`, damit weder `amky-fortschritt-v1` geändert noch Geräte-Logs über Syncthing vermischt werden.
-- **Schritt 19 `pwa-dist/` in `.gitignore`:** Bleibt nach `npm run build:pwa` lokal im Projektordner für Amars Direct Upload liegen und wird zusätzlich als `Amky_1.1.0_iPhone-PWA.zip` ans Release gehängt, müllt aber das Git-Repo nicht mit Build-Artefakten zu. `_headers` wird bewusst nach dem Service-Worker-Build geschrieben, damit `sw.js` nie versucht, `_headers` (eine reine Cloudflare-Steuerdatei) zu cachen.
+- **Schritt 19 `pwa-dist/` in `.gitignore`:** Bleibt nach `npm run build:pwa` lokal im Projektordner für Amars Direct Upload liegen und wird zusätzlich als `Amky_1.1.1_iPhone-PWA.zip` ans Release gehängt, müllt aber das Git-Repo nicht mit Build-Artefakten zu. `_headers` wird bewusst nach dem Service-Worker-Build geschrieben, damit `sw.js` nie versucht, `_headers` (eine reine Cloudflare-Steuerdatei) zu cachen.
 - **Launch-Sicherheit (`release.yml`, `apps.yml`, `android-schluessel.ps1`):** Kein Testschlüssel-Rückfall mehr (fehlende Secrets brechen den Android-Bau sofort ab); `release.yml` legt ausschliesslich ein Draft-Release an und überschreibt keine bereits veröffentlichte Version (verhindert Schleife beim Klicken auf «Publish»). `android-schluessel.ps1` nutzt `PKCS12`, `-storepass:env` und exaktes UTF-8-Stdin ohne CRLF für `gh secret set`. Zusätzliche Härtung in `src/text.ts` (`..` in Bildpfaden abgelehnt) und `src/storage-web.ts` (`.svg`-Material als Download).
+- **v1.1.1 Beispielthemen & AppImage:** Der zweisprachige Beispiel-Hinweis steht als erste Karte (da `lernapp-v1` kein eigenes Beschreibungsfeld hat) und bleibt mit 15 fachlichen Karten pro Thema (gesamt 16 Karten) ohne Formatänderung sofort sichtbar. `scripts/build-pwa.ts` erlaubt per expliziter Allowlist (`PUBLIC_EXAMPLE_LESSONS`) nur diese 3 öffentlichen Beispielthemen, damit private Dateien weiter blockiert bleiben. Im Release-Workflow baut Linux `deb,appimage` mit `NO_STRIP=true` und `APPIMAGE_EXTRACT_AND_RUN=1` und prüft den Start des AppImage automatisch unter `xvfb-run` (lokal unter Windows/WSL ohne Linux-Rust/WebKit-Toolchain nicht lokal baubar, daher direkt im Workflow geprüft).
 
 ## Für Amar
 
-### Launch-Anleitung `v1.1.0` (6 Schritte)
-1. **Android-Schlüssel erstellen & Release-Bau starten:** PowerShell im Projektordner `C:\Users\amarm\Projekte\lernapp` öffnen und `.\scripts\android-schluessel.ps1` ausführen (Kurzinfo: [design/android-schluessel.md](design/android-schluessel.md)). Passwort selbst wählen und **sofort sichern** (`%USERPROFILE%\Amky-Schluessel\amky.jks` auf USB-Stick + Passwort im Passwortmanager).
-2. **Warten, bis der Bau fertig ist:** Fortschritt unter [GitHub Actions – Release bauen](https://github.com/realtechamar/Amky/actions/workflows/release.yml) beobachten (dauert ca. 10–15 Minuten; prüft Android-Signatur automatisch).
-3. **Entwurf `v1.1.0` prüfen & kurz testen:** Unter [GitHub Releases](https://github.com/realtechamar/Amky/releases) den Entwurf **«Amky 1.1.0»** öffnen, kontrollieren, dass alle 4 Dateien da sind (`Amky_1.1.0_Windows-Setup.exe`, `Amky_1.1.0_Android.apk`, `Amky_1.1.0_amd64.deb`, `Amky_1.1.0_iPhone-PWA.zip`), und Setup.exe / `.deb` (und optional APK – bei Wechsel vom Testschlüssel zuerst Amky-ZIP exportieren → alte App deinstallieren → neue APK installieren → ZIP importieren) kurz mit der 10-Minuten-Checkliste unten prüfen.
-4. **Release veröffentlichen:** Im Entwurf `v1.1.0` auf **«Edit»** → Haken **«Set as the latest release»** setzen → **«Publish release»** klicken.
-5. **Alten RC als Pre-release markieren:** Unter [v1.1.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.1.0-rc) auf **«Edit»** → Haken **«Set as a pre-release»** setzen → **«Update release»**.
-6. **iPhone-PWA hochladen (nur wenn gewünscht):** Den Ordner `pwa-dist/` (oder entpacktes `Amky_1.1.0_iPhone-PWA.zip`) nach [design/pwa-veroeffentlichen.md](design/pwa-veroeffentlichen.md) per Direct Upload bei Cloudflare Pages hochladen und in Safari → Teilen → «Zum Home-Bildschirm» testen.
+### Release-Anleitung `v1.1.1` (6 Schritte)
+1. **Release-Bau starten:**
+   - **Falls deine Android-Secrets (`ANDROID_KEYSTORE` & `ANDROID_KEYSTORE_PASSWORD`) schon gesetzt sind:**
+     ```powershell
+     gh workflow run release.yml --repo realtechamar/Amky
+     ```
+   - **Falls du den Android-Schlüssel noch nicht eingerichtet hast:** Im Projektordner `C:\Users\amarm\Projekte\lernapp` einmalig `.\scripts\android-schluessel.ps1` ausführen (Kurzinfo: [design/android-schluessel.md](design/android-schluessel.md); erstellt `%USERPROFILE%\Amky-Schluessel\amky.jks`, speichert die Secrets und startet `release.yml` automatisch). Passwort & Datei sofort sichern!
+2. **Warten, bis der Bau fertig ist:** Fortschritt unter [GitHub Actions – Release bauen](https://github.com/realtechamar/Amky/actions/workflows/release.yml) beobachten (dauert ca. 10–15 Minuten; prüft Android-Signatur **und AppImage-Start** automatisch).
+3. **Entwurf `v1.1.1` prüfen & kurz testen:** Unter [GitHub Releases](https://github.com/realtechamar/Amky/releases) den Entwurf **«Amky 1.1.1»** öffnen und kontrollieren, dass alle **5 Dateien** da sind:
+   - `Amky_1.1.1_Windows-Setup.exe`
+   - `Amky_1.1.1_Android.apk`
+   - `Amky_1.1.1_amd64.deb`
+   - `Amky_1.1.1_x86_64.AppImage` (Arch / CachyOS: `sudo pacman -S webkit2gtk-4.1`, `chmod +x Amky_1.1.1_x86_64.AppImage`, `./Amky_1.1.1_x86_64.AppImage`)
+   - `Amky_1.1.1_iPhone-PWA.zip`
+   Danach kurz mit der 10-Minuten-Checkliste unten testen (bei Android-Erstwechsel vom Testschlüssel: vorher Amky-ZIP exportieren → alte App deinstallieren → neue APK installieren → ZIP importieren).
+4. **Release veröffentlichen:** Im Entwurf `v1.1.1` auf **«Edit»** → Haken **«Set as the latest release»** setzen → **«Publish release»** klicken.
+5. **Alten RC als Pre-release markieren (falls noch nicht erledigt):** Unter [v1.1.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.1.0-rc) auf **«Edit»** → Haken **«Set as a pre-release»** setzen → **«Update release»**.
+6. **iPhone-PWA aktualisieren (nur wenn gewünscht):** Den Ordner `pwa-dist/` (oder entpacktes `Amky_1.1.1_iPhone-PWA.zip`) nach [design/pwa-veroeffentlichen.md](design/pwa-veroeffentlichen.md) per Direct Upload bei Cloudflare Pages hochladen und in Safari → Teilen → «Zum Home-Bildschirm» testen.
 
 ### Kurz-Checkliste Praxistest (ca. 10 Minuten)
-- [ ] **Starten:** App öffnen, Info-Seite prüfen (**«Installierte Version: 1.1.0»**), Hell/Dunkel umschalten.
+- [ ] **Starten & Beispielthemen:** App öffnen, Info-Seite prüfen (**«Installierte Version: 1.1.1»**), prüfen dass **CODESYS-Guide**, **Algebra-Regeln** (KaTeX-Formeln) und **Linux-Bash-Guide** als «Vorinstalliert» mit Beispiel-Hinweis auf Karte 1 erscheinen und sich über `⋯ → Löschen` dauerhaft entfernen lassen.
 - [ ] **Kapitel importieren:** Eine `.json`-Datei oder eine kopierte KI-Antwort unter «Mit KI erstellen» einfügen und per «Wohin?» importieren.
 - [ ] **Karteikarten:** Runde starten, Karte umdrehen (Leertaste/Klick), mit «Nochmal» und «Gut» bewerten.
 - [ ] **Quiz:** Kurzes Quiz durchspielen und Auswertung prüfen.
 - [ ] **Tippen:** Modus **«⌨ Tippen»** öffnen, ein paar Zeilen tippen (WPM, Genauigkeit, Fehler-Markierung).
 - [ ] **Audio:** Kachel «Audio» öffnen (auch ohne vorhandenes Audio klickbar), MP3/WAV hochladen oder «Vorlesen lassen» testen.
-- [ ] **Export / Import:** In den Einstellungen als **Amky-ZIP** exportieren und wieder importieren (Konflikt-/Erfolgsmeldung prüfen).
+- [ ] **Export / Import & AppImage:** In den Einstellungen als **Amky-ZIP** exportieren und wieder importieren; unter Arch/CachyOS das AppImage kurz starten.
 
 ### Funde persönlicher Daten aus dem Sicherheitscheck (nichts gelöscht, für später vor einem Öffentlichstellen)
-- **Keine Geheimnisse / Adressen / Telefonnummern / privaten E-Mails / echten Lerndaten:** Alle Commits nutzen nur `users.noreply.github.com`, `lerninhalte/` enthält nur `ANLEITUNG.md`.
+- **Keine Geheimnisse / Adressen / Telefonnummern / privaten E-Mails / echten Lerndaten:** Alle Commits nutzen nur `users.noreply.github.com`, `lerninhalte/` enthält nur `ANLEITUNG.md` und die 3 selbst geschriebenen, öffentlichen Beispielthemen.
 - **Lokale Spuren (aktuell im privaten Repo unkritisch, vor einem späteren Public-Switch bereinigen):** Windows-Benutzername `amarm` bzw. Pfade `C:\Users\amarm\...` (`AGENTS.md`, `FORTSCHRITT.md`, `design/auftrag-v1.1.md`, `design/pwa-veroeffentlichen.md`, `design/archiv/fahrplan.md`, `design/archiv/stufe-2.md`, `tests/error-log.test.ts`), PC-Name `LNVAMAR` (`src-tauri/src/storage.rs` Kommentar, `FORTSCHRITT.md`, `design/layout-v2-entwurf.html`, `design/startseite-entwurf.dc.html`) sowie Vorname «Amar» in Doku-Dateien und älteren Release-Notes.
 
 ## Zu prüfen
