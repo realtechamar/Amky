@@ -10,15 +10,15 @@ import {
 
 test("sanitizeLogMessage entfernt Benutzernamen aus Windows-, Linux- und macOS-Pfaden und kürzt lange Texte", () => {
   assert.equal(
-    sanitizeLogMessage("Fehler beim Lesen von C:\\Users\\amarm\\LernApp\\inhalte\\test.json"),
+    sanitizeLogMessage("Fehler beim Lesen von C:\\Users\\beispiel\\LernApp\\inhalte\\test.json"),
     "Fehler beim Lesen von <BENUTZER>/LernApp/inhalte/test.json",
   );
   assert.equal(
-    sanitizeLogMessage("Kann /home/amar/LernApp/fortschritt.json nicht öffnen"),
+    sanitizeLogMessage("Kann /home/beispiel/LernApp/fortschritt.json nicht öffnen"),
     "Kann <BENUTZER>/LernApp/fortschritt.json nicht öffnen",
   );
   assert.equal(
-    sanitizeLogMessage("Pfad /Users/maxmuster/Documents/a.mp3 fehlt"),
+    sanitizeLogMessage("Pfad /Users/beispiel/Documents/a.mp3 fehlt"),
     "Pfad <BENUTZER>/Documents/a.mp3 fehlt",
   );
 
@@ -45,14 +45,14 @@ test("appendErrorLogEntry begrenzt das Protokoll auf höchstens 200 Einträge (F
 test("formatErrorReport erzeugt lesbaren Bericht ohne Benutzernamen und ohne Lerninhalte", () => {
   const entries = appendErrorLogEntry([], {
     source: "runtime",
-    message: "Konnte C:\\Users\\amarm\\LernApp\\x.json nicht speichern",
+    message: "Konnte C:\\Users\\beispiel\\LernApp\\x.json nicht speichern",
     time: "2026-12-15T13:00:00.000Z",
   });
   const report = formatErrorReport(entries, { version: "1.0.0", platform: "Web/PWA" });
   assert.match(report, /Amky 1\.0\.0/);
   assert.match(report, /Web\/PWA/);
   assert.match(report, /<BENUTZER>\/LernApp\/x\.json/);
-  assert.ok(!report.includes("amarm"));
+  assert.ok(!report.includes("beispiel"));
 
   const empty = formatErrorReport([], { version: "1.0.0", platform: "Web/PWA" });
   assert.match(empty, /Keine Fehler protokolliert/);

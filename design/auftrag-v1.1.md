@@ -1,7 +1,7 @@
 # Auftrag für Helios: v1.1 (Audio-Fix, schneller KI-Workflow, Lernmethode «Tippen»)
 
-Stand 15.12.2026, Teamleitung Claude, freigegeben von Amar. **Redman arbeitet währenddessen nicht am Code (aufgespart für spätere Aufgaben).**
-Vorher lesen: AGENTS.md, FORTSCHRITT.md, design/layout-v2.md. Regeln wie immer: Amars Daten in LernApp nie anfassen,
+Stand 15.12.2026, Teamleitung Claude, freigegeben vom Projektinhaber. **Redman arbeitet währenddessen nicht am Code (aufgespart für spätere Aufgaben).**
+Vorher lesen: AGENTS.md, FORTSCHRITT.md, design/layout-v2.md. Regeln wie immer: echte Daten in LernApp nie anfassen,
 Tests mit `testdaten/`, keine neuen Abhängigkeiten ohne Rückfrage, bestehende lernapp-v1-Dateien bleiben gültig.
 Reihenfolge 1 → 2 → 3. Nach jedem Teil: Tests, FORTSCHRITT.md, Commit.
 
@@ -18,7 +18,7 @@ Soll:
 ## 2. Schneller KI-Workflow (Entscheid 15.12.2026, ersetzt die alte Fassung)
 Ein Weg ohne API, endet im normalen Import (`src/format.ts` prüft immer, auch KI-Ausgaben: Vertrauensgrenze).
 
-### 2a. Format: zwei optionale Felder in lernapp-v1 (rückwärtskompatibel, von Amar erlaubt)
+### 2a. Format: zwei optionale Felder in lernapp-v1 (rückwärtskompatibel, freigegeben)
 ```json
 "script": "Sprechtext als Fliesstext, 3-5 Minuten ...",
 "typing": ["DNS = Domain Name System", "VM = virtuelle Maschine"]
@@ -34,11 +34,11 @@ AGENTS.md (Importformat) und `lerninhalte/ANLEITUNG.md` ergänzen.
    den JSON-Block (auch in ```json … ```), prüft ihn und zeigt «Thema erkannt: X Karten, Y Quiz → Importieren».
 - Kein Clipboard-Plugin (automatisches Auslesen bei jedem Fensterwechsel würde auch fremde Inhalte wie Passwörter lesen),
   kein Deep-Link, kein `#import`-Link (öffnet im Browser statt in der App, getrennter Speicher).
-- Optional: Einstellungen → «Eigener KI-Link» (z. B. ein Custom GPT oder Gemini-Gem, das Amar mit dem Prompt anlegt).
+- Optional: Einstellungen → «Eigener KI-Link» (z. B. ein Custom GPT oder Gemini-Gem mit dem Prompt).
   Ist er gesetzt, öffnet «Mit KI erstellen» diesen Link und kopiert nur das Thema. Kein Code für die KI selbst.
 
 ### 2c. Kein API-Schlüssel
-Entscheid Amar 15.12.2026: **keine API-Anbindung**, kein Schlüssel in Amky. Nur der Weg 2b.
+Entscheid 15.12.2026: **keine API-Anbindung**, kein Schlüssel in Amky. Nur der Weg 2b.
 
 ### 2d. Vorlesen ohne Audiodatei
 - Wo `speechSynthesis` vorhanden ist (Windows, iPhone): «Vorlesen» mit Pause und Tempo. Sonst (Android, Ubuntu): Sprechtext
@@ -66,14 +66,14 @@ Zweck: Kurze Definitionen und Merksätze durch Abtippen einprägen und gleichzei
 - Tests: Bewertung Zeichen für Zeichen, WPM-Berechnung, Bildung aus Karten.
 
 ## Abschluss
-Installer, APK, PWA neu bauen, Release **v1.1.0-rc**, FORTSCHRITT.md «Für Amar» (was er testen soll), /uebergabe.
+Installer, APK, PWA neu bauen, Release **v1.1.0-rc**, FORTSCHRITT.md «Nächste Schritte» (was getestet werden soll), /uebergabe.
 
-## Ohne Unterbrechung (Entscheid Amar 15.12.2026)
-Helios erledigt **alle drei Teile am Stück, ohne Rückfragen und ohne auf Amar zu warten.**
+## Ohne Unterbrechung (Entscheid 15.12.2026)
+Helios erledigt **alle drei Teile am Stück, ohne Rückfragen und ohne zu warten.**
 - Offene Fragen: vernünftig selbst entscheiden und in FORTSCHRITT.md unter «Entscheidungen» eintragen.
-- **Nie warten, nie anhalten.** Was Amar entscheiden muss, in «Für Amar» sammeln und weitermachen.
+- **Nie warten, nie anhalten.** Offene Entscheide unter «Nächste Schritte» sammeln und weitermachen.
 - **Weiterhin tabu, auch ohne Rückfrage:** neue Abhängigkeiten (stattdessen ohne lösen), Änderungen an `material/`- und
-  `fortschritt/`-Format, Amars echte Daten in `C:\Users\amarm\LernApp`, Löschen ausserhalb fester Projektpfade,
-  Schlüssel/Passwörter. Wenn etwas davon nötig wäre: weglassen, Hinweis in «Für Amar», weitermachen.
-- Tests, die Amars Gerät brauchen (echtes Handy, Ton), als «von Amar zu testen» markieren statt zu blockieren.
+  `fortschritt/`-Format, echte Daten in `<Benutzerordner>\LernApp`, Löschen ausserhalb fester Projektpfade,
+  Schlüssel/Passwörter. Wenn etwas davon nötig wäre: weglassen, Hinweis unter «Nächste Schritte», weitermachen.
+- Tests, die echte Geräte brauchen (Handy, Ton), als «manuell zu testen» markieren statt zu blockieren.
 - Am Ende: Release v1.1.0-rc bauen und veröffentlichen, FORTSCHRITT.md vollständig aktualisieren, committen, pushen.

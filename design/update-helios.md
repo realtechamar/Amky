@@ -1,6 +1,6 @@
 # Auftrag für Helios: Update nach der Reise
 
-Erst beginnen, wenn Redman fertig ist und Amar es sagt. Nie gleichzeitig mit Redman am Code.
+Erst beginnen, wenn der vorherige Schritt fertig und freigegeben ist. Nie gleichzeitig mit Redman am Code.
 Vorher lesen: AGENTS.md, FORTSCHRITT.md, design/README.md.
 
 ## 1. Ranked-Modus (unter Zeitdruck)

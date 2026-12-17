@@ -1,4 +1,4 @@
-# Layout v2 (verbindlich, von Amar freigegeben am 13.12.2026)
+# Layout v2 (verbindlich, freigegeben am 13.12.2026)
 
 **Sichtbare Vorlage:** `design/layout-v2-entwurf.html` im Browser öffnen (Start, Bibliothek, Kapitelseite, Handy, Hell/Dunkel).
 Richtung: wie Quizlet, aber moderner, ohne Werbung, offline. Farben, Schrift, Logo nach `design/README.md`.
@@ -42,7 +42,7 @@ Keine Begrüssung, keine Serie.
 - Öffnen: PDF, Foto, Audio, Notiz in der App. Word und Links mit dem System. Offline sind Links nicht erreichbar:
   Hinweis «offline nicht verfügbar».
 - Speicherung im bestehenden `material/`. Bestehendes Material muss weiter erscheinen (Migration in den Ordner
-  «Dateien»/«Websites»/…). Formatänderung vorher mit Amar absprechen.
+  «Dateien»/«Websites»/…). Formatänderung vorher absprechen.
 
 ## Fortschritt
 - 4 Zahlen: Neu, Lernen, Sicher, Gemeistert. Serie, Lernzeit, Trefferquote.

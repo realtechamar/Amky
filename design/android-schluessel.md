@@ -3,7 +3,7 @@
 Dieses Skript erstellt deinen eigenen Android-Signaturschlüssel **ausserhalb des Projekts** (`%USERPROFILE%\Amky-Schluessel\amky.jks`), lädt ihn verschlüsselt als GitHub-Secret hoch und startet direkt den Release-Bau.
 
 ## So startest du das Skript
-1. PowerShell im Projektordner `C:\Users\amarm\Projekte\lernapp` öffnen.
+1. PowerShell im Projektordner (`<Projektordner>`) öffnen.
 2. Ausführen:
    ```powershell
    .\scripts\android-schluessel.ps1

@@ -1,7 +1,7 @@
 # AGENTS.md
 
-- Arbeite nur in `C:\Users\amarm\Projekte\lernapp`.
-- Fasse `C:\Users\amarm\LernApp` nie an (echte Daten).
+- Arbeite nur im Projektordner (`<Projektordner>`).
+- Fasse den echten Datenordner (`<Benutzerordner>\LernApp`) nie an (echte Daten).
 - Lösche nichts ausserhalb des Projektordners.
 - Gib keine Passwörter oder Schlüssel weiter.
 - Halte `FORTSCHRITT.md` aktuell, committe und pushe nach jedem Schritt.

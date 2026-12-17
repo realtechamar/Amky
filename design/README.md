@@ -1,6 +1,6 @@
 # Amky Design (Vorlage aus Claude Design)
 
-Diese Dateien sind die freigegebene Design-Vorlage von Amar. In die App übernehmen, nicht 1:1 kopieren:
+Diese Dateien sind die freigegebene Design-Vorlage. In die App übernehmen, nicht 1:1 kopieren:
 Die `.dc.html`-Dateien sind Entwürfe aus einem Design-Werkzeug und laufen nicht direkt in Tauri.
 
 ## Farben

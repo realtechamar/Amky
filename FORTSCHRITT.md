@@ -2,7 +2,7 @@
 
 ## Stand
 
-**17.12.2026 – Erster offizieller Release `v1.0.0` bereit:** Version steht überall auf **`1.0.0`** (`git grep` ohne aktive `1.1.x`-Verweise), der Release-Workflow baut alle **6 Dateien** inkl. neuem Arch/CachyOS-Paket **`Amky_1.0.0_x86_64.pkg.tar.zst`** (mit `makepkg`, `webkit2gtk-4.1` + `gtk3`, Startmenü-Eintrag, Icon und `pacman -U` + `ldd`-Test im `archlinux`-Container), die 3 vorinstallierten Beispielthemen tragen die Markierung **«Beispiel»**, Quiz-Tippantworten sind bei Formeln/Begriffen nachsichtig (`-x+3` == `-x + 3`, Befehle bleiben gross-/kleinschreibungsstreng), und README sowie Release-Notes sind frisch für `1.0.0` geschrieben. Alle Prüfungen (**140/140 Node-Tests**, **17/17 Rust-Tests**, `tsc --noEmit`, `npm audit --omit=dev`: 0, `cargo audit`: 0, `npm run build:pwa`, Live-Browser-Test mit 0 Konsolenfehlern) sind grün. **Nur noch Amar muss:** Bau starten, Entwurf `v1.0.0` prüfen & testen, als «Latest» veröffentlichen und alte Releases/Tags löschen (siehe **«Für Amar»**).
+**17.12.2026 – Repo für die Veröffentlichung vorbereitet (weiterhin privat):** Vollständige Sicherung vorab angelegt, alle versionierten Dateien von persönlichen Spuren (lokaler Benutzername, PC-Name, private Pfade, Vorname) gesäubert und durch neutrale Platzhalter ersetzt (`realtechamar` bleibt). Gesamter Git-Verlauf auf Geheimnisse und historische Spuren geprüft (0 echte Geheimnisse, 0 private E-Mails/Telefonnummern; Verlaufs-Statistik im Abschlussbericht), `LICENSE` (MIT) und `README.md` (5 Plattformen, Datenschutz «Alle Daten bleiben lokal», «Lernkarten» statt «Karteikarten») geprüft. Version `1.0.0` mit allen 6 Installationspaketen inkl. Arch/CachyOS-Paket bleibt unverändert bereit. **Manuell offen:** Entscheiden, ob der Git-Verlauf unverändert bleibt, und das Repo selbst auf «Public» stellen (siehe **«Nächste Schritte (manuell)»**).
 
 Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 
@@ -80,7 +80,7 @@ Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
   allen Geräten nicht mehr. Es wird keine Datei gelöscht.
 
 ### Eigene Lerninhalte mitliefern
-- `lerninhalte/`: Ordner für Amars Lerndateien, MP3 und Bilder, mit Anleitung. Zurzeit leer. Redmans 17 Lektionen sind
+- `lerninhalte/`: Ordner für eigene vorinstallierte Lerndateien, MP3 und Bilder, mit Anleitung. Zurzeit leer. Redmans 17 Lektionen sind
   entfernt (im Git-Verlauf noch zu finden).
 - `src/lesson-prepare.ts` prüft den Ordner beim Bauen und ordnet Audios und Bilder zu. Fehler brechen den Bau ab.
 - `src/lessons.ts` kopiert alles beim ersten Start in den Datenordner. Korrigiert ein Update eine Datei, wird sie
@@ -188,7 +188,7 @@ Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
 - **Tests (TDD):** 6 neue Node-Tests (`tests/export.test.ts`, inkl. Export→Import-Roundtrip, CSV-Sonderzeichen, Zip-Slip und
   7-Tage-Export-Erinnerung; gesamt 80/80 grün), 16/16 Rust-Tests, `npm run build` (119 kB Start-Bundle).
 
-### Stufe 2 · A3 Android-Signatur (vorbereitet, wartet auf Amars Secrets, 13.12.2026)
+### Stufe 2 · A3 Android-Signatur (vorbereitet, wartet auf eigene Secrets, 13.12.2026)
 - `.github/workflows/apps.yml` signiert bereits automatisch mit `ANDROID_KEYSTORE` und `ANDROID_KEYSTORE_PASSWORD`
   (`zipalign -P 16` + `apksigner`), sobald die Secrets angelegt sind (aktuell noch keine GitHub-Secrets hinterlegt).
 - `README.md` ergänzt um den Windows-PowerShell-Befehl für `gh secret set` sowie die klare 4-Schritte-Migration beim
@@ -282,7 +282,7 @@ Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
   Tabs unten ohne Überlauf). Heatmap-Spaltenbreite direkt nachgebessert.
 
 ### Stufe 2 · Layout v2: Bibliothek mit Ordnern & `material/`-Migration (Schritt 10, Helios, 13.12.2026)
-- **Abwärtskompatible Erweiterung (`src/material.ts`, `src/library.ts`, `tests/material.test.ts` – von Amar freigegeben):**
+- **Abwärtskompatible Erweiterung (`src/material.ts`, `src/library.ts`, `tests/material.test.ts` – freigegeben):**
   - Bestehendes `material/<id>.json` bleibt 100 % lesbar und wird automatisch in die 4 Standardordner einsortiert
     (YouTube-URL → «YouTube-Links», andere URL → «Websites», MP3/WAV → «Audio», Rest → «Dateien»).
   - Optionales Feld `folder?: string` für manuelles Verschieben; `path: []` erlaubt eigenständige Bibliotheks-Einträge.
@@ -340,7 +340,7 @@ Regeln und Reihenfolge stehen in [AGENTS.md](AGENTS.md).
   Ziel `< 150 MB` im Betrieb wird selbst mit 2000 Karten deutlich eingehalten (rund 17 MB sparsamer als v0.1.0 dank
   Code-Splitting für KaTeX und `highlight.js`).
 - **Doku für neue Nutzer:** `README.md` (Installation inkl. SmartScreen-Hinweis, Erste Schritte, Datenschutz: alles lokal)
-  und `src/info-view.ts` poliert. `lerninhalte/` bleibt leer (eigene Inhalte legt Amar selbst hinein).
+  und `src/info-view.ts` poliert. `lerninhalte/` bleibt leer (eigene Inhalte können manuell ergänzt werden).
 - **Tests & CI:** 101/101 Node-Tests, 16/16 Rust-Tests, `npx tsc --noEmit`, `npm run build`, Browser-Prüfung (Warm-up,
   Prüfungsplan, Aufholmodus, Info `1.0.0-rc.1`, 0 Konsolenfehler). Alle vier Linux-Tests (Ubuntu 24.04/26.04 & Xubuntu
   24.04/26.04) grün im Lauf [49167736830](https://github.com/realtechamar/Amky/actions/runs/49167736830); zusätzlich
@@ -451,7 +451,7 @@ Alle vier Dateien in `Recherche/` wurden ausgewertet und gezielt auf passende, s
 - **Build-Skript (`scripts/build-pwa.ts`, `npm run build:pwa`):**
   - Prüft zuerst, dass `lerninhalte/` leer ist (keine privaten Dateien öffentlich), baut `dist/` und erzeugt `pwa-dist/` fertig für Cloudflare Pages Direct Upload (in `.gitignore`, bleibt lokal auf Platte bereit).
   - Schreibt `pwa-dist/_headers` mit strenger PWA-CSP (`default-src 'self'`, `script-src 'self'`, `img-src`/`media-src`/`frame-src 'self' blob:`, `frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy` (ohne Kamera/Mikrofon/Standort/Payment/USB), `X-Frame-Options: DENY` und `Cache-Control: no-cache` für `/sw.js`.
-- **Anleitung für Amar (`design/pwa-veroeffentlichen.md`):** Einfache Schritt-für-Schritt-Anleitung für Cloudflare Pages Konto, Direct Upload von `pwa-dist/`, Safari → «Zum Home-Bildschirm» und Flugmodus-/Export-Test.
+- **PWA-Anleitung (`design/pwa-veroeffentlichen.md`):** Einfache Schritt-für-Schritt-Anleitung für Cloudflare Pages Konto, Direct Upload von `pwa-dist/`, Safari → «Zum Home-Bildschirm» und Flugmodus-/Export-Test.
 - **Live-CSP- & Offline-Prüfung (Chromium gegen lokalen `_headers`-Server auf Port 1431):**
   - Online-Start mit aktiver Cloudflare-CSP + Fehlerprotokoll-Test («Fehler melden»): **0 CSP-Verstösse**, **0 Konsolenfehler**.
   - Nach komplettem Beenden des Servers: Reload von `http://localhost:1431/` lieferte **HTTP 200 komplett offline aus dem Service-Worker-Cache**, Navigation zu Start/Info/Einstellungen mit **0 CSP-/Konsolenfehlern** bestanden.
@@ -464,7 +464,7 @@ Alle vier Dateien in `Recherche/` wurden ausgewertet und gezielt auf passende, s
   - Im `android-test` liefen Start, Schriftgrössen-Wechsel + Zurück, JSON-/MP3-Import, Karten, Fortschritt und Ebenen-Zurück grün; beim Scrollen zur Kachel `♪ Audio` lag diese noch hinter der festen unteren Tab-Leiste, sodass der Tipp das «Bibliothek»-Tab traf (`scripts/android-test.py` in `reach()` auf `pos[1] < 2000` korrigiert).
 - **Lokal fertig gebaut:** `pwa-dist/` (direkt bereit für Cloudflare Pages Direct Upload), `Amky_1.1.0-rc_iPhone-PWA.zip` und `Amky_1.1.0-rc_Windows-Setup.exe`.
 - **Pre-Release aktualisiert:** [v1.1.0-rc](https://github.com/realtechamar/Amky/releases/tag/v1.1.0-rc) enthält jetzt alle vier finalen Dateien mit v1.1 + Schritten 16–20 (`Amky_1.1.0-rc_Windows-Setup.exe`, `Amky_1.1.0-rc_Android.apk`, `Amky_1.1.0-rc_amd64.deb`, `Amky_1.1.0-rc_iPhone-PWA.zip`).
-- **Anleitungen ergänzt:** Vollständige Schritte für iPhone-PWA (Cloudflare Pages) und Android-APK (privates Repo + Schlüsselwechsel-Warnung) unter **«Für Amar»** und in `design/pwa-veroeffentlichen.md`.
+- **Anleitungen ergänzt:** Vollständige Schritte für iPhone-PWA (Cloudflare Pages) und Android-APK (Schlüsselwechsel-Warnung) unter **«Nächste Schritte (manuell)»** und in `design/pwa-veroeffentlichen.md`.
 
 ### v1.1.0 Vorbereitung · Schritt 1: MIT-Lizenz & README (16.12.2026)
 - **Lizenz ergänzt:** `LICENSE` (MIT, Copyright 2026 realtechamar) im Repo-Root sowie `license`-Felder in `package.json` und `src-tauri/Cargo.toml` eingetragen; Ubuntu-Schriftarten bleiben separat unter `src/schrift/LICENCE.txt` (Ubuntu Font Licence 1.0).
@@ -500,35 +500,41 @@ Alle vier Dateien in `Recherche/` wurden ausgewertet und gezielt auf passende, s
 - **4. README & Release-Notes `1.0.0`:** Release-Notes in `.github/workflows/release.yml` frisch für `1.0.0` geschrieben (19 Zeilen, ohne Verweise auf v1.1/rc/frühere Versionen); `README.md` mit direktem Link auf `releases/latest` und gleichem Ablauf für Ubuntu/Xubuntu (`sudo apt install ./Amky_1.0.0_amd64.deb`) und Arch/CachyOS (`sudo pacman -U ./Amky_1.0.0_x86_64.pkg.tar.zst`, AppImage als Alternative).
 - **5. Prüfung:** **140/140 Node-Tests**, `npx tsc --noEmit` (0 Fehler), **17/17 Rust-Tests (`--locked`)**, `npm audit --omit=dev` (0), `cargo audit` (0, 411 Crates), `npm run build:pwa` (v1.0.0) sowie Live-Browser-Test (`vite preview` Port 1434: «Beispiel»-Markierung auf allen 3 Kacheln & Themenseite, Quiz akzeptiert `-x+3` als Richtig, Löschen von `CODESYS-Guide` bleibt nach Reload gelöscht, Info zeigt `1.0.0`, 0 Konsolenfehler) bestanden. Android-Schlüssel, Secrets, `material/`/`fortschritt/` und bestehende Releases/Tags blieben unberührt; Bau nicht gestartet, nichts veröffentlicht.
 
+### Vorbereitung für die Veröffentlichung (17.12.2026)
+- **Aktuelle Dateien gesäubert:** Alle 18 betroffenen versionierten Dateien (`AGENTS.md`, `FORTSCHRITT.md`, `design/`, `scripts/android-schluessel.ps1`, `.agents/skills/uebergabe/SKILL.md`, `src-tauri/src/storage.rs`, `tests/error-log.test.ts`) von lokalen Benutzernamen, PC-Namen, privaten Pfaden und Vornamen befreit und durch neutrale Platzhalter (`<Benutzer>`, `<PC>`, `<Projektordner>`, `MeinPC-Windows`, `beispiel`) ersetzt; der GitHub-Name `realtechamar` blieb unverändert.
+- **Geheimnis- & Verlaufsprüfung:** Kompletter Stand und alle 90 Commits auf Passwörter, Tokens, API-Keys, `.jks`/`.keystore`/`.pem`/`.env` und Base64-Blöcke geprüft (0 echte Geheimnisse; Verlauf unverändert gelassen, kein Force-Push).
+- **Öffentliche Dateien geprüft:** `LICENSE` (MIT) und `README.md` (Installation für Windows, Ubuntu/Xubuntu, Arch/CachyOS, Android und iPhone-PWA; Datenschutz-Hinweis «Alle Daten bleiben lokal»; «Karteikarten» durchgehend durch «Lernkarten» ersetzt).
+
 ## Läuft gerade
 
-**Bereit für Amars offiziellen Release `v1.0.0`:** Alles ist lokal und in der Sicherheits-CI geprüft, committed und gepusht. Es fehlt nur noch Amars Start des Release-Baus, Kurztest, «Publish release» und das Aufräumen der alten Test-Releases/Tags (siehe **«Für Amar»**).
+**Bereit für die Veröffentlichung (Repo bleibt bis zur manuellen Umstellung privat):** Alle aktuellen Dateien sind gesäubert, Tests und Sicherheits-Checks grün, alles sauber committed und normal gepusht.
 
 ## Als Nächstes
 
-Amars offizieller Launch von **`v1.0.0`** nach den 7 Schritten unter **«Für Amar»**.
+1. Nach Prüfung des Berichts entscheiden, ob der bestehende Git-Verlauf unverändert bleibt.
+2. Repo manuell auf GitHub auf **Public** stellen (und Release `v1.0.0` falls noch nicht geschehen nach den Schritten unten abschliessen).
 
 ## Entscheidungen
 
 - **A2 ZIP-Export & Medien:** Verknüpfte Bilder werden im Amky-ZIP immer mitgepackt; Audio-Dateien sind per Checkbox optional zuschaltbar (Standard aus, damit Exporte klein bleiben). Anki-CSV nutzt UTF-8 ohne BOM, Semikolon und RFC-4180-Quoting.
 - **A2 Export-Datum:** Der Zeitpunkt des letzten Exports wird lokal in `localStorage` (`amky-letzter-export`) gemerkt (Basis für die 7-Tage-Erinnerung in A4).
 - **Geräte-Einstellungen (`src/preferences.ts`):** Vier Bewertungsstufen, Tagesziel (B3), Warm-up an/aus (B2) und Prüfungsdaten liegen lokal in `localStorage` (`amky-einstellungen-v1`), damit das Fortschrittsformat `amky-fortschritt-v1` unverändert bleibt.
-- **Bibliothek-Ordner (`material/` – von Amar freigegeben):** Optionales `folder?: string` und `path: []` in `amky-material-v1` sowie `material/ordner-<id>.json` (`amky-ordner-v1`) für eigene (auch leere) Ordner; Syncthing-sicher und 100 % abwärtskompatibel.
-- **Isolierte Umgebungsvariable `AMKY_CONFIG_DIR` (Rust):** Erlaubt isolierte Release-Tests und RAM-Messungen in Temp-Ordnern, ohne `C:\Users\amarm\LernApp` oder `%APPDATA%` anzufassen; im normalen Betrieb wirkungslos.
+- **Bibliothek-Ordner (`material/` – freigegeben):** Optionales `folder?: string` und `path: []` in `amky-material-v1` sowie `material/ordner-<id>.json` (`amky-ordner-v1`) für eigene (auch leere) Ordner; Syncthing-sicher und 100 % abwärtskompatibel.
+- **Isolierte Umgebungsvariable `AMKY_CONFIG_DIR` (Rust):** Erlaubt isolierte Release-Tests und RAM-Messungen in Temp-Ordnern, ohne `<Benutzerordner>\LernApp` oder `%APPDATA%` anzufassen; im normalen Betrieb wirkungslos.
 - **Versionsnummer `1.0.0` (erster offizieller Release):** In `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `src-tauri/tauri.conf.json`, `README.md`, Anleitungen und Workflow synchron gesetzt; aktive Dateien haben keine `1.1.x`-Verweise mehr (nur der historische Verlauf in `FORTSCHRITT.md` und alte Auftragsdateien bleiben zur Nachvollziehbarkeit erhalten).
 - **Tippen-Fortschritt (`amky-tippen-v1` in `localStorage`):** WPM und Genauigkeit pro Tag werden lokal gespeichert, damit `amky-fortschritt-v1` (Syncthing-Format) unverändert bleibt.
 - **`AGENTS.md` vs. `lerninhalte/ANLEITUNG.md`:** `AGENTS.md` bleibt kompakt (8 Grundregeln); die vollständige Doku für `lernapp-v1` inkl. optionalem `script` und `typing` steht in `lerninhalte/ANLEITUNG.md` und `design/ki-anleitung.md`.
 - **Schritt 16 `cargo audit` (`RUSTSEC-2026-0543`):** Einziger Hinweis ist eine rein informative `unmaintained`-Warnung für die transitive Tauri-Abhängigkeit `chrono 0.4.46` (keine Sicherheitslücke, kein Upstream-Update). In `.github/workflows/security.yml` explizit über `--ignore RUSTSEC-2026-0543` dokumentiert; alle echten Schwachstellen lassen die CI sofort fehlschlagen.
 - **Schritt 17 Zip-Bomben-Schutz (`src/limits.ts`):** Prüft die Central-Directory-Header (Anzahl Dateien ≤ 5000, unkomprimierte Summe ≤ 500 MB) schon vor `fflate.unzipSync` und prüft beim Entpacken zusätzlich die real entpackten Bytes (schützt auch gegen manipulierte Header).
 - **Schritt 18 Fehlerprotokoll (`amky-fehlerprotokoll-v1` in `localStorage`):** Bewusst lokal im Browser-/WebView-Speicher statt im Datenordner `LernApp`, damit weder `amky-fortschritt-v1` geändert noch Geräte-Logs über Syncthing vermischt werden.
-- **Schritt 19 `pwa-dist/` in `.gitignore`:** Bleibt nach `npm run build:pwa` lokal im Projektordner für Amars Direct Upload liegen und wird zusätzlich als `Amky_1.0.0_iPhone-PWA.zip` ans Release gehängt, müllt aber das Git-Repo nicht mit Build-Artefakten zu. `_headers` wird bewusst nach dem Service-Worker-Build geschrieben, damit `sw.js` nie versucht, `_headers` (eine reine Cloudflare-Steuerdatei) zu cachen.
+- **Schritt 19 `pwa-dist/` in `.gitignore`:** Bleibt nach `npm run build:pwa` lokal im Projektordner für den Cloudflare-Direct-Upload liegen und wird zusätzlich als `Amky_1.0.0_iPhone-PWA.zip` ans Release gehängt, müllt aber das Git-Repo nicht mit Build-Artefakten zu. `_headers` wird bewusst nach dem Service-Worker-Build geschrieben, damit `sw.js` nie versucht, `_headers` (eine reine Cloudflare-Steuerdatei) zu cachen.
 - **Launch-Sicherheit (`release.yml`, `apps.yml`, `android-schluessel.ps1`):** Kein Testschlüssel-Rückfall mehr (fehlende Secrets brechen den Android-Bau sofort ab); `release.yml` legt ausschliesslich ein Draft-Release an und überschreibt keine bereits veröffentlichte Version (verhindert Schleife beim Klicken auf «Publish»). `android-schluessel.ps1` nutzt `PKCS12`, `-storepass:env` und exaktes UTF-8-Stdin ohne CRLF für `gh secret set`. Zusätzliche Härtung in `src/text.ts` (`..` in Bildpfaden abgelehnt) und `src/storage-web.ts` (`.svg`-Material als Download).
 - **Arch-Paket, «Beispiel»-Markierung & Quiz-Toleranz (`1.0.0`):**
   - Arch-Paket (`Amky_1.0.0_x86_64.pkg.tar.zst`) wird im `archlinux:latest`-Container über nicht-root `builder` mit `makepkg` (`options=('!strip' '!debug')`, `depends=('webkit2gtk-4.1' 'gtk3')`) aus der Ubuntu-22.04-Release-Binary (älteste glibc → läuft auf neuerer Arch-glibc) gebaut und direkt per `pacman -U` + `ldd` geprüft.
   - Die Markierung **«Beispiel»** erkennt die mitgelieferten Beispielthemen an ihren `beispiel-*`-IDs (ohne Formatänderung); spätere eigene vorinstallierte Themen in `lerninhalte/` erhalten nur «Vorinstalliert».
   - `isCommandQuestion` (`src/quiz.ts`) prüft Befehle (Slash-Befehle `/...`, CLI-Flags ab 2-stelligem Befehlsnamen wie `ls -a` / `chmod +x`, oder Befehlsfragen ohne `=`/`^`) weiterhin gross-/kleinschreibungsstreng mit Worttrennung; bei Formeln und Begriffen werden Leerzeichen und Gross-/Kleinschreibung ignoriert (z. B. `-x+3` == `-x + 3`).
 
-## Für Amar
+## Nächste Schritte (manuell)
 
 ### Anleitung für den offiziellen Release `v1.0.0` (7 Schritte)
 1. **Release-Bau starten:**
@@ -549,9 +555,8 @@ Amars offizieller Launch von **`v1.0.0`** nach den 7 Schritten unter **«Für Am
 6. **Alte Releases und Tags löschen:** Danach auf GitHub unter **Releases** und **Tags** alle alten Stände entfernen (`v1.1.1`- und `v1.1.0`-Entwurf, `v1.1.0-rc`, `v1.0.0-rc` sowie alle `v0.x`).
 7. **iPhone-PWA aktualisieren (optional):** `Amky_1.0.0_iPhone-PWA.zip` entpacken (oder lokalen Ordner `pwa-dist/` nehmen) und nach [design/pwa-veroeffentlichen.md](design/pwa-veroeffentlichen.md) bei Cloudflare Pages hochladen.
 
-### Funde persönlicher Daten aus dem Sicherheitscheck (nichts gelöscht, für später vor einem Öffentlichstellen)
-- **Keine Geheimnisse / Adressen / Telefonnummern / privaten E-Mails / echten Lerndaten:** Alle Commits nutzen nur `users.noreply.github.com`, `lerninhalte/` enthält nur `ANLEITUNG.md` und die 3 selbst geschriebenen, öffentlichen Beispielthemen.
-- **Lokale Spuren (aktuell im privaten Repo unkritisch, vor einem späteren Public-Switch bereinigen):** Windows-Benutzername `amarm` bzw. Pfade `C:\Users\amarm\...` (`AGENTS.md`, `FORTSCHRITT.md`, `design/auftrag-v1.1.md`, `design/pwa-veroeffentlichen.md`, `design/archiv/fahrplan.md`, `design/archiv/stufe-2.md`, `tests/error-log.test.ts`), PC-Name `LNVAMAR` (`src-tauri/src/storage.rs` Kommentar, `FORTSCHRITT.md`, `design/layout-v2-entwurf.html`, `design/startseite-entwurf.dc.html`) sowie Vorname «Amar» in Doku-Dateien und älteren Release-Notes.
+### Datenschutz-Status der aktuellen Dateien
+- **Aktuelle Dateien sind sauber:** Keine Geheimnisse, keine Adressen, Telefonnummern oder privaten E-Mails, keine echten Lerndaten und keine lokalen Benutzer- oder PC-Namen mehr in den versionierten Dateien (`lerninhalte/` enthält nur `ANLEITUNG.md` und die 3 selbst geschriebenen, öffentlichen Beispielthemen; alle Commits nutzen nur `users.noreply.github.com`).
 
 ## Zu prüfen
 
@@ -567,7 +572,7 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
 - **Gerätename schon vergeben:** Gibt es für einen Namen schon eine Fortschrittsdatei, fragt die App, ob sie
   zu diesem Gerät gehört. Erkannt wird das nur, wenn die Datei schon synchronisiert ist.
 - **Gerät umbenennen:** Die alte Fortschrittsdatei bleibt liegen und zählt weiter mit. Das gilt auch für
-  Dateien von früher, die nur nach dem Computer heissen (z. B. `LNVAMAR.json`).
+  Dateien von früher, die nur nach dem Computer heissen (z. B. `<PC>.json`).
 - **Beschädigte eigene Fortschrittsdatei:** Lernkarten starten dann nicht, damit nichts überschrieben wird.
 - **Richtungen** haben getrennte Wiederholungspläne. Vor jeder Runde wählt man, welche Seite zuerst kommt.
 - **FSRS-6 in ganzen Tagen**, ohne Lernschritte im Minutenbereich. ts-fsrs 6 bietet auch FSRS-7, das aber
@@ -725,7 +730,7 @@ Entscheidungen, die Redman ohne Rückfrage getroffen hat:
   Startwerte: Median aus drei Messungen, der Rest je eine Messung mit offenem Debug-Port. Das Ziel von 150 MB
   wird nach dem Start erreicht, bei Benutzung nicht. Den grössten Teil braucht der Grafikprozess von WebView2
   (80 bis 141 MB). Ohne Grafikbeschleunigung wären es 81 bis 104 MB, dafür mehr CPU.
-  **Entscheid von Amar: Die Grafikbeschleunigung bleibt an.**
+  **Entscheid: Die Grafikbeschleunigung bleibt an.**
 - **Audio streamen (später):** Heute liegt die ganze MP3-Datei im RAM. Vorschlag: das Asset-Protokoll von Tauri
   (`protocol-asset`), freigegeben nur für `audio/` im Datenordner, dann lädt der Player Stücke von höchstens 1 MB.
   Lohnt sich bei langen Audios. Unter Linux braucht es das GStreamer-Modul, das Tauri ab 2.13.0 beim Bauen lädt.

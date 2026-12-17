@@ -548,7 +548,7 @@ fn existing_progress(dir: &Path, name: &str) -> Option<String> {
     })
 }
 
-/// Computername plus Betriebssystem, z. B. „LnvAmar-Windows“ oder „IdeaPad-Xubuntu“
+/// Computername plus Betriebssystem, z. B. „MeinPC-Windows“ oder „IdeaPad-Xubuntu“
 fn suggested_name() -> String {
     let system = if cfg!(windows) {
         "Windows".into()
@@ -801,7 +801,7 @@ mod tests {
 
     #[test]
     fn device_names_become_file_names() {
-        assert_eq!(check_device_name(" LnvAmar-Windows ").unwrap(), "LnvAmar-Windows");
+        assert_eq!(check_device_name(" MeinPC-Windows ").unwrap(), "MeinPC-Windows");
         for bad in ["", "  ", "a/b", "..", "PC.", "con"] {
             assert!(check_device_name(bad).is_err(), "{bad}");
         }

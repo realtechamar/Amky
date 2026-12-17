@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-Erstellt Amars eigenen Android-Signaturschluessel ausserhalb des Repos,
+Erstellt einen eigenen Android-Signaturschluessel ausserhalb des Repos,
 speichert ihn als GitHub-Secrets fuer realtechamar/Amky und startet den Release-Bau.
 Das Passwort wird nie ausgegeben und in keine Datei im Projekt geschrieben.
 #>

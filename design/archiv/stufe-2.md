@@ -1,13 +1,13 @@
 # Stufe 2: Amky reisetauglich und lernwirksam machen (Helios)
 
-Frist: 2 Tage, danach reist Amar. **Helios programmiert, Redman nur bei Bedarf und nie gleichzeitig.**
+Frist: 2 Tage (vor Abreise). **Helios programmiert, Redman nur bei Bedarf und nie gleichzeitig.**
 Teamleitung und Prüfung: Claude. Vorher lesen: AGENTS.md, FORTSCHRITT.md, design/README.md.
 
 ## Unverletzliche Regeln
-- Amars echte Daten in `C:\Users\amarm\LernApp` **nie löschen, nie verschieben, nie zum Testen benutzen.**
+- Echte Daten in `<Benutzerordner>\LernApp` **nie löschen, nie verschieben, nie zum Testen benutzen.**
   Tests nur mit `testdaten/` oder einem frischen Temp-Ordner.
 - Löschen nur mit festen, vollständigen Pfaden im Projektordner (Ausnahme: Backup-Rotation, siehe A1).
-- Keine Passwörter, Keystores oder Schlüssel in Repo, Chat oder Logs. Amar trägt sie selbst ein.
+- Keine Passwörter, Keystores oder Schlüssel in Repo, Chat oder Logs. Secrets werden nur lokal eingetragen.
 - Bestehende lernapp-v1-Dateien und Fortschrittsdateien müssen unverändert weiter funktionieren.
 - Neue Abhängigkeiten nur nach Rückfrage (Ausnahme: ein kleines ZIP-Modul, falls nötig, z. B. `fflate`).
 
@@ -21,7 +21,7 @@ Teamleitung und Prüfung: Claude. Vorher lesen: AGENTS.md, FORTSCHRITT.md, desig
 
 ## Meilenstein Tag 1: Release v0.2.0 nur mit A
 A ist das Wichtigste. **Ende Tag 1 wird v0.2.0 gebaut und veröffentlicht**, auch wenn B noch fehlt.
-So hat Amar sicher eine reisetaugliche Version.
+So steht sicher eine reisetaugliche Version bereit.
 
 ### A1 Automatische Backups
 - Beim Start und danach höchstens 1× pro Tag: datierte Kopie von `inhalte/` und `fortschritt/` (ohne Audio, ohne Material).
@@ -39,16 +39,16 @@ So hat Amar sicher eine reisetaugliche Version.
 - iPhone: Export über «Teilen» in die Dateien-App.
 
 ### A3 Android mit eigenem Schlüssel
-- Signieren über GitHub-Secrets (Amar legt den Keystore und die Secrets selbst an, Anleitung in README).
+- Signieren über GitHub-Secrets (Keystore und Secrets werden lokal selbst angelegt, Anleitung in README).
 - **Wichtig:** Der Wechsel vom bisherigen Schlüssel erzwingt einmal Deinstallieren = Datenverlust auf dem Handy.
-  Darum in «Für Amar» klar schreiben: zuerst exportieren, dann deinstallieren, neue APK installieren, importieren.
+  Darum unter «Nächste Schritte» klar schreiben: zuerst exportieren, dann deinstallieren, neue APK installieren, importieren.
 - Danach: Update über die alte APK ohne Datenverlust prüfen (zwei Builds mit gleichem Schlüssel).
 
 ### A4 iPhone-PWA
 - `navigator.storage.persist()` anfragen und Ergebnis in den Einstellungen anzeigen.
 - Hinweis in der App (nur iOS): «Daten liegen nur in Safari. Regelmässig exportieren.» plus gut sichtbarer Export-Knopf.
 - Erinnerung in der App, wenn der letzte Export älter als 7 Tage ist (nur Hinweis, kein Push).
-- Blocker: Amar muss die HTTPS-Adresse (Cloudflare Pages oder Netlify) wählen. Ohne sie läuft die PWA nicht.
+- Blocker: HTTPS-Adresse (Cloudflare Pages oder Netlify) muss gewählt werden. Ohne sie läuft die PWA nicht.
 
 ### A5 Offline-Test
 - Desktop und Android im Flugmodus: Start, Lernkarten, Quiz, Audio, Backup, Export.
@@ -77,4 +77,4 @@ So hat Amar sicher eine reisetaugliche Version.
 
 ## Abschluss
 Nach jedem Punkt: Tests grün, FORTSCHRITT.md aktualisieren, committen. Am Ende Installer, APK und PWA neu bauen,
-GitHub-Release, in FORTSCHRITT.md «Für Amar» aktualisieren (Checkliste vor der Reise), dann /uebergabe.
+GitHub-Release, in FORTSCHRITT.md «Nächste Schritte» aktualisieren (Checkliste vor der Reise), dann /uebergabe.

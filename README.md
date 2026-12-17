@@ -1,10 +1,10 @@
 # Amky
 
-Offline-Lern-App für Karteikarten (FSRS-6 & Active Recall), Quiz, Prüfungsmodus, Tippen, Audio/Vorlesen, Pomodoro-Fokus-Timer, kurze Denkspiele und persönliche Lernunterlagen – ohne Konto, ohne Werbung, ohne Cloud.
+Offline-Lern-App für Lernkarten (FSRS-6 & Active Recall), Quiz, Prüfungsmodus, Tippen, Audio/Vorlesen, Pomodoro-Fokus-Timer, kurze Denkspiele und persönliche Lernunterlagen – ohne Konto, ohne Werbung, ohne Cloud.
 
 ## Datenschutz & Sicherheit: Alles bleibt lokal
 
-- **Kein Konto, kein Login, kein Tracking:** Amky sendet keine Daten an einen Server. Auch das lokale Fehlerprotokoll bleibt auf dem Gerät und wird nur auf Wunsch per **«Fehler melden»** in die Zwischenablage kopiert.
+- **Kein Konto, kein Login, kein Tracking:** Alle Daten bleiben lokal auf deinem Gerät – Amky sendet keine Daten an einen Server. Auch das lokale Fehlerprotokoll bleibt auf dem Gerät und wird nur auf Wunsch per **«Fehler melden»** in die Zwischenablage kopiert.
 - **Sichtbare Dateien:** Auf Windows, Linux und Android liegen deine Themen, Unterlagen und Lernstände als offene JSON-Dateien im Ordner `LernApp/` (in den Einstellungen frei wählbar).
 - **Synchronisation ohne Konflikte:** Jedes Gerät schreibt ausschliesslich seine eigene Fortschrittsdatei (`fortschritt/<Gerätename>.json`) – ideal für [Syncthing](https://syncthing.net/).
 - **Automatische Backups & Import-Schutz:** Einmal täglich legt Amky eine ZIP-Sicherung von `inhalte/` und `fortschritt/` ausserhalb von `LernApp/` an (die letzten 14 bleiben erhalten). Vor jedem Wiederherstellen wird zuerst ein Sicherheits-Backup erstellt; beim Import schützen Grössenlimits und Zip-Bomben-Prüfungen vor beschädigten oder überlangen Dateien.
@@ -32,7 +32,7 @@ Alle 6 Installationspakete findest du direkt unter **[GitHub Releases (neueste V
     ./Amky_1.0.0_x86_64.AppImage
     ```
     *(Falls FUSE nicht aktiv ist, alternativ mit `APPIMAGE_EXTRACT_AND_RUN=1 ./Amky_1.0.0_x86_64.AppImage` starten.)*
-- **Android:** `Amky_1.0.0_Android.apk` aufs Handy laden (bei privatem Repo im Handy-Browser bei GitHub anmelden oder per Kabel/Dateiübertragung vom PC kopieren), antippen und die Installation aus dieser Quelle erlauben.
+- **Android:** `Amky_1.0.0_Android.apk` aufs Handy herunterladen (oder per Kabel/Dateiübertragung vom PC kopieren), antippen und die Installation aus dieser Quelle erlauben.
 - **iPhone / iPad (PWA):** Den Inhalt von `Amky_1.0.0_iPhone-PWA.zip` (Ordner `pwa-dist/` inkl. `_headers`) über Cloudflare Pages hosten (Anleitung: [design/pwa-veroeffentlichen.md](design/pwa-veroeffentlichen.md)) und die Adresse in Safari öffnen → **Teilen → Zum Home-Bildschirm** → Amky danach immer vom Home-Bildschirm starten. Auf iOS liegen die Daten lokal im Browser – bitte regelmässig über **Einstellungen → Export** sichern.
 
 ## Erste Schritte
@@ -41,7 +41,7 @@ Alle 6 Installationspakete findest du direkt unter **[GitHub Releases (neueste V
 2. **Themen erstellen oder importieren:**
    - **Mit KI erstellen (ohne API-Schlüssel):** Thema oder Lernstoff eingeben → ChatGPT, Claude, Gemini oder deinen eigenen KI-Link (Custom GPT / Gemini-Gem unter Einstellungen) öffnen → KI-Antwort einfügen → automatische JSON-Erkennung & Direkt-Import. Zusätzlich steht ein **sokratischer KI-Tutor-Prompt** für geführte Leitfragen bereit.
    - **Von Hand / Datei-Import:** Unter **+ Erstellen / Import** eigene Kapitel im Editor schreiben oder `.json`-/`lernapp-v1`-Dateien, `.zip`-Exporte, Audios (MP3/WAV) und Bilder importieren.
-3. **Lernen:** Öffne ein Thema → Unterthema → Kapitel und wähle aus allen 10 Modi: **Karteikarten** (FSRS-6 & optionales Active-Recall-Tippen), **Quiz**, **Prüfung** (Klausur-Simulation mit Zeitlimit), **Mix**, **Audio** (inkl. Direkt-Upload, **«Vorlesen lassen»** und **«Studio-Audio erstellen»**), **Memory**, **Lückentext**, **Tippen** (wie keybr mit Live-WPM & Genauigkeit), **Ranked** oder **Pomodoro** (globaler Fokus-Timer `◷` in der oberen Leiste).
+3. **Lernen:** Öffne ein Thema → Unterthema → Kapitel und wähle aus allen 10 Modi: **Lernkarten** (FSRS-6 & optionales Active-Recall-Tippen), **Quiz**, **Prüfung** (Klausur-Simulation mit Zeitlimit), **Mix**, **Audio** (inkl. Direkt-Upload, **«Vorlesen lassen»** und **«Studio-Audio erstellen»**), **Memory**, **Lückentext**, **Tippen** (wie keybr mit Live-WPM & Genauigkeit), **Ranked** oder **Pomodoro** (globaler Fokus-Timer `◷` in der oberen Leiste).
 4. **Bibliothek & Fortschritt:** Unter **Bibliothek** ordnest du PDFs, Fotos, Audios, Links und Notizen in Ordnern; unter **Fortschritt** siehst du Beherrschung, 12-Wochen-Kalender, Tagesziel, Tippen-Statistik, kognitives Warm-up, Aufholmodus und Prüfungsplan.
 
 ---

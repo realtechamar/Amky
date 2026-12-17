@@ -7,7 +7,7 @@ Mit diesem Weg öffnest du Amky auf dem **iPhone** (und jedem anderen Browser) o
 2. Wähle links im Menü **Workers & Pages** → **Create** → Reiter **Pages** → **Upload assets** (Direct Upload).
 
 ## 2. Ordner `pwa-dist/` hochladen
-1. Entweder den fertigen Ordner **`pwa-dist/`** aus `C:\Users\amarm\Projekte\lernapp` nehmen (neu bauen mit `npm run build:pwa`) **oder** `Amky_1.0.0_iPhone-PWA.zip` aus dem GitHub-Release entpacken.
+1. Entweder den fertigen Ordner **`pwa-dist/`** aus dem Projektordner nehmen (neu bauen mit `npm run build:pwa`) **oder** `Amky_1.0.0_iPhone-PWA.zip` aus dem GitHub-Release entpacken.
    *(Enthält bereits die fertige App v1.0.0, den Service Worker `sw.js` und die Sicherheitsheader `_headers` mit strenger CSP.)*
 2. Gib bei Cloudflare Pages einen Projektnamen ein, z. B. **`amky`** (daraus wird eine Adresse wie `https://amky.pages.dev`).
 3. Zieh den kompletten Ordner **`pwa-dist/`** (bzw. den entpackten Ordner mit `_headers`) in das Upload-Feld und klicke auf **Deploy site**.
@@ -21,7 +21,7 @@ Mit diesem Weg öffnest du Amky auf dem **iPhone** (und jedem anderen Browser) o
    - Die Home-Bildschirm-App hat einen eigenen, geschützten Speicher (getrennt vom Safari-Tab).
 
 ## 4. Offline & Daten-Test auf dem iPhone
-1. Öffne Amky einmal online über das Home-Bildschirm-Icon und vergib einen Gerätenamen (z. B. `iPhone-Amar`).
+1. Öffne Amky einmal online über das Home-Bildschirm-Icon und vergib einen Gerätenamen (z. B. `Mein-iPhone`).
 2. Schalte den **Flugmodus** ein, schliesse Amky komplett und öffne sie erneut – sie muss sofort offline starten.
 3. Teste einmal **«Erstellen / Import»** (z. B. per KI-Antwort einfügen oder ZIP-Import) sowie **«Einstellungen → Export»** (über «Teilen» in die iPhone-Dateien-App sichern).
 
