@@ -175,6 +175,7 @@ jobs:
 
           pacman -Sy --noconfirm archlinux-keyring
           pacman -Syu --noconfirm base-devel
+          pacman -S --noconfirm --needed webkit2gtk-4.1 gtk3
 
           useradd -m builder
           builddir="/tmp/amky-arch"
@@ -238,15 +239,22 @@ jobs:
           test -s "$pkgfile"
           out="release-arch/Amky_${VERSION}_x86_64.pkg.tar.zst"
           cp "$pkgfile" "$out"
+          chmod 644 "$out"
 
           # Installation direkt im Arch-Container testen
           pacman -U --noconfirm "$out"
           pacman -Qi amky
+          pacman -Ql amky
           test -x /usr/bin/amky
           test -f /usr/share/applications/amky.desktop
+          test -f /usr/share/icons/hicolor/32x32/apps/amky.png
           test -f /usr/share/icons/hicolor/128x128/apps/amky.png
-          ldd /usr/bin/amky
-          if ldd /usr/bin/amky | grep -q "not found"; then
+          test -f /usr/share/icons/hicolor/256x256/apps/amky.png
+          test -f /usr/share/icons/hicolor/512x512/apps/amky.png
+          test -f /usr/share/licenses/amky/LICENSE
+          ldd_out=$(ldd /usr/bin/amky)
+          echo "$ldd_out"
+          if printf '%s\n' "$ldd_out" | grep -q "not found"; then
             echo "::error::Fehlende Bibliothek unter Arch Linux!"
             exit 1
           fi
