@@ -183,6 +183,7 @@ jobs:
           cp linux-binary/amky "$builddir/amky"
           chmod 755 "$builddir/amky"
           cp LICENSE "$builddir/LICENSE"
+          cp NOTICE "$builddir/NOTICE"
           cp src-tauri/icons/32x32.png "$builddir/icon-32.png"
           cp src-tauri/icons/128x128.png "$builddir/icon-128.png"
           cp src-tauri/icons/128x128@2x.png "$builddir/icon-256.png"
@@ -207,7 +208,7 @@ jobs:
           pkgdesc="Offline-Lern-App für Karteikarten (FSRS-6), Quiz, Tippen, Audio und Lernunterlagen"
           arch=('x86_64')
           url="https://github.com/realtechamar/Amky"
-          license=('MIT')
+          license=('GPL-3.0-only')
           depends=('webkit2gtk-4.1' 'gtk3')
           options=('!strip' '!debug')
           source=(
@@ -218,8 +219,9 @@ jobs:
             'icon-256.png'
             'icon-512.png'
             'LICENSE'
+            'NOTICE'
           )
-          sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+          sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
           package() {
             install -Dm755 "\${srcdir}/amky" "\${pkgdir}/usr/bin/amky"
@@ -229,6 +231,7 @@ jobs:
             install -Dm644 "\${srcdir}/icon-256.png" "\${pkgdir}/usr/share/icons/hicolor/256x256/apps/amky.png"
             install -Dm644 "\${srcdir}/icon-512.png" "\${pkgdir}/usr/share/icons/hicolor/512x512/apps/amky.png"
             install -Dm644 "\${srcdir}/LICENSE" "\${pkgdir}/usr/share/licenses/\${pkgname}/LICENSE"
+            install -Dm644 "\${srcdir}/NOTICE" "\${pkgdir}/usr/share/licenses/\${pkgname}/NOTICE"
           }
           EOF
 
@@ -252,6 +255,7 @@ jobs:
           test -f /usr/share/icons/hicolor/256x256/apps/amky.png
           test -f /usr/share/icons/hicolor/512x512/apps/amky.png
           test -f /usr/share/licenses/amky/LICENSE
+          test -f /usr/share/licenses/amky/NOTICE
           ldd_out=$(ldd /usr/bin/amky)
           echo "$ldd_out"
           if printf '%s\n' "$ldd_out" | grep -q "not found"; then
@@ -389,6 +393,8 @@ jobs:
           ### Bekanntes
           - **Windows SmartScreen:** Der Installer ist privat und unsigniert – bei Warnung «Weitere Informationen → Trotzdem ausführen» wählen.
           - **Android-Schlüsselwechsel:** Falls eine frühere Test-Installation auf dem Handy liegt, zuerst alles als Amky-ZIP exportieren → alte App deinstallieren → neue APK installieren → ZIP importieren.
+
+          Lizenz: GNU GPL v3 (\`GPL-3.0-only\`) – Copyright (C) 2026 realtechamar.
           EOF
 
           gh release create "${TAG}" \

@@ -1,0 +1,8 @@
+Amky
+Copyright (C) 2026 realtechamar. Dieses Programm ist freie Software unter der GNU GPL v3.
+
+Der vollständige Lizenztext steht in der Datei LICENSE (GNU General Public License v3.0,
+https://www.gnu.org/licenses/gpl-3.0.txt).
+
+Die lokal eingebundenen Ubuntu-Schriftarten unter src/schrift/ stehen separat unter der
+Ubuntu Font Licence 1.0 (src/schrift/LICENCE.txt).
