@@ -16,6 +16,7 @@ import {
   folderAt,
   foldersIn,
   formatPath,
+  isExampleFolder,
   titles,
   topicOrigin,
   type Folder,
@@ -138,6 +139,7 @@ export function showFolder(place: Place, path: string[]): void {
     element("div", [
       element("h1", folder.name),
       element("span", origin, `etikett ${BADGES[origin]}`),
+      ...(isExampleFolder(folder, lessonIds) ? [element("span", "Beispiel", "etikett beispiel")] : []),
       menuWrap,
     ], "kapitel-titelzeile"),
     element("p", infoParts.join(" · "), "unterzeile"),

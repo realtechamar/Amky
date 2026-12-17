@@ -107,3 +107,34 @@ test("vorinstallierte Beispielthemen in lerninhalte/ sind gültig, konfliktfrei 
   }
   assert.ok(formulaCount >= 20, `Erwartet >= 20 KaTeX-Formeln in Algebra-Regeln, gefunden: ${formulaCount}`);
 });
+
+test("ein gelöschtes Beispielthema taucht beim nächsten Start nicht wieder auf", () => {
+  const files = Object.fromEntries(
+    readdirSync("lerninhalte")
+      .filter((name) => name.endsWith(".json"))
+      .map((name) => [`lerninhalte/${name}`, readFileSync(`lerninhalte/${name}`, "utf8")]),
+  );
+  const { lessons } = prepareLessons(files, []);
+
+  // Erster Start: Alle 3 Beispielthemen werden neu angelegt und in known gemerkt.
+  const known: Record<string, string> = {};
+  const disk = new Map<string, string>();
+  for (const lesson of lessons) {
+    assert.equal(lessonAction(lesson.json, disk.get(lesson.path) ?? null, known[lesson.path]), "create");
+    disk.set(lesson.path, lesson.json);
+    known[lesson.path] = lesson.json;
+  }
+  assert.equal(disk.size, 3);
+
+  // Nutzer löscht CODESYS-Guide
+  const deleted = lessons.find((l) => l.chapter.topic === "CODESYS-Guide")!;
+  disk.delete(deleted.path);
+
+  // Nächster Start: Gelöschtes Beispielthema bleibt weg ("keep"), übrige bleiben unverändert.
+  for (const lesson of lessons) {
+    const saved = disk.get(lesson.path) ?? null;
+    assert.equal(lessonAction(lesson.json, saved, known[lesson.path]), "keep");
+  }
+  assert.equal(disk.has(deleted.path), false);
+  assert.equal(disk.size, 2);
+});

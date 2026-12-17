@@ -48,12 +48,12 @@ test("formatErrorReport erzeugt lesbaren Bericht ohne Benutzernamen und ohne Ler
     message: "Konnte C:\\Users\\beispiel\\LernApp\\x.json nicht speichern",
     time: "2026-12-15T13:00:00.000Z",
   });
-  const report = formatErrorReport(entries, { version: "1.1.0", platform: "Web/PWA" });
-  assert.match(report, /Amky 1\.1\.0/);
+  const report = formatErrorReport(entries, { version: "1.0.0", platform: "Web/PWA" });
+  assert.match(report, /Amky 1\.0\.0/);
   assert.match(report, /Web\/PWA/);
   assert.match(report, /<BENUTZER>\/LernApp\/x\.json/);
   assert.ok(!report.includes("beispiel"));
 
-  const empty = formatErrorReport([], { version: "1.1.0", platform: "Web/PWA" });
+  const empty = formatErrorReport([], { version: "1.0.0", platform: "Web/PWA" });
   assert.match(empty, /Keine Fehler protokolliert/);
 });
