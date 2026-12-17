@@ -7,8 +7,8 @@ Mit diesem Weg öffnest du Amky auf dem **iPhone** (und jedem anderen Browser) o
 2. Wähle links im Menü **Workers & Pages** → **Create** → Reiter **Pages** → **Upload assets** (Direct Upload).
 
 ## 2. Ordner `pwa-dist/` hochladen
-1. Entweder den fertigen Ordner **`pwa-dist/`** aus `C:\Users\amarm\Projekte\lernapp` nehmen (neu bauen mit `npm run build:pwa`) **oder** `Amky_1.1.1_iPhone-PWA.zip` aus dem GitHub-Release entpacken.
-   *(Enthält bereits die fertige App v1.1.1, den Service Worker `sw.js` und die Sicherheitsheader `_headers` mit strenger CSP.)*
+1. Entweder den fertigen Ordner **`pwa-dist/`** aus `C:\Users\amarm\Projekte\lernapp` nehmen (neu bauen mit `npm run build:pwa`) **oder** `Amky_1.0.0_iPhone-PWA.zip` aus dem GitHub-Release entpacken.
+   *(Enthält bereits die fertige App v1.0.0, den Service Worker `sw.js` und die Sicherheitsheader `_headers` mit strenger CSP.)*
 2. Gib bei Cloudflare Pages einen Projektnamen ein, z. B. **`amky`** (daraus wird eine Adresse wie `https://amky.pages.dev`).
 3. Zieh den kompletten Ordner **`pwa-dist/`** (bzw. den entpackten Ordner mit `_headers`) in das Upload-Feld und klicke auf **Deploy site**.
 4. Notiere dir die fertige `https://…pages.dev`-Adresse.

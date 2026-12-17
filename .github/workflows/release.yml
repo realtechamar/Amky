@@ -1,5 +1,5 @@
-# Baut alle fünf Release-Dateien (Windows, Linux .deb & AppImage, Android, iPhone-PWA) und erstellt ein Draft-Release.
-# Start: automatisch bei Tag v* oder manuell (z. B. über scripts/android-schluessel.ps1).
+# Baut alle sechs Release-Dateien (Windows, Ubuntu/Xubuntu .deb, Arch/CachyOS .pkg.tar.zst, AppImage, Android, iPhone-PWA)
+# und erstellt ein Draft-Release. Start: automatisch bei Tag v* oder manuell per workflow_dispatch.
 name: Release bauen (Entwurf)
 on:
   workflow_dispatch:
@@ -104,15 +104,18 @@ jobs:
         run: |
           set -euo pipefail
           VERSION=$(node -p "require('./package.json').version")
-          mkdir -p release-linux
+          mkdir -p release-linux linux-binary
           deb=$(find src-tauri/target/release/bundle/deb -name "*.deb" | head -n 1)
           appimage=$(find src-tauri/target/release/bundle/appimage -name "*.AppImage" | head -n 1)
           test -n "$deb"
           test -n "$appimage"
+          test -x src-tauri/target/release/amky
           cp "$deb" "release-linux/Amky_${VERSION}_amd64.deb"
           cp "$appimage" "release-linux/Amky_${VERSION}_x86_64.AppImage"
           chmod +x "release-linux/Amky_${VERSION}_x86_64.AppImage"
-          ls -la release-linux
+          cp src-tauri/target/release/amky linux-binary/amky
+          chmod +x linux-binary/amky
+          ls -la release-linux linux-binary
       - name: AppImage-Start prüfen
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
@@ -145,6 +148,113 @@ jobs:
           path: |
             release-linux/*.deb
             release-linux/*.AppImage
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-binary
+          path: linux-binary/amky
+          retention-days: 1
+          if-no-files-found: error
+
+  arch:
+    needs: linux
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux-binary
+          path: linux-binary
+      - name: Arch-Paket mit makepkg bauen und mit pacman -U prüfen
+        run: |
+          set -euo pipefail
+          VERSION=$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' package.json | head -n 1)
+          test -n "$VERSION"
+
+          pacman -Sy --noconfirm archlinux-keyring
+          pacman -Syu --noconfirm base-devel
+
+          useradd -m builder
+          builddir="/tmp/amky-arch"
+          mkdir -p "$builddir" release-arch
+          cp linux-binary/amky "$builddir/amky"
+          chmod 755 "$builddir/amky"
+          cp LICENSE "$builddir/LICENSE"
+          cp src-tauri/icons/32x32.png "$builddir/icon-32.png"
+          cp src-tauri/icons/128x128.png "$builddir/icon-128.png"
+          cp src-tauri/icons/128x128@2x.png "$builddir/icon-256.png"
+          cp src-tauri/icons/icon.png "$builddir/icon-512.png"
+
+          cat <<'EOF' > "$builddir/amky.desktop"
+          [Desktop Entry]
+          Name=Amky
+          Comment=Offline-Lern-App für Karteikarten, Quiz und Audio
+          Exec=/usr/bin/amky
+          Icon=amky
+          Terminal=false
+          Type=Application
+          Categories=Education;
+          StartupWMClass=amky
+          EOF
+
+          cat <<EOF > "$builddir/PKGBUILD"
+          pkgname=amky
+          pkgver=${VERSION}
+          pkgrel=1
+          pkgdesc="Offline-Lern-App für Karteikarten (FSRS-6), Quiz, Tippen, Audio und Lernunterlagen"
+          arch=('x86_64')
+          url="https://github.com/realtechamar/Amky"
+          license=('MIT')
+          depends=('webkit2gtk-4.1' 'gtk3')
+          options=('!strip' '!debug')
+          source=(
+            'amky'
+            'amky.desktop'
+            'icon-32.png'
+            'icon-128.png'
+            'icon-256.png'
+            'icon-512.png'
+            'LICENSE'
+          )
+          sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+          package() {
+            install -Dm755 "\${srcdir}/amky" "\${pkgdir}/usr/bin/amky"
+            install -Dm644 "\${srcdir}/amky.desktop" "\${pkgdir}/usr/share/applications/amky.desktop"
+            install -Dm644 "\${srcdir}/icon-32.png" "\${pkgdir}/usr/share/icons/hicolor/32x32/apps/amky.png"
+            install -Dm644 "\${srcdir}/icon-128.png" "\${pkgdir}/usr/share/icons/hicolor/128x128/apps/amky.png"
+            install -Dm644 "\${srcdir}/icon-256.png" "\${pkgdir}/usr/share/icons/hicolor/256x256/apps/amky.png"
+            install -Dm644 "\${srcdir}/icon-512.png" "\${pkgdir}/usr/share/icons/hicolor/512x512/apps/amky.png"
+            install -Dm644 "\${srcdir}/LICENSE" "\${pkgdir}/usr/share/licenses/\${pkgname}/LICENSE"
+          }
+          EOF
+
+          chown -R builder:builder "$builddir"
+          su - builder -c "cd '$builddir' && PKGEXT='.pkg.tar.zst' makepkg -f --noconfirm"
+
+          pkgfile=$(find "$builddir" -maxdepth 1 -name "amky-${VERSION}-*-x86_64.pkg.tar.zst" | head -n 1)
+          test -s "$pkgfile"
+          out="release-arch/Amky_${VERSION}_x86_64.pkg.tar.zst"
+          cp "$pkgfile" "$out"
+
+          # Installation direkt im Arch-Container testen
+          pacman -U --noconfirm "$out"
+          pacman -Qi amky
+          test -x /usr/bin/amky
+          test -f /usr/share/applications/amky.desktop
+          test -f /usr/share/icons/hicolor/128x128/apps/amky.png
+          ldd /usr/bin/amky
+          if ldd /usr/bin/amky | grep -q "not found"; then
+            echo "::error::Fehlende Bibliothek unter Arch Linux!"
+            exit 1
+          fi
+          ls -la release-arch
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-arch
+          path: release-arch/*.pkg.tar.zst
           if-no-files-found: error
 
   android:
@@ -209,7 +319,7 @@ jobs:
           if-no-files-found: error
 
   draft-release:
-    needs: [pwa, windows, linux, android]
+    needs: [pwa, windows, linux, arch, android]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -233,6 +343,7 @@ jobs:
             "release-assets/Amky_${VERSION}_Windows-Setup.exe" \
             "release-assets/Amky_${VERSION}_Android.apk" \
             "release-assets/Amky_${VERSION}_amd64.deb" \
+            "release-assets/Amky_${VERSION}_x86_64.pkg.tar.zst" \
             "release-assets/Amky_${VERSION}_x86_64.AppImage" \
             "release-assets/Amky_${VERSION}_iPhone-PWA.zip"; do
             test -s "$f" || { echo "::error::Fehlende Release-Datei: $f"; exit 1; }
@@ -253,19 +364,23 @@ jobs:
           cat <<EOF > release-notes.md
           ## Amky ${VERSION}
 
-          ### Neues
-          - **3 vorinstallierte Beispielthemen:** «CODESYS-Guide», «Algebra-Regeln» (KaTeX) und «Linux-Bash-Guide» (je mit Karten, Quiz, Tippen & Vorlesen – jederzeit löschbar).
-          - **Linux AppImage:** Neues \`Amky_${VERSION}_x86_64.AppImage\` für Arch Linux, CachyOS und weitere Distributionen (Startprüfung im Bau integriert).
-          - **Alles aus v1.1:** Audio-Fix & Vorlesen, schneller KI-Workflow, Tippen-Modus, Import-Limits, lokales Fehlerprotokoll & iPhone-PWA mit strenger CSP.
+          Offline-Lern-App ohne Konto, ohne Werbung und ohne Cloud – alle Daten bleiben lokal.
 
-          ### Bekanntes
-          - Windows-Installer ist privat/unsigniert (SmartScreen: «Weitere Informationen → Trotzdem ausführen»).
-          - Arch/CachyOS braucht \`webkit2gtk-4.1\`; bei Android-Schlüsselwechsel erst Amky-ZIP exportieren, alte App entfernen, neu installieren.
+          ### Funktionen
+          - **Lernmodi:** Karteikarten (FSRS-6 & Active Recall), Quiz, Prüfungsmodus, Mix, Tippen, Memory, Lückentext, Ranked, Pomodoro-Timer sowie Audio (inkl. Upload, Vorlesen & Studio-Audio).
+          - **Eigene Inhalte & KI:** Themen im Editor anlegen, \`.json\`/\`.zip\` importieren oder per KI-Workflow ohne API-Schlüssel erstellen; drei löschbare Beispielthemen (CODESYS-Guide, Algebra-Regeln, Linux-Bash-Guide) sind vorinstalliert.
+          - **Bibliothek, Fortschritt & Sicherheit:** Ordner-Bibliothek, 12-Wochen-Kalender, Tagesziel, Prüfungsplan, tägliche Backups, Amky-ZIP/Anki-CSV-Export, Import-Limits und lokales Fehlerprotokoll ohne Senden.
 
           ### Installation
-          - **Windows:** \`Amky_${VERSION}_Windows-Setup.exe\` · **Ubuntu/Xubuntu:** \`sudo apt install ./Amky_${VERSION}_amd64.deb\`
-          - **Arch/CachyOS:** \`chmod +x Amky_${VERSION}_x86_64.AppImage && ./Amky_${VERSION}_x86_64.AppImage\`
-          - **Android:** \`Amky_${VERSION}_Android.apk\` · **iPhone (PWA):** \`Amky_${VERSION}_iPhone-PWA.zip\` (Anleitung: \`design/pwa-veroeffentlichen.md\`)
+          - **Windows:** \`Amky_${VERSION}_Windows-Setup.exe\` ausführen (kein Admin nötig).
+          - **Ubuntu / Xubuntu:** \`sudo apt install ./Amky_${VERSION}_amd64.deb\`
+          - **Arch / CachyOS:** \`sudo pacman -U ./Amky_${VERSION}_x86_64.pkg.tar.zst\` (Alternative: \`chmod +x Amky_${VERSION}_x86_64.AppImage && ./Amky_${VERSION}_x86_64.AppImage\`)
+          - **Android:** \`Amky_${VERSION}_Android.apk\` installieren.
+          - **iPhone / iPad (PWA):** Inhalt von \`Amky_${VERSION}_iPhone-PWA.zip\` auf Cloudflare Pages laden → Safari → Teilen → «Zum Home-Bildschirm».
+
+          ### Bekanntes
+          - **Windows SmartScreen:** Der Installer ist privat und unsigniert – bei Warnung «Weitere Informationen → Trotzdem ausführen» wählen.
+          - **Android-Schlüsselwechsel:** Falls eine frühere Test-Installation auf dem Handy liegt, zuerst alles als Amky-ZIP exportieren → alte App deinstallieren → neue APK installieren → ZIP importieren.
           EOF
 
           gh release create "${TAG}" \
@@ -276,5 +391,6 @@ jobs:
             "release-assets/Amky_${VERSION}_Windows-Setup.exe" \
             "release-assets/Amky_${VERSION}_Android.apk" \
             "release-assets/Amky_${VERSION}_amd64.deb" \
+            "release-assets/Amky_${VERSION}_x86_64.pkg.tar.zst" \
             "release-assets/Amky_${VERSION}_x86_64.AppImage" \
             "release-assets/Amky_${VERSION}_iPhone-PWA.zip"

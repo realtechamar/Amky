@@ -4,7 +4,7 @@ import { aiGuide } from "./ai-guide.ts";
 import { dueCards } from "./cards.ts";
 import { button, element, plural } from "./dom.ts";
 import type { Chapter } from "./format.ts";
-import { foldersIn, topicOrigin, type Folder, type Library } from "./library.ts";
+import { foldersIn, isExampleFolder, topicOrigin, type Folder, type Library } from "./library.ts";
 import { lessonIds } from "./lessons.ts";
 import { countMastery, masteryPercentages, type MasteryCounts } from "./mastery.ts";
 import { readProgress } from "./progress-store.ts";
@@ -128,6 +128,9 @@ function topicTile(meta: TopicMeta, open: Actions["openTopic"]): HTMLElement {
   const metaRow: HTMLElement[] = [
     element("span", origin, `etikett ${BADGES[origin]}`),
   ];
+  if (isExampleFolder(folder, lessonIds)) {
+    metaRow.push(element("span", "Beispiel", "etikett beispiel"));
+  }
   if (due > 0) {
     metaRow.push(element("span", `${due} fällig`, "faellig-chip"));
   }

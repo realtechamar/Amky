@@ -802,6 +802,12 @@ label {
   color: light-dark(#6b4e16, #ecd39b);
 }
 
+.etikett.beispiel {
+  background: light-dark(#edf4ef, #1d3227);
+  color: light-dark(#24573d, #a8dec0);
+  border: 1px solid light-dark(rgb(36 87 61 / 0.2), rgb(168 222 192 / 0.22));
+}
+
 .unterzeile + .bereiche {
   margin-top: 1.5rem;
 }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Chapter } from "../src/format.ts";
-import { buildLibrary, chaptersIn, countContent, findIdClash, folderAt, foldersIn, mediaPathsFor, topicOrigin, type StoredFile } from "../src/library.ts";
+import { buildLibrary, chaptersIn, countContent, findIdClash, folderAt, foldersIn, isExampleFolder, mediaPathsFor, topicOrigin, type StoredFile } from "../src/library.ts";
 
 function chapter(topic: string, subtopic: string, name: string): Chapter {
   return {
@@ -48,6 +48,17 @@ test("ein Thema gilt nur als selbst erstellt, wenn alles darin selbst erstellt i
   assert.equal(origin([own, imported]), "Importiert");
   assert.equal(origin([imported], ["A-B-1"]), "Vorinstalliert");
   assert.equal(origin([own, imported], ["A-B-1"]), "Vorinstalliert");
+});
+
+test("Beispielthemen werden zuverlässig von anderen Themen unterschieden", () => {
+  const example = { ...chapter("CODESYS-Guide", "IEC", "Basis"), cards: [{ id: "beispiel-codesys-001", front: "a", back: "b" }] };
+  const otherShipped = { ...chapter("Mathe", "Basis", "1"), cards: [{ id: "mathe-001", front: "a", back: "b" }] };
+  const own = { ...chapter("Eigene", "Basis", "1"), cards: [{ id: "eigen-1", front: "a", back: "b" }] };
+  const shipped = new Set(["beispiel-codesys-001", "mathe-001"]);
+
+  assert.equal(isExampleFolder(folderAt([example], ["CODESYS-Guide"]), shipped), true);
+  assert.equal(isExampleFolder(folderAt([otherShipped], ["Mathe"]), shipped), false);
+  assert.equal(isExampleFolder(folderAt([own], ["Eigene"]), shipped), false);
 });
 
 test("gleichnamige Unterthemen verschiedener Themen bleiben getrennt", () => {

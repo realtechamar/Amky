@@ -1,4 +1,4 @@
-# KI + Amky: Schneller KI-Workflow & Prompt (v1.1)
+# KI + Amky: Schneller KI-Workflow & Prompt
 
 Dieser Prompt wird von Amky unter «Mit KI erstellen» automatisch mit dem eingegebenen Thema kombiniert und kopiert.
 

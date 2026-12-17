@@ -1,4 +1,4 @@
-// Bereich „Mit KI erstellen“ (v1.1 schneller Workflow ohne API-Schlüssel):
+// Bereich „Mit KI erstellen“ (schneller Workflow ohne API-Schlüssel):
 // 1. Thema oder Lernstoff eingeben -> ChatGPT, Claude, Gemini oder eigenen KI-Link öffnen (Prompt wird kopiert).
 // 2. KI-Antwort ins grosse Feld einfügen -> automatische JSON-Erkennung & Prüfung über format.ts -> Direkt-Import.
 // Enthält zusätzlich den sokratischen KI-Tutor-Prompt zum Verstehen ohne Abschreiben.

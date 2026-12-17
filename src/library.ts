@@ -162,6 +162,8 @@ export function countContent({ chapters }: Folder): string[] {
 
 /** In der App erstellte Karten und Fragen erkennt man an ihrer id, damit das Format gleich bleibt. */
 export const OWN_ID_PREFIX = "eigen-";
+/** Mitgelieferte Beispielthemen erkennt man an ihren ids (`beispiel-*`), ohne das Dateiformat zu ändern. */
+export const EXAMPLE_ID_PREFIX = "beispiel-";
 
 /**
  * Herkunft eines Themas. Sobald etwas Importiertes dabei ist, gilt es als importiert.
@@ -176,6 +178,12 @@ export function topicOrigin(
   const others = ids.filter((id) => !id.startsWith(OWN_ID_PREFIX));
   if (others.length === 0) return "Selbst erstellt";
   return others.every((id) => lessonIds.has(id)) ? "Vorinstalliert" : "Importiert";
+}
+
+/** true, wenn der Ordner zu den mitgelieferten Beispielthemen gehört. */
+export function isExampleFolder(folder: Folder, lessonIds: ReadonlySet<string>): boolean {
+  const ids = folder.chapters.flatMap(allIds);
+  return ids.some((id) => id.startsWith(EXAMPLE_ID_PREFIX) && lessonIds.has(id));
 }
 
 /** Die Ordner direkt unterhalb eines Pfads (inkl. Ordner, die nur noch Material enthalten). */

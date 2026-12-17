@@ -12,11 +12,40 @@ const choice: QuizQuestion = {
   correct: [2, 0],
 };
 
-test("Tippantwort zählt 1:1, nur Leerzeichen am Rand sind egal", () => {
+test("Tippantwort bei Befehlen prüft Gross-/Kleinschreibung und Trennung, toleriert Mehrfach-Leerzeichen", () => {
   assert.equal(isCorrect(typing, "  ls -a "), true);
-  for (const wrong of ["LS -a", "ls  -a", "ls-a", "ls -A", "", null]) {
+  assert.equal(isCorrect(typing, "ls  -a"), true);
+  for (const wrong of ["LS -a", "ls-a", "ls -A", "", null]) {
     assert.equal(isCorrect(typing, wrong), false, String(wrong));
   }
+  const pwd: QuizQuestion = { id: "p", type: "typing", question: "Welcher Befehl zeigt den Ordner?", answer: "pwd" };
+  assert.equal(isCorrect(pwd, "pwd"), true);
+  assert.equal(isCorrect(pwd, "PWD"), false);
+  const chmod: QuizQuestion = { id: "ch", type: "typing", question: "Befehl für ausführbar?", answer: "chmod +x Amky.AppImage" };
+  assert.equal(isCorrect(chmod, "chmod +x Amky.AppImage"), true);
+  assert.equal(isCorrect(chmod, "chmod +x amky.appimage"), false);
+  const slash: QuizQuestion = { id: "s", type: "typing", question: "Befehl zum Beenden?", answer: "/exit" };
+  assert.equal(isCorrect(slash, "/exit"), true);
+  assert.equal(isCorrect(slash, "/EXIT"), false);
+});
+
+test("Tippantwort bei Formeln und Begriffen ignoriert Leerzeichen und Gross-/Kleinschreibung", () => {
+  const algebra: QuizQuestion = { id: "a1", type: "typing", question: "Was ergibt -(x - 3)?", answer: "-x + 3" };
+  for (const ok of ["-x + 3", "-x+3", " -x +3 ", "-X + 3", "-X+3"]) {
+    assert.equal(isCorrect(algebra, ok), true, ok);
+  }
+  for (const wrong of ["-x - 3", "x + 3", "", "   ", null]) {
+    assert.equal(isCorrect(algebra, wrong), false, String(wrong));
+  }
+
+  const binom: QuizQuestion = { id: "a2", type: "typing", question: "Ausmultipliziert:", answer: "a^2 - b^2" };
+  assert.equal(isCorrect(binom, "a^2-b^2"), true);
+  assert.equal(isCorrect(binom, "A^2 - B^2"), true);
+
+  const keyword: QuizQuestion = { id: "k1", type: "typing", question: "Wie heisst der Timer?", answer: "TON" };
+  assert.equal(isCorrect(keyword, "ton"), true);
+  assert.equal(isCorrect(keyword, "Ton"), true);
+  assert.equal(isCorrect(keyword, "tof"), false);
 });
 
 test("Auswahl braucht genau die richtigen Optionen, Reihenfolge egal", () => {
