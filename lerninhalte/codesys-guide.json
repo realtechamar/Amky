@@ -1,0 +1,162 @@
+{
+  "format": "lernapp-v1",
+  "topic": "CODESYS-Guide",
+  "subtopic": "IEC 61131-3",
+  "chapter": "Grundlagen & ST",
+  "cards": [
+    {
+      "id": "beispiel-codesys-000",
+      "front": "Hinweis: Vorinstalliertes Beispielthema",
+      "back": "Dieses Thema ist als Beispiel vorinstalliert. Du kannst es löschen, wenn du willst. / This is preinstalled as an example, you can delete it if you want."
+    },
+    {
+      "id": "beispiel-codesys-001",
+      "front": "Was ist CODESYS?",
+      "back": "Eine Entwicklungsumgebung zum Programmieren von Speicherprogrammierbaren Steuerungen (SPS) nach der Norm IEC 61131-3."
+    },
+    {
+      "id": "beispiel-codesys-002",
+      "front": "Wie arbeitet eine SPS im Grundzyklus (EVA-Prinzip)?",
+      "back": "Eingänge einlesen, Programm von oben nach unten abarbeiten, Ausgänge schreiben – und diesen Zyklus fortlaufend wiederholen."
+    },
+    {
+      "id": "beispiel-codesys-003",
+      "front": "Welche Programmiersprachen nach IEC 61131-3 nutzt man in CODESYS am häufigsten?",
+      "back": "Strukturierter Text (`ST`), Funktionsbausteinsprache (`FUP`/`FBD`), Kontaktplan (`KOP`/`LD`), Ablaufsprache (`AS`/`SFC`) sowie als Erweiterung `CFC`."
+    },
+    {
+      "id": "beispiel-codesys-004",
+      "front": "Was unterscheidet `PROGRAM`, `FUNCTION_BLOCK` und `FUNCTION`?",
+      "back": "`PROGRAM` startet direkt über eine Task. Ein `FUNCTION_BLOCK` (FB) behält interne Werte in einer Instanz. Eine `FUNCTION` (FC) hat keinen eigenen Zustand und gibt direkt einen Wert zurück."
+    },
+    {
+      "id": "beispiel-codesys-005",
+      "front": "Worin unterscheiden sich `:=` und `=` in Strukturiertem Text (`ST`)?",
+      "back": "`:=` weist einer Variablen einen Wert zu (z. B. `bMotor := TRUE;`), während `=` zwei Werte auf Gleichheit vergleicht."
+    },
+    {
+      "id": "beispiel-codesys-006",
+      "front": "Wofür stehen die Basisdatentypen `BOOL`, `INT`, `DINT`, `REAL`, `TIME` und `STRING`?",
+      "back": "`BOOL` = Wahrheitswert, `INT` = 16-Bit-Ganzzahl, `DINT` = 32-Bit-Ganzzahl, `REAL` = 32-Bit-Kommazahl, `TIME` = Zeitdauer (z. B. `T#5s`), `STRING` = Text."
+    },
+    {
+      "id": "beispiel-codesys-007",
+      "front": "Welche Variablenblöcke gibt es in einer POU?",
+      "back": "`VAR` (lokal), `VAR_INPUT` (Eingang), `VAR_OUTPUT` (Ausgang), `VAR_IN_OUT` (Referenz zum Lesen und Schreiben) und `VAR_GLOBAL` in einer globalen Variablenliste (GVL)."
+    },
+    {
+      "id": "beispiel-codesys-008",
+      "front": "Wie funktioniert die Einschaltverzögerung `TON`?",
+      "back": "Der Ausgang `Q` wird erst `TRUE`, wenn der Eingang `IN` ohne Unterbrechung mindestens so lange `TRUE` ist wie die Vorgabezeit `PT`. `ET` zeigt die abgelaufene Zeit."
+    },
+    {
+      "id": "beispiel-codesys-009",
+      "front": "Wie funktioniert die Ausschaltverzögerung `TOF`?",
+      "back": "Der Ausgang `Q` schaltet zusammen mit `IN` sofort auf `TRUE` und bleibt nach dem Abschalten von `IN` noch für die Dauer `PT` eingeschaltet."
+    },
+    {
+      "id": "beispiel-codesys-010",
+      "front": "Wofür braucht man `R_TRIG` und `F_TRIG`?",
+      "back": "Für die Flankenerkennung: `R_TRIG` liefert genau einen SPS-Zyklus lang `TRUE` bei einem Wechsel von `FALSE` auf `TRUE` (steigende Flanke), `F_TRIG` bei `TRUE` auf `FALSE` (fallende Flanke)."
+    },
+    {
+      "id": "beispiel-codesys-011",
+      "front": "Wie arbeitet der Vorwärtszähler `CTU`?",
+      "back": "Jede steigende Flanke an `CU` erhöht den Zählwert `CV` um 1. Sobald `CV >= PV` erreicht ist, wird `Q` auf `TRUE` gesetzt. `RESET` setzt `CV` auf 0 zurück."
+    },
+    {
+      "id": "beispiel-codesys-012",
+      "front": "Wie schreibt man eine Verzweigung mit `IF` in ST?",
+      "back": "```pascal\nIF bStart AND NOT bStopp THEN\n  bMotor := TRUE;\nELSIF bStopp THEN\n  bMotor := FALSE;\nEND_IF;\n```"
+    },
+    {
+      "id": "beispiel-codesys-013",
+      "front": "Wann ist `CASE ... OF ... END_CASE` besser als viele `IF`-Blöcke?",
+      "back": "Bei Schrittketten und Zustandsmaschinen (z. B. `nSchritt = 0, 10, 20`): Jeder Zustand steht klar getrennt in einem eigenen Zweig und bleibt leicht wartbar."
+    },
+    {
+      "id": "beispiel-codesys-014",
+      "front": "Welche Aufgabe haben Task-Konfiguration und Watchdog?",
+      "back": "Eine Task steuert das Aufruf-Intervall eines Programms (z. B. zyklisch alle `T#10ms`). Der Watchdog bricht ab, wenn ein Zyklus zu lange dauert (z. B. wegen einer Endlosschleife)."
+    },
+    {
+      "id": "beispiel-codesys-015",
+      "front": "Wofür nutzt man Simulation und `RETAIN`-Variablen in CODESYS?",
+      "back": "Mit dem Simulationsmodus testet man Logik direkt am PC ohne echte SPS-Hardware. `RETAIN`-Variablen behalten ihren Wert auch nach einem Stromausfall oder Warmstart."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "beispiel-codesys-q01",
+      "type": "typing",
+      "question": "Welcher Operator weist in Strukturiertem Text (ST) einer Variablen einen Wert zu?",
+      "answer": ":="
+    },
+    {
+      "id": "beispiel-codesys-q02",
+      "type": "choice",
+      "question": "Welche POU-Art hat einen eigenen Speicher (Instanz) und eignet sich daher für Timer oder Zähler?",
+      "options": ["FUNCTION_BLOCK", "FUNCTION", "GVL", "DUT"],
+      "correct": [0]
+    },
+    {
+      "id": "beispiel-codesys-q03",
+      "type": "typing",
+      "question": "Wie heisst der Standard-Timer für eine Einschaltverzögerung in IEC 61131-3?",
+      "answer": "TON"
+    },
+    {
+      "id": "beispiel-codesys-q04",
+      "type": "choice",
+      "question": "Welcher Baustein meldet eine steigende Flanke (FALSE zu TRUE) für genau einen Zyklus?",
+      "options": ["F_TRIG", "R_TRIG", "TOF", "CTD"],
+      "correct": [1]
+    },
+    {
+      "id": "beispiel-codesys-q05",
+      "type": "choice",
+      "question": "Welche Datentypen speichern in CODESYS Ganzzahlen?",
+      "options": ["INT", "REAL", "DINT", "STRING"],
+      "correct": [0, 2]
+    },
+    {
+      "id": "beispiel-codesys-q06",
+      "type": "typing",
+      "question": "Mit welchem Schlüsselwort markiert man Variablen, die ihren Wert nach einem Stromausfall behalten sollen?",
+      "answer": "RETAIN"
+    },
+    {
+      "id": "beispiel-codesys-q07",
+      "type": "choice",
+      "question": "Wovor schützt der Watchdog einer SPS-Task?",
+      "options": [
+        "Vor falschen IP-Adressen im Netzwerk",
+        "Vor zu langen Zykluszeiten und Endlosschleifen",
+        "Vor Tippfehlern in Kommentaren",
+        "Vor fehlenden Bibliotheken beim Kompilieren"
+      ],
+      "correct": [1]
+    },
+    {
+      "id": "beispiel-codesys-q08",
+      "type": "typing",
+      "question": "Mit welchem Wort schliesst man in ST einen `IF`-Block ab?",
+      "answer": "END_IF"
+    }
+  ],
+  "typing": [
+    "bMotor := bStart AND NOT bStopp;",
+    "tonStart(IN := bStart, PT := T#3s);",
+    "tofNachlauf(IN := bSensor, PT := T#5s);",
+    "rTrigTaster(CLK := bTaster);",
+    "ctuStueck(CU := rTrigTaster.Q, RESET := bReset, PV := 10);",
+    "IF nZaehler >= 10 THEN bFertig := TRUE; END_IF;",
+    "CASE nSchritt OF 0: nSchritt := 10; END_CASE;",
+    "VAR_INPUT bStart : BOOL; END_VAR",
+    "VAR_OUTPUT bMotor : BOOL; END_VAR",
+    "VAR RETAIN nBetriebsstunden : DINT; END_VAR",
+    "rTemp := rRohwert * 0.1;",
+    "bAlarm := (rTemp > 80.0) OR bNotAus;"
+  ],
+  "script": "Willkommen im vorinstallierten Beispielthema CODESYS-Guide. CODESYS ist eine verbreitete Entwicklungsumgebung für Speicherprogrammierbare Steuerungen nach der Norm IEC 61131-3. Eine SPS arbeitet zyklisch nach dem EVA-Prinzip: Sie liest zuerst alle Eingänge ein, führt dann das Programm von oben nach unten aus und schreibt zuletzt die Ausgänge. Im Strukturierten Text, kurz ST, weist man Werte mit Doppelpunkt gleich zu, während das einfache Gleichheitszeichen vergleicht. Wichtig ist der Unterschied zwischen Programmen, Funktionsbausteinen mit eigenem Speicher und zustandslosen Funktionen. Für zeit- und ereignisgesteuerte Abläufe nutzt man die Standardbausteine TON als Einschaltverzögerung, TOF als Ausschaltverzögerung, R_TRIG und F_TRIG für Flanken sowie CTU zum Zählen. Mit CASE-Schrittketten bleiben Abläufe übersichtlich, und im Simulationsmodus kannst du dein Programm direkt am Computer prüfen."
+}

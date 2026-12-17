@@ -1,7 +1,7 @@
 # Deine Lerninhalte
 
 Alles in diesem Ordner liefert Amky beim Bauen mit. Beim ersten Start richtet die App es als **Vorinstalliert** ein.
-Solange hier nur diese Anleitung liegt, startet Amky ohne Themen.
+Ab Werk liegen hier drei öffentliche Beispielthemen (`codesys-guide.json`, `algebra-regeln.json`, `linux-bash-guide.json`), die Nutzer in der App jederzeit löschen können.
 
 ## So geht es
 

@@ -16,12 +16,23 @@ Die fertigen Installationspakete findest du direkt unter **[GitHub Releases (neu
 - **Windows:** `Amky_*_Windows-Setup.exe` herunterladen und ausführen (installiert nur für den eigenen Benutzer, ohne Admin-Rechte).
   > **Hinweis zu Windows SmartScreen:** Weil der Installer privat erstellt und nicht kostenpflichtig zertifiziert ist, zeigt Windows beim ersten Öffnen ggf. eine Warnung («Der Computer wurde durch Windows geschützt»). Klicke auf **Weitere Informationen → Trotzdem ausführen**.
 - **Linux (Ubuntu & Xubuntu):** `sudo apt install ./Amky_*_amd64.deb`
+- **Linux (Arch / CachyOS als AppImage):**
+  1. Abhängigkeit `webkit2gtk-4.1` installieren (falls noch nicht vorhanden):
+     ```sh
+     sudo pacman -S webkit2gtk-4.1
+     ```
+  2. AppImage ausführbar machen und starten:
+     ```sh
+     chmod +x Amky_*_x86_64.AppImage
+     ./Amky_*_x86_64.AppImage
+     ```
+     *(Falls FUSE nicht aktiv ist, alternativ mit `APPIMAGE_EXTRACT_AND_RUN=1 ./Amky_*_x86_64.AppImage` starten.)*
 - **Android:** `Amky_*_Android.apk` aufs Handy laden (bei privatem Repo im Handy-Browser bei GitHub anmelden oder per Kabel/Dateiübertragung vom PC kopieren), antippen und die Installation aus dieser Quelle erlauben.
 - **iPhone / iPad (PWA):** Den Inhalt von `Amky_*_iPhone-PWA.zip` (Ordner `pwa-dist/` inkl. `_headers`) über Cloudflare Pages hosten (Anleitung: [design/pwa-veroeffentlichen.md](design/pwa-veroeffentlichen.md)) und die Adresse in Safari öffnen → **Teilen → Zum Home-Bildschirm** → Amky danach immer vom Home-Bildschirm starten. Auf iOS liegen die Daten lokal im Browser – bitte regelmässig über **Einstellungen → Export** sichern.
 
 ## Erste Schritte
 
-1. **Gerätenamen bestätigen:** Beim ersten Start schlägt Amky einen Namen wie `MeinPC-Windows` vor.
+1. **Gerätenamen bestätigen:** Beim ersten Start schlägt Amky einen Namen wie `MeinPC-Windows` vor und richtet drei Beispielthemen ein (**CODESYS-Guide**, **Algebra-Regeln**, **Linux-Bash-Guide**), die du direkt ausprobieren oder über `⋯ → Löschen` entfernen kannst.
 2. **Themen erstellen oder importieren:**
    - **Mit KI erstellen (ohne API-Schlüssel):** Thema oder Lernstoff eingeben → ChatGPT, Claude, Gemini oder deinen eigenen KI-Link (Custom GPT / Gemini-Gem unter Einstellungen) öffnen → KI-Antwort einfügen → automatische JSON-Erkennung & Direkt-Import. Zusätzlich steht ein **sokratischer KI-Tutor-Prompt** für geführte Leitfragen bereit.
    - **Von Hand / Datei-Import:** Unter **+ Erstellen / Import** eigene Kapitel im Editor schreiben oder `.json`-/`lernapp-v1`-Dateien, `.zip`-Exporte, Audios (MP3/WAV) und Bilder importieren.

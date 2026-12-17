@@ -1,0 +1,169 @@
+{
+  "format": "lernapp-v1",
+  "topic": "Linux-Bash-Guide",
+  "subtopic": "Terminal",
+  "chapter": "Grundbefehle",
+  "cards": [
+    {
+      "id": "beispiel-bash-000",
+      "front": "Hinweis: Vorinstalliertes Beispielthema",
+      "back": "Dieses Thema ist als Beispiel vorinstalliert. Du kannst es löschen, wenn du willst. / This is preinstalled as an example, you can delete it if you want."
+    },
+    {
+      "id": "beispiel-bash-001",
+      "front": "Wie zeigt man den aktuellen Ordner an und wie wechselt man Ordner?",
+      "back": "`pwd` zeigt den aktuellen Pfad. `cd ordner` wechselt hinein, `cd ..` geht eine Ebene hoch, `cd ~` ins Home-Verzeichnis und `cd -` zurück zum vorigen Ordner."
+    },
+    {
+      "id": "beispiel-bash-002",
+      "front": "Wie listet man alle Dateien inklusive versteckter Dateien und lesbarer Grössen auf?",
+      "back": "`ls -lah` zeigt auch Dateien mit führendem Punkt (`-a`), ausführliche Infos wie Rechte und Datum (`-l`) sowie Grössen in KB/MB (`-h`)."
+    },
+    {
+      "id": "beispiel-bash-003",
+      "front": "Wie legt man verschachtelte Ordner und eine leere Datei an?",
+      "back": "`mkdir -p a/b/c` erstellt alle fehlenden Unterordner auf einmal ohne Fehler. `touch notiz.txt` erzeugt eine leere Datei oder aktualisiert ihren Zeitstempel."
+    },
+    {
+      "id": "beispiel-bash-004",
+      "front": "Wie kopiert, verschiebt oder benennt man Dateien und Ordner um?",
+      "back": "`cp quelle ziel` kopiert eine Datei (`cp -r` kopiert ganze Ordner). `mv alt neu` verschiebt eine Datei oder benennt sie um."
+    },
+    {
+      "id": "beispiel-bash-005",
+      "front": "Worauf muss man bei `rm` achten?",
+      "back": "`rm datei` löscht sofort und ohne Papierkorb. `rm -r ordner` löscht rekursiv ganze Ordner; `rm -i` fragt vor jeder Datei sicherheitshalber nach."
+    },
+    {
+      "id": "beispiel-bash-006",
+      "front": "Womit schaut man sich Text- und Logdateien im Terminal an?",
+      "back": "`cat` gibt alles aus, `head -n 5` die ersten 5 Zeilen, `tail -n 5` die letzten 5 (`tail -f` folgt neuen Einträgen live) und `less` blättert seitenweise (beenden mit `q`)."
+    },
+    {
+      "id": "beispiel-bash-007",
+      "front": "Wie sucht man mit `grep` nach Text in Dateien?",
+      "back": "`grep -in \"fehler\" app.log` sucht ohne Gross-/Kleinschreibung (`-i`) und zeigt Zeilennummern (`-n`). Mit `-r` durchsucht `grep` ganze Ordner."
+    },
+    {
+      "id": "beispiel-bash-008",
+      "front": "Wie findet man Dateien nach Namen oder Typ mit `find`?",
+      "back": "`find . -type f -name \"*.json\"` sucht ab dem aktuellen Ordner nach allen normalen Dateien (`-type f`) mit der Endung `.json` (`-type d` sucht Ordner)."
+    },
+    {
+      "id": "beispiel-bash-009",
+      "front": "Wie zählt man Zeilen, Wörter oder Bytes einer Datei?",
+      "back": "`wc -l datei.txt` zählt die Zeilen, `wc -w` die Wörter und `wc -c` die Bytes."
+    },
+    {
+      "id": "beispiel-bash-010",
+      "front": "Was bewirken `|`, `>`, `>>` und `2>` in der Bash?",
+      "back": "`|` leitet die Ausgabe als Eingabe an den nächsten Befehl weiter. `>` überschreibt eine Datei, `>>` hängt hinten an und `2>` leitet Fehlermeldungen um."
+    },
+    {
+      "id": "beispiel-bash-011",
+      "front": "Wie unterscheidet sich das Verketten mit `&&`, `||` und `;`?",
+      "back": "`a && b` führt `b` nur aus, wenn `a` erfolgreich war (Exit-Code 0). `a || b` führt `b` nur bei Fehler von `a` aus. `a ; b` führt beide immer nacheinander aus."
+    },
+    {
+      "id": "beispiel-bash-012",
+      "front": "Wie macht man ein Skript oder AppImage ausführbar?",
+      "back": "`chmod +x datei` fügt das Ausführungsrecht hinzu. Oktal setzt z. B. `chmod 755 datei` die Rechte Besitzer `rwx` (7), Gruppe `r-x` (5) und andere `r-x` (5)."
+    },
+    {
+      "id": "beispiel-bash-013",
+      "front": "Wie findet und beendet man laufende Prozesse?",
+      "back": "`ps aux` listet laufende Prozesse mit ihrer PID. `kill <PID>` bittet sauber ums Beenden (`SIGTERM`), `kill -9 <PID>` erzwingt es sofort (`SIGKILL`)."
+    },
+    {
+      "id": "beispiel-bash-014",
+      "front": "Wie prüft man freien Speicherplatz und Ordnergrössen?",
+      "back": "`df -h` zeigt freien und belegten Platz der Datenträger lesbar an. `du -sh ordner` zeigt die Gesamtgrösse eines bestimmten Ordners."
+    },
+    {
+      "id": "beispiel-bash-015",
+      "front": "Welche Hilfe-Befehle und Tastenkürzel sparen im Terminal viel Zeit?",
+      "back": "`man befehl` oder `befehl --help` zeigen die Hilfe. `Tab` ergänzt Pfade automatisch, `Strg+R` durchsucht den Befehlsverlauf und `Strg+C` bricht den laufenden Befehl ab."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "beispiel-bash-q01",
+      "type": "typing",
+      "question": "Welcher kurze Befehl zeigt den vollständigen Pfad des aktuellen Ordners an?",
+      "answer": "pwd"
+    },
+    {
+      "id": "beispiel-bash-q02",
+      "type": "choice",
+      "question": "Welche Option sorgt bei `ls` dafür, dass auch versteckte Dateien (mit Punkt am Anfang) sichtbar werden?",
+      "options": ["-a", "-r", "-x", "-p"],
+      "correct": [0]
+    },
+    {
+      "id": "beispiel-bash-q03",
+      "type": "typing",
+      "question": "Mit welchem Befehl und welcher Option erstellt man die Ordner `a/b/c` in einem Schritt? (Format: `befehl -option a/b/c`)",
+      "answer": "mkdir -p a/b/c"
+    },
+    {
+      "id": "beispiel-bash-q04",
+      "type": "choice",
+      "question": "Was passiert bei `echo hallo >> notiz.txt`?",
+      "options": [
+        "Der bisherige Inhalt von `notiz.txt` wird gelöscht",
+        "Die Zeile `hallo` wird am Ende von `notiz.txt` angehängt",
+        "Der Inhalt von `notiz.txt` wird an `echo` übergeben",
+        "Die Datei `notiz.txt` wird gelöscht"
+      ],
+      "correct": [1]
+    },
+    {
+      "id": "beispiel-bash-q05",
+      "type": "typing",
+      "question": "Mit welchem Befehl machst du `Amky.AppImage` ausführbar? (ohne Pfad davor)",
+      "answer": "chmod +x Amky.AppImage"
+    },
+    {
+      "id": "beispiel-bash-q06",
+      "type": "choice",
+      "question": "Welche Befehle zeigen Teile oder das Ende einer Logdatei an, ohne die gesamte Datei auszugeben?",
+      "options": ["head -n 10 app.log", "tail -f app.log", "mkdir app.log", "rm app.log"],
+      "correct": [0, 1]
+    },
+    {
+      "id": "beispiel-bash-q07",
+      "type": "choice",
+      "question": "Wann wird `befehl2` bei `befehl1 && befehl2` ausgeführt?",
+      "options": [
+        "Immer, egal was `befehl1` zurückgibt",
+        "Nur wenn `befehl1` mit einem Fehler abbricht",
+        "Nur wenn `befehl1` erfolgreich war (Exit-Code 0)",
+        "Gleichzeitig mit `befehl1` im Hintergrund"
+      ],
+      "correct": [2]
+    },
+    {
+      "id": "beispiel-bash-q08",
+      "type": "typing",
+      "question": "Welcher Befehl zählt die Anzahl der Zeilen in `app.log`?",
+      "answer": "wc -l app.log"
+    }
+  ],
+  "typing": [
+    "pwd",
+    "ls -lah",
+    "cd ..",
+    "mkdir -p projekt/src/tests",
+    "cp app.log backup.log",
+    "mv alt.txt neu.txt",
+    "head -n 20 app.log",
+    "tail -f app.log",
+    "grep -in \"fehler\" app.log",
+    "find . -type f -name \"*.json\"",
+    "wc -l app.log",
+    "chmod +x skript.sh",
+    "df -h",
+    "du -sh ."
+  ],
+  "script": "Willkommen im vorinstallierten Beispielthema Linux-Bash-Guide. Im Terminal bewegst du dich mit pwd für den aktuellen Pfad, cd zum Wechseln von Ordnern und ls minus lah für eine vollständige, gut lesbare Dateiliste. Mit mkdir minus p legst du verschachtelte Ordner an, mit cp kopierst du und mit mv verschiebst oder benennst du Dateien um. Bei rm ist Vorsicht wichtig, denn gelöschte Dateien landen nicht im Papierkorb. Für Text- und Logdateien helfen cat, head, tail und less, während grep gezielt nach Textzeilen sucht und find Dateien nach Namen oder Typ aufspürt. Besonders stark wird die Bash durch Pipes und Umleitungen: Der senkrechte Strich verbindet zwei Befehle, ein einfaches Grösser-Zeichen überschreibt eine Datei, ein doppeltes hängt hinten an. Mit chmod plus x machst du Skripte oder AppImages ausführbar, und df minus h sowie du minus sh zeigen dir sofort den Speicherplatz."
+}

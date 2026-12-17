@@ -1,14 +1,14 @@
 # Amky als Web-App (PWA) veröffentlichen (iPhone & Browser)
 
-Mit diesem Weg öffnest du Amky auf dem **iPhone** (und jedem anderen Browser) ohne App Store und ohne Abo. Alle deine Lerninhalte bleiben lokal auf deinem Gerät – öffentlich liegt nur die leere App-Oberfläche (`lerninhalte/` bleibt leer).
+Mit diesem Weg öffnest du Amky auf dem **iPhone** (und jedem anderen Browser) ohne App Store und ohne Abo. Alle deine eigenen Lerninhalte bleiben lokal auf deinem Gerät – öffentlich liegen nur die App-Oberfläche und die drei selbst geschriebenen Beispielthemen.
 
 ## 1. Kostenloses Cloudflare-Konto anlegen
 1. Öffne [dash.cloudflare.com](https://dash.cloudflare.com/) und erstelle ein kostenloses Konto (GitHub Pages kostet bei privaten Repos Geld; Cloudflare Pages ist kostenlos).
 2. Wähle links im Menü **Workers & Pages** → **Create** → Reiter **Pages** → **Upload assets** (Direct Upload).
 
 ## 2. Ordner `pwa-dist/` hochladen
-1. Entweder den fertigen Ordner **`pwa-dist/`** aus `<Projektordner>` nehmen (neu bauen mit `npm run build:pwa`) **oder** `Amky_1.1.0_iPhone-PWA.zip` aus dem GitHub-Release entpacken.
-   *(Enthält bereits die fertige App v1.1.0, den Service Worker `sw.js` und die Sicherheitsheader `_headers` mit strenger CSP.)*
+1. Entweder den fertigen Ordner **`pwa-dist/`** aus `<Projektordner>` nehmen (neu bauen mit `npm run build:pwa`) **oder** `Amky_1.1.1_iPhone-PWA.zip` aus dem GitHub-Release entpacken.
+   *(Enthält bereits die fertige App v1.1.1, den Service Worker `sw.js` und die Sicherheitsheader `_headers` mit strenger CSP.)*
 2. Gib bei Cloudflare Pages einen Projektnamen ein, z. B. **`amky`** (daraus wird eine Adresse wie `https://amky.pages.dev`).
 3. Zieh den kompletten Ordner **`pwa-dist/`** (bzw. den entpackten Ordner mit `_headers`) in das Upload-Feld und klicke auf **Deploy site**.
 4. Notiere dir die fertige `https://…pages.dev`-Adresse.

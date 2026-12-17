@@ -1,4 +1,4 @@
-# Baut alle vier Release-Dateien (Windows, Linux, Android, iPhone-PWA) und erstellt ein Draft-Release.
+# Baut alle fünf Release-Dateien (Windows, Linux .deb & AppImage, Android, iPhone-PWA) und erstellt ein Draft-Release.
 # Start: automatisch bei Tag v* oder manuell (z. B. über scripts/android-schluessel.ps1).
 name: Release bauen (Entwurf)
 on:
@@ -91,24 +91,60 @@ jobs:
           key: release-linux-${{ hashFiles('src-tauri/Cargo.lock') }}
       - run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libfuse2 file patchelf xvfb dbus-x11
       - run: npm ci
       - run: npm test
       - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
-      - run: npm run tauri build -- --bundles deb
-      - name: Linux-Paket bereitstellen
+      - name: Linux-Pakete (.deb & AppImage) bauen
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          NO_STRIP: "true"
+        run: npm run tauri build -- --bundles deb,appimage
+      - name: Linux-Pakete bereitstellen
         run: |
           set -euo pipefail
           VERSION=$(node -p "require('./package.json').version")
           mkdir -p release-linux
           deb=$(find src-tauri/target/release/bundle/deb -name "*.deb" | head -n 1)
+          appimage=$(find src-tauri/target/release/bundle/appimage -name "*.AppImage" | head -n 1)
           test -n "$deb"
+          test -n "$appimage"
           cp "$deb" "release-linux/Amky_${VERSION}_amd64.deb"
+          cp "$appimage" "release-linux/Amky_${VERSION}_x86_64.AppImage"
+          chmod +x "release-linux/Amky_${VERSION}_x86_64.AppImage"
           ls -la release-linux
+      - name: AppImage-Start prüfen
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          HOME: /tmp/amky-appimage-test
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          APPIMAGE="$(pwd)/release-linux/Amky_${VERSION}_x86_64.AppImage"
+          mkdir -p "$HOME"
+          tmpdir=$(mktemp -d)
+          trap 'rm -rf "$tmpdir"' EXIT
+          (cd "$tmpdir" && "$APPIMAGE" --appimage-extract >/dev/null)
+          test -x "$tmpdir/squashfs-root/usr/bin/amky"
+          dbus-run-session -- xvfb-run -a -s "-screen 0 1280x800x24" bash -c '
+            "$1" > /tmp/appimage.log 2>&1 &
+            pid=$!
+            sleep 5
+            if ! kill -0 "$pid" 2>/dev/null; then
+              echo "::error::AppImage ist beim Start abgestürzt:"
+              cat /tmp/appimage.log || true
+              exit 1
+            fi
+            kill "$pid" 2>/dev/null || true
+            wait "$pid" 2>/dev/null || true
+            echo "AppImage-Start erfolgreich geprüft (PID $pid lief stabil)."
+          ' -- "$APPIMAGE"
       - uses: actions/upload-artifact@v7
         with:
           name: release-linux
-          path: release-linux/*.deb
+          path: |
+            release-linux/*.deb
+            release-linux/*.AppImage
           if-no-files-found: error
 
   android:
@@ -197,6 +233,7 @@ jobs:
             "release-assets/Amky_${VERSION}_Windows-Setup.exe" \
             "release-assets/Amky_${VERSION}_Android.apk" \
             "release-assets/Amky_${VERSION}_amd64.deb" \
+            "release-assets/Amky_${VERSION}_x86_64.AppImage" \
             "release-assets/Amky_${VERSION}_iPhone-PWA.zip"; do
             test -s "$f" || { echo "::error::Fehlende Release-Datei: $f"; exit 1; }
           done
@@ -217,17 +254,18 @@ jobs:
           ## Amky ${VERSION}
 
           ### Neues
-          - **Audio-Fix & Vorlesen:** Kachel «Audio» immer klickbar (Upload & Drag-&-Drop), dazu «Vorlesen lassen» und «Studio-Audio erstellen».
-          - **Schneller KI-Workflow & Tippen:** KI-Antwort einfügen → sofortiger Import (ohne API-Schlüssel, optional eigener KI-Link) plus neuer Modus **«⌨ Tippen»** (Live-WPM & Genauigkeit).
-          - **Sicherheit & Fehlerprotokoll:** Import-Grössenlimits, Zip-Bomben-Schutz, lokales Fehlerprotokoll ohne Senden («Fehler melden») und iPhone-PWA-Paket mit strenger CSP (\`_headers\`).
+          - **3 vorinstallierte Beispielthemen:** «CODESYS-Guide», «Algebra-Regeln» (KaTeX) und «Linux-Bash-Guide» (je mit Karten, Quiz, Tippen & Vorlesen – jederzeit löschbar).
+          - **Linux AppImage:** Neues \`Amky_${VERSION}_x86_64.AppImage\` für Arch Linux, CachyOS und weitere Distributionen (Startprüfung im Bau integriert).
+          - **Alles aus v1.1:** Audio-Fix & Vorlesen, schneller KI-Workflow, Tippen-Modus, Import-Limits, lokales Fehlerprotokoll & iPhone-PWA mit strenger CSP.
 
           ### Bekanntes
           - Windows-Installer ist privat/unsigniert (SmartScreen: «Weitere Informationen → Trotzdem ausführen»).
-          - Android-Wechsel vom früheren Testschlüssel: vorher Amky-ZIP exportieren → alte App deinstallieren → neue APK installieren → ZIP importieren.
+          - Arch/CachyOS braucht \`webkit2gtk-4.1\`; bei Android-Schlüsselwechsel erst Amky-ZIP exportieren, alte App entfernen, neu installieren.
 
           ### Installation
-          - **Windows:** \`Amky_${VERSION}_Windows-Setup.exe\` · **Linux:** \`sudo apt install ./Amky_${VERSION}_amd64.deb\`
-          - **Android:** \`Amky_${VERSION}_Android.apk\` · **iPhone (PWA):** \`Amky_${VERSION}_iPhone-PWA.zip\` auf Cloudflare Pages hochladen (Anleitung: \`design/pwa-veroeffentlichen.md\`)
+          - **Windows:** \`Amky_${VERSION}_Windows-Setup.exe\` · **Ubuntu/Xubuntu:** \`sudo apt install ./Amky_${VERSION}_amd64.deb\`
+          - **Arch/CachyOS:** \`chmod +x Amky_${VERSION}_x86_64.AppImage && ./Amky_${VERSION}_x86_64.AppImage\`
+          - **Android:** \`Amky_${VERSION}_Android.apk\` · **iPhone (PWA):** \`Amky_${VERSION}_iPhone-PWA.zip\` (Anleitung: \`design/pwa-veroeffentlichen.md\`)
           EOF
 
           gh release create "${TAG}" \
@@ -238,4 +276,5 @@ jobs:
             "release-assets/Amky_${VERSION}_Windows-Setup.exe" \
             "release-assets/Amky_${VERSION}_Android.apk" \
             "release-assets/Amky_${VERSION}_amd64.deb" \
+            "release-assets/Amky_${VERSION}_x86_64.AppImage" \
             "release-assets/Amky_${VERSION}_iPhone-PWA.zip"

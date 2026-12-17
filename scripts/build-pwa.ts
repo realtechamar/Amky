@@ -37,13 +37,21 @@ export function buildCloudflareHeaders(): string {
   ].join("\n");
 }
 
-/** Findet Dateien in lerninhalte/, die keine Anleitung oder versteckte Systemdateien sind. */
+/** Öffentliche, selbst geschriebene Beispielthemen, die auch in der PWA mitgeliefert werden dürfen. */
+export const PUBLIC_EXAMPLE_LESSONS = new Set([
+  "codesys-guide.json",
+  "algebra-regeln.json",
+  "linux-bash-guide.json",
+]);
+
+/** Findet Dateien in lerninhalte/, die keine Anleitung, kein öffentliches Beispiel und keine Systemdatei sind. */
 export function findPrivateLessonFiles(relativePaths: readonly string[]): string[] {
   return relativePaths.filter((p) => {
     const clean = p.replaceAll("\\", "/").replace(/^\/+/, "");
     const base = clean.split("/").pop() ?? clean;
     if (/\.md$/i.test(base)) return false;
     if (base.startsWith(".") || /^(desktop\.ini|thumbs\.db)$/i.test(base)) return false;
+    if (PUBLIC_EXAMPLE_LESSONS.has(clean.toLowerCase())) return false;
     return true;
   });
 }
