@@ -139,7 +139,7 @@ export function installErrorLogHandlers(): void {
 }
 
 /** Wiederverwendbarer Abschnitt für Einstellungen und Info mit Knopf «Fehler melden». */
-export function errorLogSection(appVersion: string): HTMLElement {
+export function errorLogSection(appVersion: string, embedded = false): HTMLElement {
   const countLine = element("p", "", "hinweis");
   const status = element("p", "", "hinweis");
   status.role = "status";
@@ -195,12 +195,12 @@ export function errorLogSection(appVersion: string): HTMLElement {
 
   refresh();
 
-  return element("section", [
-    element("h2", t("errorLog.title")),
+  return element(embedded ? "div" : "section", [
+    element(embedded ? "h3" : "h2", t("errorLog.title")),
     element("p", t("errorLog.desc"), "hinweis"),
     countLine,
     element("div", [reportBtn, clearBtn], "knoepfe"),
     status,
     fallbackArea,
-  ], "bereich");
+  ], embedded ? "einstellungen-unterblock" : "bereich");
 }

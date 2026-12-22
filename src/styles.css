@@ -3333,3 +3333,48 @@ kbd {
     font-size: 1.05rem;
   }
 }
+
+/* Einstellungen: aufgeräumte Einzelspalte mit drei Abschnitten */
+.einstellungen-spalte {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: 46rem;
+}
+
+.einstellungen-spalte > .bereich > h2 {
+  margin-bottom: 0.85rem;
+}
+
+.einstellungen-unterblock + .einstellungen-unterblock {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--linie);
+}
+
+.einstellungen-unterblock h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.einstellungen-erweitert {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--linie);
+}
+
+.einstellungen-erweitert-titel {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--leise);
+  user-select: none;
+}
+
+.einstellungen-erweitert-titel:hover {
+  color: var(--text);
+}
+
+.einstellungen-erweitert-inhalt {
+  margin-top: 1rem;
+}

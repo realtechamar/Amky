@@ -57,24 +57,19 @@ export function showSettings(device: string, changes: Changes, back: () => void)
     });
   }
 
-  showPage([
-    pageTitle(
-      hasDataFolder() ? t("settings.subtitleFolder") : t("settings.subtitleDevice"),
-      t("nav.settings"),
-    ),
+  const dataExtras = element("details", [
+    element("summary", t("settings.advancedTitle"), "einstellungen-erweitert-titel"),
     element("div", [
-      ...(hasDataFolder() ? [element("section", [folderForm(changes.onFolder)], "bereich")] : []),
-      element("section", [deviceForm(device, t("common.rename"), changes.onDevice)], "bereich"),
-      learningOptionsSection(),
-      element("section", [
-        element("h2", t("createHub.exportTitle")),
+      element("div", [
+        element("h3", t("createHub.exportTitle")),
         element("p", t("createHub.exportDesc"), "hinweis"),
         element("p", t("createHub.lastExport", { date: formatLastExport(getLastExportDate()) }), "hinweis"),
         ...(!tauri() ? [persistLine, estimateLine] : []),
         element("div", [exportAll], "knoepfe"),
-      ], "bereich"),
-      element("section", [
-        element("h2", t("nav.progress")),
+      ], "einstellungen-unterblock"),
+      backupSection(changes.onFolder, true),
+      element("div", [
+        element("h3", t("nav.progress")),
         element("p", t("settings.progressResetHint"), "hinweis"),
         resetControl(
           t("settings.resetAll"),
@@ -85,10 +80,28 @@ export function showSettings(device: string, changes: Changes, back: () => void)
             clearTypingHistory();
           },
         ),
-      ], "bereich"),
-      backupSection(changes.onFolder),
-      errorLogSection(pkg.version),
-    ], "bereiche"),
+      ], "einstellungen-unterblock"),
+      errorLogSection(pkg.version, true),
+    ], "einstellungen-erweitert-inhalt"),
+  ], "einstellungen-erweitert");
+
+  const dataSection = element("section", [
+    element("h2", t("settings.secData")),
+    ...(hasDataFolder() ? [element("div", [folderForm(changes.onFolder)], "einstellungen-unterblock")] : []),
+    element("div", [deviceForm(device, t("common.rename"), changes.onDevice)], "einstellungen-unterblock"),
+    dataExtras,
+  ], "bereich");
+
+  showPage([
+    pageTitle(
+      hasDataFolder() ? t("settings.subtitleFolder") : t("settings.subtitleDevice"),
+      t("nav.settings"),
+    ),
+    element("div", [
+      dataSection,
+      learningOptionsSection(),
+      pomodoroOptionsSection(),
+    ], "einstellungen-spalte"),
   ], back, undefined, { nav: "einstellungen", rerender: here });
 }
 
@@ -131,26 +144,11 @@ function learningOptionsSection(): HTMLElement {
     retentionStatus.textContent = t("settings.retentionSaved", { percent: Math.round(next * 100) });
   });
 
-  const presetSelect = element("select", [], "feld");
-  presetSelect.ariaLabel = t("settings.pomodoroPreset");
-  for (const preset of POMODORO_PRESET_LIST) {
-    const label = t(`pomodoro.preset.${preset.id}` as TranslationKey);
-    const opt = element("option", t("pomodoro.presetRounds", { label, rounds: preset.rounds }));
-    opt.value = preset.id;
-    opt.selected = prefs.pomodoroPreset === preset.id;
-    presetSelect.append(opt);
-  }
-  presetSelect.addEventListener("change", () => {
-    savePreferences({ pomodoroPreset: presetSelect.value as PomodoroPresetId });
-    syncPomodoroPreferences();
-  });
-
-  const soundToggle = element("input");
-  soundToggle.type = "checkbox";
-  soundToggle.checked = prefs.pomodoroSound;
-  soundToggle.addEventListener("change", () => {
-    savePreferences({ pomodoroSound: soundToggle.checked });
-    syncPomodoroPreferences();
+  const warmupToggle = element("input");
+  warmupToggle.type = "checkbox";
+  warmupToggle.checked = prefs.warmupEnabled;
+  warmupToggle.addEventListener("change", () => {
+    savePreferences({ warmupEnabled: warmupToggle.checked });
   });
 
   const goalInput = element("input", "", "feld");
@@ -167,13 +165,6 @@ function learningOptionsSection(): HTMLElement {
     goalInput.value = String(val);
     savePreferences({ dailyGoal: val });
     goalStatus.textContent = t("settings.dailyGoalSaved", { value: val });
-  });
-
-  const warmupToggle = element("input");
-  warmupToggle.type = "checkbox";
-  warmupToggle.checked = prefs.warmupEnabled;
-  warmupToggle.addEventListener("change", () => {
-    savePreferences({ warmupEnabled: warmupToggle.checked });
   });
 
   const aiLinkInput = element("input", "", "feld");
@@ -205,20 +196,54 @@ function learningOptionsSection(): HTMLElement {
 
   return element("section", [
     element("h2", t("settings.secLearning")),
-    element("label", [fourSteps, t("settings.fourSteps")], "option"),
-    element("p", t("settings.fourStepsHint"), "hinweis"),
-    element("label", [activeRecall, t("settings.activeRecall")], "option"),
-    element("label", [t("settings.retentionLabel"), retentionSelect]),
-    element("p", t("settings.retentionHint"), "hinweis"),
-    retentionStatus,
+    element("div", [
+      element("label", [fourSteps, t("settings.fourSteps")], "option"),
+      element("p", t("settings.fourStepsHint"), "hinweis"),
+      element("label", [activeRecall, t("settings.activeRecall")], "option"),
+      element("label", [t("settings.retentionLabel"), retentionSelect]),
+      element("p", t("settings.retentionHint"), "hinweis"),
+      retentionStatus,
+      element("label", [warmupToggle, t("settings.warmupToggle")], "option"),
+    ], "einstellungen-unterblock"),
+    element("div", [
+      element("label", [t("settings.dailyGoalLabel"), goalInput]),
+      goalStatus,
+      element("label", [t("settings.aiLinkLabel"), aiLinkInput]),
+      element("p", t("settings.aiLinkHint"), "hinweis"),
+      aiLinkStatus,
+    ], "einstellungen-unterblock"),
+  ], "bereich");
+}
+
+function pomodoroOptionsSection(): HTMLElement {
+  const prefs = loadPreferences();
+
+  const presetSelect = element("select", [], "feld");
+  presetSelect.ariaLabel = t("settings.pomodoroPreset");
+  for (const preset of POMODORO_PRESET_LIST) {
+    const label = t(`pomodoro.preset.${preset.id}` as TranslationKey);
+    const opt = element("option", t("pomodoro.presetRounds", { label, rounds: preset.rounds }));
+    opt.value = preset.id;
+    opt.selected = prefs.pomodoroPreset === preset.id;
+    presetSelect.append(opt);
+  }
+  presetSelect.addEventListener("change", () => {
+    savePreferences({ pomodoroPreset: presetSelect.value as PomodoroPresetId });
+    syncPomodoroPreferences();
+  });
+
+  const soundToggle = element("input");
+  soundToggle.type = "checkbox";
+  soundToggle.checked = prefs.pomodoroSound;
+  soundToggle.addEventListener("change", () => {
+    savePreferences({ pomodoroSound: soundToggle.checked });
+    syncPomodoroPreferences();
+  });
+
+  return element("section", [
+    element("h2", t("settings.secPomodoro")),
     element("label", [t("settings.pomodoroPreset"), presetSelect]),
     element("label", [soundToggle, t("settings.pomodoroSound")], "option"),
-    element("label", [warmupToggle, t("settings.warmupToggle")], "option"),
-    element("label", [t("settings.dailyGoalLabel"), goalInput]),
-    goalStatus,
-    element("label", [t("settings.aiLinkLabel"), aiLinkInput]),
-    element("p", t("settings.aiLinkHint"), "hinweis"),
-    aiLinkStatus,
   ], "bereich");
 }
 
@@ -264,7 +289,7 @@ function folderForm(onChanged: Changes["onFolder"]): HTMLFormElement {
   return form;
 }
 
-function backupSection(onRestored: Changes["onFolder"]): HTMLElement {
+function backupSection(onRestored: Changes["onFolder"], embedded = false): HTMLElement {
   const folderHint = element("p", "", "hinweis");
   const status = element("p", "", "hinweis");
   status.ariaLive = "polite";
@@ -338,12 +363,12 @@ function backupSection(onRestored: Changes["onFolder"]): HTMLElement {
 
   void refresh();
 
-  return element("section", [
-    element("h2", t("settings.backupsTitle")),
+  return element(embedded ? "div" : "section", [
+    element(embedded ? "h3" : "h2", t("settings.backupsTitle")),
     element("p", t("settings.backupsDesc"), "hinweis"),
     folderHint,
     element("div", [nowButton], "knoepfe"),
     status,
     list,
-  ], "bereich ki");
+  ], embedded ? "einstellungen-unterblock" : "bereich ki");
 }
