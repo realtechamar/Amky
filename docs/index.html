@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f6e4e9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#160407" media="(prefers-color-scheme: dark)" />
+    <meta name="description" content="Amky – Offline-Lern-App mit Lernkarten, Quiz und Audio. Kostenlos und Open Source." />
+    <title>Amky herunterladen – Offline-Lern-App</title>
+    <link rel="icon" href="./icon-192.png" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./qr.js" defer></script>
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <div class="seite">
+      <header class="kopf">
+        <a class="marke" href="./" aria-label="Amky">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <line x1="60" y1="80" x2="16.7" y2="55" stroke="var(--logo-strich)" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="60" y1="80" x2="35" y2="36.7" stroke="var(--logo-strich)" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="60" y1="80" x2="60" y2="30" stroke="var(--logo-strich)" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="60" y1="80" x2="85" y2="36.7" stroke="var(--logo-strich)" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="60" y1="80" x2="103.3" y2="55" stroke="var(--logo-strich)" stroke-width="2.5" stroke-linecap="round"/>
+            <path transform="translate(16.7 55.0) rotate(-60.0)" d="M0 -14.0 C8.5 -4.67 8.5 4.67 0 14.0 C-8.5 4.67 -8.5 -4.67 0 -14.0 Z" fill="var(--logo)"/>
+            <path transform="translate(16.7 55.0) rotate(-60.0)" d="M0 -6.5 C3.5 -2.17 3.5 2.17 0 6.5 C-3.5 2.17 -3.5 -2.17 0 -6.5 Z" fill="var(--logo-innen)"/>
+            <path transform="translate(35.0 36.7) rotate(-30.0)" d="M0 -14.0 C8.5 -4.67 8.5 4.67 0 14.0 C-8.5 4.67 -8.5 -4.67 0 -14.0 Z" fill="var(--logo)"/>
+            <path transform="translate(35.0 36.7) rotate(-30.0)" d="M0 -6.5 C3.5 -2.17 3.5 2.17 0 6.5 C-3.5 2.17 -3.5 -2.17 0 -6.5 Z" fill="var(--logo-innen)"/>
+            <path transform="translate(60.0 30.0) rotate(0.0)" d="M0 -14.0 C8.5 -4.67 8.5 4.67 0 14.0 C-8.5 4.67 -8.5 -4.67 0 -14.0 Z" fill="var(--logo)"/>
+            <path transform="translate(60.0 30.0) rotate(0.0)" d="M0 -6.5 C3.5 -2.17 3.5 2.17 0 6.5 C-3.5 2.17 -3.5 -2.17 0 -6.5 Z" fill="var(--logo-innen)"/>
+            <path transform="translate(85.0 36.7) rotate(30.0)" d="M0 -14.0 C8.5 -4.67 8.5 4.67 0 14.0 C-8.5 4.67 -8.5 -4.67 0 -14.0 Z" fill="var(--logo)"/>
+            <path transform="translate(85.0 36.7) rotate(30.0)" d="M0 -6.5 C3.5 -2.17 3.5 2.17 0 6.5 C-3.5 2.17 -3.5 -2.17 0 -6.5 Z" fill="var(--logo-innen)"/>
+            <path transform="translate(103.3 55.0) rotate(60.0)" d="M0 -14.0 C8.5 -4.67 8.5 4.67 0 14.0 C-8.5 4.67 -8.5 -4.67 0 -14.0 Z" fill="var(--logo)"/>
+            <path transform="translate(103.3 55.0) rotate(60.0)" d="M0 -6.5 C3.5 -2.17 3.5 2.17 0 6.5 C-3.5 2.17 -3.5 -2.17 0 -6.5 Z" fill="var(--logo-innen)"/>
+            <line x1="60" y1="52" x2="56" y2="45" stroke="var(--logo)" stroke-width="1.6" stroke-linecap="round"/>
+            <line x1="60" y1="52" x2="60" y2="43" stroke="var(--logo)" stroke-width="1.6" stroke-linecap="round"/>
+            <line x1="60" y1="52" x2="64" y2="45" stroke="var(--logo)" stroke-width="1.6" stroke-linecap="round"/>
+            <circle cx="56" cy="45" r="1.9" fill="var(--logo)"/>
+            <circle cx="60" cy="43" r="1.9" fill="var(--logo)"/>
+            <circle cx="64" cy="45" r="1.9" fill="var(--logo)"/>
+            <path d="M60 64 C71 72 71 94 60 104 C49 94 49 72 60 64 Z" fill="var(--logo-koerper)"/>
+            <circle cx="60" cy="58" r="7" fill="var(--logo)"/>
+            <path fill="var(--logo)" d="M66.5 57 L71 59 L66.5 60.5 Z"/>
+            <circle cx="61.5" cy="56.5" r="1.3" fill="var(--logo-auge)"/>
+          </svg>
+          <span>Amky</span>
+        </a>
+
+        <div class="sprache-gruppe" role="group" aria-label="Sprache / Language">
+          <button id="lang-de" type="button" aria-pressed="true">DE</button>
+          <span class="sprache-trenner" aria-hidden="true">|</span>
+          <button id="lang-en" type="button" aria-pressed="false">EN</button>
+        </div>
+      </header>
+
+      <main>
+        <section class="hero">
+          <div class="hero-raster">
+            <div>
+              <span class="hero-badge" data-i18n="badgeOffline">Kostenlos · Open Source · 100 % offline</span>
+              <h1 data-i18n="heroTitle">Offline lernen mit Lernkarten, Quiz und Audio</h1>
+              <p class="hero-untertitel" data-i18n="heroSub">
+                Kein Konto, keine Werbung, keine Cloud. Alle Themen und dein Lernfortschritt bleiben lokal auf deinem Gerät.
+              </p>
+              <div id="hero-aktion">
+                <a class="haupt-download" href="https://github.com/realtechamar/Amky/releases/latest/download/Amky-Windows-Setup.exe">
+                  Amky für Windows herunterladen
+                </a>
+                <div class="hinweis-kasten">Windows warnt: Weitere Informationen &gt; Trotzdem ausführen</div>
+              </div>
+            </div>
+
+            <aside id="qr-box" class="qr-box" hidden>
+              <div id="qr-slot" class="qr-rahmen"></div>
+              <p id="qr-text" class="qr-text">QR-Code für Android-APK scannen</p>
+            </aside>
+          </div>
+        </section>
+
+        <section id="andere-systeme" class="abschnitt">
+          <h2 data-i18n="otherSystems">Andere Systeme</h2>
+          <div id="andere-systeme-raster" class="system-raster">
+            <article class="system-karte">
+              <h3>Windows</h3>
+              <p class="system-hinweis">Setup ohne Administratorrechte (64-Bit).</p>
+              <div class="hinweis-kasten">Windows warnt: Weitere Informationen &gt; Trotzdem ausführen</div>
+              <div class="system-aktionen">
+                <a class="knopf-sekundaer" href="https://github.com/realtechamar/Amky/releases/latest/download/Amky-Windows-Setup.exe">Herunterladen</a>
+              </div>
+            </article>
+            <article class="system-karte">
+              <h3>Android</h3>
+              <p class="system-hinweis">Direkte APK-Installation ohne App-Store.</p>
+              <div class="hinweis-kasten">Installation aus dieser Quelle erlauben</div>
+              <div class="system-aktionen">
+                <a class="knopf-sekundaer" href="https://github.com/realtechamar/Amky/releases/latest/download/Amky-Android.apk">Herunterladen</a>
+              </div>
+            </article>
+            <article class="system-karte">
+              <h3>iPhone / iPad</h3>
+              <p class="system-hinweis">Die iPhone-Version erscheint bald direkt für Safari und den Home-Bildschirm.</p>
+              <div class="system-aktionen">
+                <span class="bald-chip">Folgt bald</span>
+              </div>
+            </article>
+            <article class="system-karte voll">
+              <h3>Linux</h3>
+              <p class="system-hinweis">Drei Pakete für Ubuntu/Debian, Arch/CachyOS oder jedes Linux-System.</p>
+              <div class="linux-knoepfe">
+                <div class="linux-zeile">
+                  <div class="linux-zeile-kopf">
+                    <span class="linux-label">Ubuntu / Debian (.deb)</span>
+                    <a class="knopf-sekundaer" href="https://github.com/realtechamar/Amky/releases/latest/download/Amky-Linux-Debian-Ubuntu.deb">Herunterladen</a>
+                  </div>
+                  <div class="befehl-zeile"><code>sudo apt install ./Amky-Linux-Debian-Ubuntu.deb</code></div>
+                </div>
+                <div class="linux-zeile">
+                  <div class="linux-zeile-kopf">
+                    <span class="linux-label">Arch / CachyOS (.pkg.tar.zst)</span>
+                    <a class="knopf-sekundaer" href="https://github.com/realtechamar/Amky/releases/latest/download/Amky-Linux-Arch.pkg.tar.zst">Herunterladen</a>
+                  </div>
+                  <div class="befehl-zeile"><code>sudo pacman -U ./Amky-Linux-Arch.pkg.tar.zst</code></div>
+                </div>
+                <div class="linux-zeile">
+                  <div class="linux-zeile-kopf">
+                    <span class="linux-label">Alle Systeme (AppImage)</span>
+                    <a class="knopf-sekundaer" href="https://github.com/realtechamar/Amky/releases/latest/download/Amky-Linux.AppImage">Herunterladen</a>
+                  </div>
+                  <div class="befehl-zeile"><code>chmod +x Amky-Linux.AppImage &amp;&amp; ./Amky-Linux.AppImage</code></div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="vorteile" aria-label="Vorteile">
+          <div class="vorteil">
+            <strong data-i18n="feat1Title">Lernkarten, Quiz &amp; mehr</strong>
+            <p data-i18n="feat1Body">FSRS-6-Wiederholung, Active Recall, Prüfungsmodus, Tippen, Memory, Lückentext, Pomodoro und Audio.</p>
+          </div>
+          <div class="vorteil">
+            <strong data-i18n="feat2Title">Deutsch &amp; Englisch</strong>
+            <p data-i18n="feat2Body">Drei vorinstallierte Themen zum sofort Ausprobieren – eigene Themen von Hand oder mit einer KI deiner Wahl.</p>
+          </div>
+          <div class="vorteil">
+            <strong data-i18n="feat3Title">Deine Daten gehören dir</strong>
+            <p data-i18n="feat3Body">Kein Tracking, keine Server. Offenes JSON-Format, tägliche Backups und Export als ZIP oder Anki-CSV.</p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <footer class="fuss">
+      <div class="fuss-inhalt">
+        <span data-i18n="footerLicense">Lizenz: GNU GPL-3.0</span>
+        <a href="https://github.com/realtechamar/Amky" data-i18n="footerSource">Quellcode auf GitHub</a>
+        <span data-i18n="footerPrivacy">Alle Daten bleiben lokal.</span>
+      </div>
+    </footer>
+  </body>
+</html>

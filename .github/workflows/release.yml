@@ -1,5 +1,5 @@
-# Baut alle sechs Release-Dateien (Windows, Ubuntu/Xubuntu .deb, Arch/CachyOS .pkg.tar.zst, AppImage, Android, iPhone-PWA)
-# und erstellt ein Draft-Release. Start: automatisch bei Tag v* oder manuell per workflow_dispatch.
+# Baut alle Release-Dateien (Windows, Ubuntu/Debian .deb, Arch/CachyOS .pkg.tar.zst, AppImage, Android, iPhone-PWA)
+# und erstellt ein Draft-Release mit festen Dateinamen ohne Versionsnummer. Start: bei Tag v* oder manuell per workflow_dispatch.
 name: Release bauen (Entwurf)
 on:
   workflow_dispatch:
@@ -32,11 +32,10 @@ jobs:
       - name: iPhone-PWA-ZIP packen
         run: |
           set -euo pipefail
-          VERSION=$(node -p "require('./package.json').version")
           mkdir -p release-pwa
-          (cd pwa-dist && zip -r "../release-pwa/Amky_${VERSION}_iPhone-PWA.zip" .)
-          unzip -l "release-pwa/Amky_${VERSION}_iPhone-PWA.zip" | grep -q "_headers"
-          unzip -l "release-pwa/Amky_${VERSION}_iPhone-PWA.zip" | grep -q "sw.js"
+          (cd pwa-dist && zip -r "../release-pwa/Amky-iPhone-PWA.zip" .)
+          unzip -l "release-pwa/Amky-iPhone-PWA.zip" | grep -q "_headers"
+          unzip -l "release-pwa/Amky-iPhone-PWA.zip" | grep -q "sw.js"
           ls -la release-pwa
       - uses: actions/upload-artifact@v7
         with:
@@ -64,11 +63,10 @@ jobs:
       - name: Windows-Setup bereitstellen
         shell: pwsh
         run: |
-          $version = node -p "require('./package.json').version"
           New-Item -ItemType Directory -Force -Path release-win | Out-Null
           $setup = Get-ChildItem "src-tauri/target/release/bundle/nsis/Amky_*_x64-setup.exe" | Select-Object -First 1
           if (-not $setup) { throw "NSIS-Setup nicht gefunden." }
-          Copy-Item $setup.FullName "release-win/Amky_${version}_Windows-Setup.exe" -Force
+          Copy-Item $setup.FullName "release-win/Amky-Windows-Setup.exe" -Force
           Get-ChildItem release-win
       - uses: actions/upload-artifact@v7
         with:
@@ -103,16 +101,15 @@ jobs:
       - name: Linux-Pakete bereitstellen
         run: |
           set -euo pipefail
-          VERSION=$(node -p "require('./package.json').version")
           mkdir -p release-linux linux-binary
           deb=$(find src-tauri/target/release/bundle/deb -name "*.deb" | head -n 1)
           appimage=$(find src-tauri/target/release/bundle/appimage -name "*.AppImage" | head -n 1)
           test -n "$deb"
           test -n "$appimage"
           test -x src-tauri/target/release/amky
-          cp "$deb" "release-linux/Amky_${VERSION}_amd64.deb"
-          cp "$appimage" "release-linux/Amky_${VERSION}_x86_64.AppImage"
-          chmod +x "release-linux/Amky_${VERSION}_x86_64.AppImage"
+          cp "$deb" "release-linux/Amky-Linux-Debian-Ubuntu.deb"
+          cp "$appimage" "release-linux/Amky-Linux.AppImage"
+          chmod +x "release-linux/Amky-Linux.AppImage"
           cp src-tauri/target/release/amky linux-binary/amky
           chmod +x linux-binary/amky
           ls -la release-linux linux-binary
@@ -122,8 +119,7 @@ jobs:
           HOME: /tmp/amky-appimage-test
         run: |
           set -euo pipefail
-          VERSION=$(node -p "require('./package.json').version")
-          APPIMAGE="$(pwd)/release-linux/Amky_${VERSION}_x86_64.AppImage"
+          APPIMAGE="$(pwd)/release-linux/Amky-Linux.AppImage"
           mkdir -p "$HOME"
           tmpdir=$(mktemp -d)
           trap 'rm -rf "$tmpdir"' EXIT
@@ -192,7 +188,7 @@ jobs:
           cat <<'EOF' > "$builddir/amky.desktop"
           [Desktop Entry]
           Name=Amky
-          Comment=Offline-Lern-App für Karteikarten, Quiz und Audio
+          Comment=Offline-Lern-App für Lernkarten, Quiz und Audio
           Exec=/usr/bin/amky
           Icon=amky
           Terminal=false
@@ -205,7 +201,7 @@ jobs:
           pkgname=amky
           pkgver=${VERSION}
           pkgrel=1
-          pkgdesc="Offline-Lern-App für Karteikarten (FSRS-6), Quiz, Tippen, Audio und Lernunterlagen"
+          pkgdesc="Offline-Lern-App für Lernkarten (FSRS-6), Quiz, Tippen, Audio und Lernunterlagen"
           arch=('x86_64')
           url="https://github.com/realtechamar/Amky"
           license=('GPL-3.0-only')
@@ -240,7 +236,7 @@ jobs:
 
           pkgfile=$(find "$builddir" -maxdepth 1 -name "amky-${VERSION}-*-x86_64.pkg.tar.zst" | head -n 1)
           test -s "$pkgfile"
-          out="release-arch/Amky_${VERSION}_x86_64.pkg.tar.zst"
+          out="release-arch/Amky-Linux-Arch.pkg.tar.zst"
           cp "$pkgfile" "$out"
           chmod 644 "$out"
 
@@ -307,14 +303,13 @@ jobs:
           PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
-          VERSION=$(node -p "require('./package.json').version")
           mkdir -p release-android
           printf '%s' "$KEYSTORE" | tr -d '\r\n' | base64 -d > amky.jks
           trap 'rm -f amky.jks' EXIT
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           file=$(find src-tauri/gen/android -name "app-arm64-release-unsigned.apk" | head -n 1)
           test -n "$file"
-          out="release-android/Amky_${VERSION}_Android.apk"
+          out="release-android/Amky-Android.apk"
           "$tools/zipalign" -P 16 -f 4 "$file" "$out"
           "$tools/apksigner" sign --ks amky.jks --ks-pass env:PASSWORD "$out"
           certs=$("$tools/apksigner" verify --verbose --print-certs "$out")
@@ -352,12 +347,12 @@ jobs:
           TAG="v${VERSION}"
 
           for f in \
-            "release-assets/Amky_${VERSION}_Windows-Setup.exe" \
-            "release-assets/Amky_${VERSION}_Android.apk" \
-            "release-assets/Amky_${VERSION}_amd64.deb" \
-            "release-assets/Amky_${VERSION}_x86_64.pkg.tar.zst" \
-            "release-assets/Amky_${VERSION}_x86_64.AppImage" \
-            "release-assets/Amky_${VERSION}_iPhone-PWA.zip"; do
+            "release-assets/Amky-Windows-Setup.exe" \
+            "release-assets/Amky-Android.apk" \
+            "release-assets/Amky-Linux-Debian-Ubuntu.deb" \
+            "release-assets/Amky-Linux-Arch.pkg.tar.zst" \
+            "release-assets/Amky-Linux.AppImage" \
+            "release-assets/Amky-iPhone-PWA.zip"; do
             test -s "$f" || { echo "::error::Fehlende Release-Datei: $f"; exit 1; }
           done
 
@@ -379,20 +374,22 @@ jobs:
           Offline-Lern-App ohne Konto, ohne Werbung und ohne Cloud – alle Daten bleiben lokal.
 
           ### Funktionen
-          - **Lernmodi:** Karteikarten (FSRS-6 & Active Recall), Quiz, Prüfungsmodus, Mix, Tippen, Memory, Lückentext, Ranked, Pomodoro-Timer sowie Audio (inkl. Upload, Vorlesen & Studio-Audio).
-          - **Eigene Inhalte & KI:** Themen im Editor anlegen, \`.json\`/\`.zip\` importieren oder per KI-Workflow ohne API-Schlüssel erstellen; drei löschbare Beispielthemen (CODESYS-Guide, Algebra-Regeln, Linux-Bash-Guide) sind vorinstalliert.
-          - **Bibliothek, Fortschritt & Sicherheit:** Ordner-Bibliothek, 12-Wochen-Kalender, Tagesziel, Prüfungsplan, tägliche Backups, Amky-ZIP/Anki-CSV-Export, Import-Limits und lokales Fehlerprotokoll ohne Senden.
+          - **Lernmodi:** Lernkarten (FSRS-6 & Active Recall), Quiz, Prüfungsmodus, Mix, Tippen, Memory, Lückentext, Ranked, Pomodoro-Timer sowie Audio (inkl. Upload, Vorlesen & Studio-Audio).
+          - **Sprachen:** Deutsch und Englisch (Umschalter direkt oben rechts).
+          - **Eigene Inhalte & KI:** Themen im Editor anlegen, \`.json\`/\`.zip\` importieren oder per KI-Workflow ohne API-Schlüssel erstellen; drei vorinstallierte Themen (CODESYS-Grundlagen, Algebra-Regeln, Digitaltechnik) sind beim ersten Start verfügbar und löschbar.
+          - **Bibliothek, Fortschritt & Sicherheit:** Ordner-Bibliothek, 12-Wochen-Kalender, Tagesziel, Prüfungsplan, tägliche Backups, Amky-ZIP/Anki-CSV-Export und lokales Fehlerprotokoll ohne Senden.
 
           ### Installation
-          - **Windows:** \`Amky_${VERSION}_Windows-Setup.exe\` ausführen (kein Admin nötig).
-          - **Ubuntu / Xubuntu:** \`sudo apt install ./Amky_${VERSION}_amd64.deb\`
-          - **Arch / CachyOS:** \`sudo pacman -U ./Amky_${VERSION}_x86_64.pkg.tar.zst\` (Alternative: \`chmod +x Amky_${VERSION}_x86_64.AppImage && ./Amky_${VERSION}_x86_64.AppImage\`)
-          - **Android:** \`Amky_${VERSION}_Android.apk\` installieren.
-          - **iPhone / iPad (PWA):** Inhalt von \`Amky_${VERSION}_iPhone-PWA.zip\` auf Cloudflare Pages laden → Safari → Teilen → «Zum Home-Bildschirm».
+          - **Windows:** \`Amky-Windows-Setup.exe\` ausführen (kein Admin nötig).
+          - **Ubuntu / Debian / Xubuntu:** \`sudo apt install ./Amky-Linux-Debian-Ubuntu.deb\`
+          - **Arch / CachyOS:** \`sudo pacman -U ./Amky-Linux-Arch.pkg.tar.zst\`
+          - **Alle Linux-Systeme (AppImage):** \`chmod +x Amky-Linux.AppImage && ./Amky-Linux.AppImage\`
+          - **Android:** \`Amky-Android.apk\` installieren.
+          - **iPhone / iPad:** Folgt bald.
 
           ### Bekanntes
-          - **Windows SmartScreen:** Der Installer ist privat und unsigniert – bei Warnung «Weitere Informationen → Trotzdem ausführen» wählen.
-          - **Android-Schlüsselwechsel:** Falls eine frühere Test-Installation auf dem Handy liegt, zuerst alles als Amky-ZIP exportieren → alte App deinstallieren → neue APK installieren → ZIP importieren.
+          - **Windows SmartScreen:** Bei Warnung «Weitere Informationen → Trotzdem ausführen» wählen.
+          - **Android:** Bei der Installation «Installation aus dieser Quelle erlauben» aktivieren.
 
           Lizenz: GNU GPL v3 (\`GPL-3.0-only\`) – Copyright (C) 2026 realtechamar.
           EOF
@@ -402,9 +399,9 @@ jobs:
             --target "${GITHUB_SHA}" \
             --title "Amky ${VERSION}" \
             --notes-file release-notes.md \
-            "release-assets/Amky_${VERSION}_Windows-Setup.exe" \
-            "release-assets/Amky_${VERSION}_Android.apk" \
-            "release-assets/Amky_${VERSION}_amd64.deb" \
-            "release-assets/Amky_${VERSION}_x86_64.pkg.tar.zst" \
-            "release-assets/Amky_${VERSION}_x86_64.AppImage" \
-            "release-assets/Amky_${VERSION}_iPhone-PWA.zip"
+            "release-assets/Amky-Windows-Setup.exe" \
+            "release-assets/Amky-Android.apk" \
+            "release-assets/Amky-Linux-Debian-Ubuntu.deb" \
+            "release-assets/Amky-Linux-Arch.pkg.tar.zst" \
+            "release-assets/Amky-Linux.AppImage" \
+            "release-assets/Amky-iPhone-PWA.zip"
