@@ -1,4 +1,5 @@
-// Datenformat lernapp-v1, siehe AGENTS.md
+// Datenformat lernapp-v1
+import { t } from "./i18n.ts";
 
 export interface Card {
   id: string;
@@ -69,13 +70,13 @@ export function parseChapter(json: string): ParseResult {
   try {
     data = JSON.parse(json.replace(/^\uFEFF/, ""));
   } catch {
-    return { ok: false, errors: ["Die Datei ist kein gültiges JSON."] };
+    return { ok: false, errors: [t("err.formatInvalidJson")] };
   }
   if (!isObject(data)) {
-    return { ok: false, errors: ["Die Datei enthält kein JSON-Objekt."] };
+    return { ok: false, errors: [t("err.formatNotObject")] };
   }
   if (data.format !== "lernapp-v1") {
-    return { ok: false, errors: ["„format“ muss „lernapp-v1“ sein."] };
+    return { ok: false, errors: [t("err.formatVersion")] };
   }
 
   const errors: string[] = [];
@@ -83,51 +84,51 @@ export function parseChapter(json: string): ParseResult {
 
   const requireTexts = (object: JsonObject, keys: string[], place: string) => {
     for (const key of keys) {
-      if (!isText(object[key])) errors.push(`${place}: „${key}“ fehlt oder ist leer.`);
+      if (!isText(object[key])) errors.push(t("err.formatMissing", { place, key }));
     }
   };
 
   const checkList = (key: string, check: (entry: JsonObject, place: string) => void) => {
     const list = data[key];
     if (!Array.isArray(list)) {
-      errors.push(`Datei: „${key}“ muss eine Liste sein.`);
+      errors.push(t("err.formatList", { key }));
       return;
     }
     list.forEach((entry: unknown, index) => {
       const place = `${key}[${index}]`;
       if (!isObject(entry)) {
-        errors.push(`${place}: kein JSON-Objekt.`);
+        errors.push(t("err.formatEntryObject", { place }));
         return;
       }
       requireTexts(entry, ["id"], place);
       if (isText(entry.id)) {
-        if (ids.has(entry.id)) errors.push(`${place}: id „${entry.id}“ ist doppelt.`);
+        if (ids.has(entry.id)) errors.push(t("err.formatDuplicateId", { place, id: entry.id }));
         ids.add(entry.id);
       }
       check(entry, place);
     });
   };
 
-  requireTexts(data, ["topic", "subtopic", "chapter"], "Datei");
+  requireTexts(data, ["topic", "subtopic", "chapter"], t("err.formatFile"));
   if (data.audio !== undefined && !isAudioPath(data.audio)) {
-    errors.push("Datei: „audio“ muss ein Pfad wie „audio/bash/grundbefehle.mp3“ sein.");
+    errors.push(t("err.formatAudio"));
   }
   if (data.script !== undefined) {
     if (!isText(data.script)) {
-      errors.push("Datei: „script“ muss ein nicht-leerer Text sein.");
+      errors.push(t("err.formatScriptText"));
     } else if ([...data.script].length > MAX_SCRIPT_CHARS) {
-      errors.push(`Datei: „script“ darf höchstens ${MAX_SCRIPT_CHARS} Zeichen lang sein.`);
+      errors.push(t("err.formatScriptMax", { max: MAX_SCRIPT_CHARS }));
     }
   }
   if (data.typing !== undefined) {
     if (!Array.isArray(data.typing)) {
-      errors.push("Datei: „typing“ muss eine Liste von Texten sein.");
+      errors.push(t("err.formatTypingList"));
     } else {
       data.typing.forEach((line: unknown, index) => {
         if (!isText(line)) {
-          errors.push(`typing[${index}]: Zeile fehlt oder ist leer.`);
+          errors.push(t("err.formatTypingEmpty", { index }));
         } else if ([...line.trim()].length > MAX_TYPING_CHARS) {
-          errors.push(`typing[${index}]: darf höchstens ${MAX_TYPING_CHARS} Zeichen lang sein.`);
+          errors.push(t("err.formatTypingMax", { index, max: MAX_TYPING_CHARS }));
         }
       });
     }
@@ -142,7 +143,7 @@ export function parseChapter(json: string): ParseResult {
     } else if (question.type === "choice") {
       checkChoice(question, place, errors);
     } else {
-      errors.push(`${place}: „type“ muss „typing“ oder „choice“ sein.`);
+      errors.push(t("err.formatQuizType", { place }));
     }
   });
 
@@ -154,7 +155,7 @@ export function parseChapter(json: string): ParseResult {
 function checkChoice(question: JsonObject, place: string, errors: string[]): void {
   const { options, correct } = question;
   if (!Array.isArray(options) || options.length !== OPTION_COUNT || !options.every(isText)) {
-    errors.push(`${place}: „options“ braucht genau ${OPTION_COUNT} Texte.`);
+    errors.push(t("err.formatChoiceOptions", { place, count: OPTION_COUNT }));
   }
   const validIndex = (value: unknown) =>
     Number.isInteger(value) && (value as number) >= 0 && (value as number) < OPTION_COUNT;
@@ -164,8 +165,6 @@ function checkChoice(question: JsonObject, place: string, errors: string[]): voi
     !correct.every(validIndex) ||
     new Set(correct).size !== correct.length
   ) {
-    errors.push(
-      `${place}: „correct“ braucht mindestens einen Index von 0 bis ${OPTION_COUNT - 1}, ohne Wiederholung.`,
-    );
+    errors.push(t("err.formatChoiceCorrect", { place, max: OPTION_COUNT - 1 }));
   }
 }

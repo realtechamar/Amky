@@ -1,7 +1,7 @@
 // Prüfungsmodus (Klausur-Simulation): realistische Prüfung mit Zeitlimit, Fragen-Navigator,
 // ohne Zwischen-Hinweise. Auswertung erst nach Abgabe; falsche Karten werden für FSRS vorgemerkt.
 import { renderFullscreenProgress, showCardBatch } from "./cards-view.ts";
-import { button, element, pageTitle, plural } from "./dom.ts";
+import { button, element, pageTitle } from "./dom.ts";
 import {
   buildExamItems,
   defaultExamMinutes,
@@ -10,8 +10,10 @@ import {
   type ExamItem,
   type ExamItemResult,
   type ExamReport,
+  type ExamVerdict,
 } from "./exam.ts";
 import type { ChoiceQuestion, QuizQuestion } from "./format.ts";
+import { t, tPlural, type TranslationKey } from "./i18n.ts";
 import { formatPath, type Folder } from "./library.ts";
 import { addActivity } from "./progress.ts";
 import { updateProgress } from "./progress-store.ts";
@@ -23,8 +25,15 @@ import { dayKey, formatDuration, formatTime, Stopwatch } from "./stats.ts";
 
 const LENGTH_CHOICES = [10, 15, 25];
 
+const VERDICT_KEYS: Record<ExamVerdict, TranslationKey> = {
+  Prüfungsreif: "exam.verdict.ready",
+  "Gut vorbereitet": "exam.verdict.good",
+  "Knapp bestanden": "exam.verdict.barely",
+  "Mehr Übung nötig": "exam.verdict.more",
+};
+
 export function showExam(folder: Folder, back: () => void): void {
-  const place = `${formatPath(folder.path)} · Prüfung`;
+  const place = () => t("exam.place", { path: formatPath(folder.path) });
   const allCards = folder.chapters.flatMap((ch) => ch.cards);
   const totalAvailable =
     folder.chapters.reduce((sum, ch) => sum + ch.quiz.length + ch.cards.length, 0);
@@ -37,7 +46,7 @@ export function showExam(folder: Folder, back: () => void): void {
       "div",
       [
         ...LENGTH_CHOICES.filter((n) => n < totalAvailable).map((n) => {
-          const btn = button(`${n} Aufgaben`, () => {
+          const btn = button(t("exam.tasksBtn", { count: n }), () => {
             selectedLength = n;
             showSetup();
           }, selectedLength === n ? "primaer filter-knopf" : "filter-knopf");
@@ -45,7 +54,7 @@ export function showExam(folder: Folder, back: () => void): void {
           return btn;
         }),
         (() => {
-          const btn = button(`Alle (${totalAvailable})`, () => {
+          const btn = button(t("common.all", { count: totalAvailable }), () => {
             selectedLength = totalAvailable;
             showSetup();
           }, selectedLength === totalAvailable ? "primaer filter-knopf" : "filter-knopf");
@@ -58,10 +67,10 @@ export function showExam(folder: Folder, back: () => void): void {
 
     const recommended = defaultExamMinutes(selectedLength);
     const timeOptions: [string, number | null][] = [
-      [`Empfohlen (${recommended} Min.)`, null],
-      ["10 Min.", 10],
-      ["20 Min.", 20],
-      ["Ohne Zeitlimit", 0],
+      [t("exam.recommended", { minutes: recommended }), null],
+      [t("exam.minutes", { minutes: 10 }), 10],
+      [t("exam.minutes", { minutes: 20 }), 20],
+      [t("exam.noLimit"), 0],
     ];
     const timeRow = element(
       "div",
@@ -78,7 +87,7 @@ export function showExam(folder: Folder, back: () => void): void {
     );
 
     const startBtn = button(
-      `Prüfung starten (${plural(selectedLength, "Aufgabe", "Aufgaben")})`,
+      t("exam.startBtn", { count: tPlural(selectedLength, "unit.task.one", "unit.task.many") }),
       () => {
         const items = buildExamItems(folder, selectedLength);
         const minutes = customMinutes === null ? defaultExamMinutes(items.length) : customMinutes;
@@ -89,24 +98,16 @@ export function showExam(folder: Folder, back: () => void): void {
     startBtn.disabled = totalAvailable === 0;
 
     showPage([
-      pageTitle(
-        place,
-        "Prüfungsmodus",
-        "Realistische Klausur-Simulation ohne sofortige Auflösung. Auswertung erst nach Abgabe.",
-      ),
+      pageTitle(place(), t("exam.title"), t("exam.subtitle")),
       element("section", [
-        element("h2", "Umfang"),
+        element("h2", t("exam.scopeHeading")),
         lengthRow,
-        element("h2", "Zeitlimit"),
+        element("h2", t("exam.timeHeading")),
         timeRow,
-        element(
-          "p",
-          "Tipp: Du kannst während der Prüfung frei zwischen Aufgaben springen. Falsch beantwortete Karten werden automatisch für deine nächste Karteikarten-Runde vorgemerkt (ohne deinen FSRS-Verlauf zu verfälschen).",
-          "hinweis",
-        ),
+        element("p", t("exam.tip"), "hinweis"),
         element("div", [startBtn], "knoepfe"),
       ], "bereich"),
-    ], back);
+    ], back, undefined, { rerender: showSetup });
     startBtn.focus();
   }
 
@@ -141,7 +142,7 @@ export function showExam(folder: Folder, back: () => void): void {
 
       const timerLabel = element(
         "span",
-        deadline > 0 ? `⏱ ${formatTime(secondsLeft())}` : "Ohne Limit",
+        deadline > 0 ? `⏱ ${formatTime(secondsLeft())}` : t("exam.noLimitShort"),
         "zeit-wert",
       );
 
@@ -182,7 +183,7 @@ export function showExam(folder: Folder, back: () => void): void {
           confirmOpen = false;
           renderQuestion();
         }, "pruefung-nav-punkt");
-        dot.ariaLabel = `Aufgabe ${idx + 1}`;
+        dot.ariaLabel = t("exam.taskAria", { index: idx + 1 });
         return dot;
       });
       const updateNavDots = () => {
@@ -193,7 +194,7 @@ export function showExam(folder: Folder, back: () => void): void {
       };
       updateNavDots();
 
-      const prevBtn = button("← Zurück", () => {
+      const prevBtn = button(t("common.backArrow"), () => {
         if (current > 0) {
           current--;
           confirmOpen = false;
@@ -202,7 +203,7 @@ export function showExam(folder: Folder, back: () => void): void {
       });
       prevBtn.disabled = current === 0;
 
-      const nextBtn = button("Weiter →", () => {
+      const nextBtn = button(t("common.nextArrow"), () => {
         if (current + 1 < items.length) {
           current++;
           confirmOpen = false;
@@ -212,19 +213,19 @@ export function showExam(folder: Folder, back: () => void): void {
       nextBtn.disabled = current + 1 >= items.length;
 
       const warnSlot = element("div", [], "pruefung-abgabe-hinweis");
-      const finishBtn = button("Prüfung abgeben", () => {
+      const finishBtn = button(t("exam.submitBtn"), () => {
         const openCount = answers.filter((a) => !isAnswered(a)).length;
         if (openCount > 0 && !confirmOpen) {
           confirmOpen = true;
           warnSlot.replaceChildren(
             element(
               "p",
-              `${plural(openCount, "Aufgabe ist", "Aufgaben sind")} noch unbeantwortet. Trotzdem abgeben?`,
+              t(openCount === 1 ? "exam.unansweredOne" : "exam.unansweredMany", { count: openCount }),
               "hinweis",
             ),
             element("div", [
-              button("Ja, jetzt abgeben", () => submitExam(false), "primaer"),
-              button("Weiter prüfen", () => {
+              button(t("exam.submitConfirm"), () => submitExam(false), "primaer"),
+              button(t("exam.keepChecking"), () => {
                 confirmOpen = false;
                 warnSlot.replaceChildren();
               }),
@@ -238,11 +239,11 @@ export function showExam(folder: Folder, back: () => void): void {
       const badgeText =
         item.kind === "quiz"
           ? item.question.type === "typing"
-            ? "Quiz · Tippen"
-            : "Quiz · Mehrfachauswahl"
+            ? t("exam.badgeQuizTyping")
+            : t("exam.badgeQuizChoice")
           : item.kind === "card-choice"
-            ? "Karte · Auswahl"
-            : "Karte · Active Recall";
+            ? t("exam.badgeCardChoice")
+            : t("exam.badgeCardTyping");
 
       showPage([
         element("div", [
@@ -262,7 +263,7 @@ export function showExam(folder: Folder, back: () => void): void {
         renderFullscreenProgress(
           answeredCount,
           items.length,
-          `Aufgabe ${current + 1} / ${items.length} · ${folder.name}`,
+          t("exam.progressLabel", { current: current + 1, total: items.length, name: folder.name }),
         ),
       );
       focusTarget?.focus();
@@ -289,7 +290,7 @@ export function showExam(folder: Folder, back: () => void): void {
         seconds,
       }),
     ).catch((error) => {
-      status.textContent = `Ergebnis nicht gespeichert: ${error}`;
+      status.textContent = t("quiz.saveFailed", { error: String(error) });
       status.role = "alert";
       status.hidden = false;
     });
@@ -297,79 +298,85 @@ export function showExam(folder: Folder, back: () => void): void {
     const wrongCards = allCards.filter((c) => report.wrongCardIds.includes(c.id));
     let onlyWrong = false;
 
-    const listEl = element("ol", [], "auswertung");
-    const filterAllBtn = button(`Alle (${report.total})`, () => {
-      onlyWrong = false;
-      renderList();
-    }, "filter-knopf primaer");
-    const wrongTotal = report.total - report.correct;
-    const filterWrongBtn = button(`Nur falsche (${wrongTotal})`, () => {
-      onlyWrong = true;
-      renderList();
-    }, "filter-knopf");
-    filterWrongBtn.disabled = wrongTotal === 0;
+    const renderResult = () => {
+      const verdictText = t(VERDICT_KEYS[report.verdict]);
+      const listEl = element("ol", [], "auswertung");
+      const filterAllBtn = button(t("common.all", { count: report.total }), () => {
+        onlyWrong = false;
+        renderList();
+      }, "filter-knopf primaer");
+      const wrongTotal = report.total - report.correct;
+      const filterWrongBtn = button(t("exam.onlyWrong", { count: wrongTotal }), () => {
+        onlyWrong = true;
+        renderList();
+      }, "filter-knopf");
+      filterWrongBtn.disabled = wrongTotal === 0;
 
-    const renderList = () => {
-      filterAllBtn.classList.toggle("primaer", !onlyWrong);
-      filterWrongBtn.classList.toggle("primaer", onlyWrong);
-      const visible = onlyWrong ? report.results.filter((r) => !r.correct) : report.results;
-      listEl.replaceChildren(...visible.map((entry) => examResultRow(entry)));
-    };
-    renderList();
+      const renderList = () => {
+        filterAllBtn.classList.toggle("primaer", !onlyWrong);
+        filterWrongBtn.classList.toggle("primaer", onlyWrong);
+        const visible = onlyWrong ? report.results.filter((r) => !r.correct) : report.results;
+        listEl.replaceChildren(...visible.map((entry) => examResultRow(entry)));
+      };
+      renderList();
 
-    const actions: HTMLElement[] = [];
-    if (wrongCards.length > 0) {
+      const actions: HTMLElement[] = [];
+      if (wrongCards.length > 0) {
+        actions.push(
+          button(
+            t("exam.practiceWrong", { count: wrongCards.length }),
+            () => void showCardBatch(t("exam.wrongScope", { name: folder.name }), wrongCards, back),
+            "primaer",
+          ),
+        );
+      }
       actions.push(
         button(
-          `Falsche Karten üben (${wrongCards.length})`,
-          () => void showCardBatch(`${folder.name} · Fehler`, wrongCards, back),
-          "primaer",
+          t("exam.newExam"),
+          () => runExam(buildExamItems(folder, items.length), limitMinutes),
+          wrongCards.length === 0 ? "primaer" : "",
         ),
       );
-    }
-    actions.push(
-      button(
-        "Neue Prüfung",
-        () => runExam(buildExamItems(folder, items.length), limitMinutes),
-        wrongCards.length === 0 ? "primaer" : "",
-      ),
-    );
-    actions.push(button("Einstellungen ändern", showSetup));
-    actions.push(button("Fertig", back));
+      actions.push(button(t("exam.changeSettings"), showSetup));
+      actions.push(button(t("common.done"), back));
 
-    const verdictClass = report.passed ? "pruefung-urteil bestanden" : "pruefung-urteil offen";
+      const verdictClass = report.passed ? "pruefung-urteil bestanden" : "pruefung-urteil offen";
 
-    showPage([
-      pageTitle(
-        place,
-        `${report.percent} % · ${report.verdict}`,
-        `${report.correct} von ${report.total} richtig · Zeit ${formatDuration(seconds)}` +
-          (timeExpired ? " (Zeitlimit erreicht)" : ""),
-      ),
-      status,
-      element("section", [
+      showPage([
+        pageTitle(
+          place(),
+          `${report.percent} % · ${verdictText}`,
+          t("exam.resultSubtitle", { correct: report.correct, total: report.total, duration: formatDuration(seconds) }) +
+            (timeExpired ? t("exam.timeExpiredSuffix") : ""),
+        ),
+        status,
+        element("section", [
+          element("div", [
+            element("span", verdictText, verdictClass),
+            element("span", t("exam.pointsScore", { correct: report.correct, total: report.total }), "wert-klein"),
+          ], "kopfzeile"),
+          ...(report.wrongCardIds.length > 0
+            ? [
+                element(
+                  "p",
+                  t(report.wrongCardIds.length === 1 ? "exam.flaggedOne" : "exam.flaggedMany", {
+                    count: report.wrongCardIds.length,
+                  }),
+                  "hinweis",
+                ),
+              ]
+            : []),
+          element("div", actions, "knoepfe"),
+        ], "bereich"),
         element("div", [
-          element("span", report.verdict, verdictClass),
-          element("span", `${report.correct} / ${report.total} Punkte`, "wert-klein"),
-        ], "kopfzeile"),
-        ...(report.wrongCardIds.length > 0
-          ? [
-              element(
-                "p",
-                `${plural(report.wrongCardIds.length, "falsch beantwortete Karte wurde", "falsch beantwortete Karten wurden")} automatisch für deine Karteikarten vorgemerkt.`,
-                "hinweis",
-              ),
-            ]
-          : []),
-        element("div", actions, "knoepfe"),
-      ], "bereich"),
-      element("div", [
-        element("h2", "Detailauswertung"),
-        element("div", [filterAllBtn, filterWrongBtn], "warmup-aktionen"),
-      ], "kopfzeile abschnitt-titel"),
-      listEl,
-    ], back);
-    (actions[0] as HTMLButtonElement).focus({ preventScroll: true });
+          element("h2", t("exam.detailsTitle")),
+          element("div", [filterAllBtn, filterWrongBtn], "warmup-aktionen"),
+        ], "kopfzeile abschnitt-titel"),
+        listEl,
+      ], back, undefined, { rerender: renderResult });
+      (actions[0] as HTMLButtonElement).focus({ preventScroll: true });
+    };
+    renderResult();
   }
 
   showSetup();
@@ -404,7 +411,7 @@ function buildQuestionControls(
     return {
       promptText: item.prompt,
       inputNodes: [
-        element("p", "Wähle die passende Antwort (Tasten 1–4):", "hinweis"),
+        element("p", t("exam.pickHint"), "hinweis"),
         element("div", buttons, "pruefung-optionen"),
       ],
       focusTarget: buttons[0] ?? null,
@@ -414,8 +421,8 @@ function buildQuestionControls(
   if (item.kind === "card-typing") {
     const input = element("input", "", "antwort");
     input.type = "text";
-    input.ariaLabel = "Antwort";
-    input.placeholder = "Deine Antwort eintippen …";
+    input.ariaLabel = t("common.answerLabel");
+    input.placeholder = t("exam.typePlaceholder");
     input.autocomplete = "off";
     input.spellcheck = false;
     input.value = typeof initial === "string" ? initial : "";
@@ -438,8 +445,8 @@ function buildQuestionControls(
   if (q.type === "typing") {
     const input = element("input", "", "antwort");
     input.type = "text";
-    input.ariaLabel = "Antwort";
-    input.placeholder = "Exakte Antwort eintippen …";
+    input.ariaLabel = t("common.answerLabel");
+    input.placeholder = t("exam.exactPlaceholder");
     input.autocomplete = "off";
     input.spellcheck = false;
     input.setAttribute("autocapitalize", "off");
@@ -474,7 +481,7 @@ function buildQuestionControls(
   return {
     promptText: choiceQ.question,
     inputNodes: [
-      element("p", "Eine oder mehrere Antworten sind richtig.", "hinweis"),
+      element("p", t("quiz.choiceHint"), "hinweis"),
       ...choiceQ.options.map((opt, idx) => element("label", [boxes[idx], richText(opt)], "option")),
     ],
     focusTarget: boxes[0] ?? null,
@@ -486,13 +493,13 @@ function examResultRow(entry: ExamItemResult): HTMLElement {
   const prompt = item.kind === "quiz" ? item.question.question : item.prompt;
   const row = element("li", [
     richText(prompt),
-    element("p", correct ? "✓ Richtig" : "✗ Falsch", correct ? "richtig" : "fehler"),
+    element("p", correct ? t("common.correctMark") : t("common.wrongMark"), correct ? "richtig" : "fehler"),
   ]);
 
   if (!correct) {
     const givenNodes: Node[] = [];
     if (!isAnswered(answer)) {
-      givenNodes.push(element("span", "keine Antwort"));
+      givenNodes.push(element("span", t("common.noAnswer")));
     } else if (item.kind === "card-choice" && typeof answer === "number") {
       givenNodes.push(richText(item.options[answer] ?? "—"));
     } else if (item.kind === "quiz" && item.question.type === "choice" && Array.isArray(answer)) {
@@ -501,7 +508,7 @@ function examResultRow(entry: ExamItemResult): HTMLElement {
     } else {
       givenNodes.push(element("code", String(answer), "inhalt"));
     }
-    row.append(element("p", "Deine Antwort:"), ...givenNodes);
+    row.append(element("p", t("common.yourAnswer")), ...givenNodes);
   }
 
   const solutionNodes: Node[] = [];
@@ -515,6 +522,6 @@ function examResultRow(entry: ExamItemResult): HTMLElement {
   } else {
     solutionNodes.push(richText(item.expected));
   }
-  row.append(element("p", "Richtige Antwort:"), ...solutionNodes);
+  row.append(element("p", t("common.correctAnswer")), ...solutionNodes);
   return row;
 }

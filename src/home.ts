@@ -2,8 +2,9 @@
 // Keine Begrüssung, keine Serie.
 import { aiGuide } from "./ai-guide.ts";
 import { dueCards } from "./cards.ts";
-import { button, element, plural } from "./dom.ts";
+import { button, element } from "./dom.ts";
 import type { Chapter } from "./format.ts";
+import { t, tPlural } from "./i18n.ts";
 import { foldersIn, isExampleFolder, topicOrigin, type Folder, type Library } from "./library.ts";
 import { lessonIds } from "./lessons.ts";
 import { countMastery, masteryPercentages, type MasteryCounts } from "./mastery.ts";
@@ -21,6 +22,12 @@ const VISIBLE_TOPICS = 4;
 /** CSS-Klasse des Etiketts */
 const BADGES = { "Selbst erstellt": "eigen", Vorinstalliert: "vorinstalliert", Importiert: "" };
 
+const ORIGIN_KEYS = {
+  "Selbst erstellt": "origin.self",
+  Vorinstalliert: "origin.preinstalled",
+  Importiert: "origin.imported",
+} as const;
+
 /** „Mehr“ bleibt offen, wenn man von einem Thema zurückkommt. */
 let expanded = false;
 
@@ -36,8 +43,8 @@ export function homeView(library: Library, actions: Actions): Node[] {
   const topics = foldersIn(library.chapters, [], library.materials);
   return [
     element("div", [
-      element("h1", "Was möchtest du lernen?"),
-      element("p", "Empfohlen: zuerst die Themen mit fälligen Karten", "unterzeile"),
+      element("h1", t("home.title")),
+      element("p", t("home.subtitle"), "unterzeile"),
     ], "seitentitel"),
     topicGrid(topics, library, actions),
     ...problems(library.problems),
@@ -48,9 +55,9 @@ export function homeView(library: Library, actions: Actions): Node[] {
 function topicGrid(topics: Folder[], library: Library, actions: Actions): HTMLElement {
   if (topics.length === 0) {
     return element("section", [
-      element("p", "Noch keine Themen vorhanden. Importiere eine Lerndatei oder erstelle dein erstes Thema.", "unterzeile"),
+      element("p", t("home.empty"), "unterzeile"),
       element("div", [
-        button("Erstellen / Importieren", actions.openCreate, "primaer"),
+        button(t("home.createBtn"), actions.openCreate, "primaer"),
       ], "knoepfe"),
     ], "bereich");
   }
@@ -81,10 +88,10 @@ function topicGrid(topics: Folder[], library: Library, actions: Actions): HTMLEl
     }, "kachel start-kachel mehr");
     more.ariaExpanded = String(expanded);
     more.append(
-      element("span", expanded ? "Weniger ▴" : "Mehr ▾", "kachel-name"),
+      element("span", expanded ? t("common.less") : t("common.more"), "kachel-name"),
       element("span", expanded
-        ? `Nur ${VISIBLE_TOPICS} Themen zeigen`
-        : plural(hidden, "weiteres Thema", "weitere Themen"), "kachel-info"),
+        ? t("home.showOnly", { count: VISIBLE_TOPICS })
+        : tPlural(hidden, "unit.topicMore.one", "unit.topicMore.many"), "kachel-info"),
     );
     grid.append(more);
   };
@@ -122,17 +129,17 @@ function topicTile(meta: TopicMeta, open: Actions["openTopic"]): HTMLElement {
   const tile = button("", () => open(folder), "kachel start-kachel");
 
   const summaryParts: string[] = [];
-  if (subtopics > 0) summaryParts.push(plural(subtopics, "Unterthema", "Unterthemen"));
-  summaryParts.push(plural(cardCount, "Karte", "Karten"));
+  if (subtopics > 0) summaryParts.push(tPlural(subtopics, "unit.subtopic.one", "unit.subtopic.many"));
+  summaryParts.push(tPlural(cardCount, "unit.card.one", "unit.card.many"));
 
   const metaRow: HTMLElement[] = [
-    element("span", origin, `etikett ${BADGES[origin]}`),
+    element("span", t(ORIGIN_KEYS[origin]), `etikett ${BADGES[origin]}`),
   ];
   if (isExampleFolder(folder, lessonIds)) {
-    metaRow.push(element("span", "Beispiel", "etikett beispiel"));
+    metaRow.push(element("span", t("common.example"), "etikett beispiel"));
   }
   if (due > 0) {
-    metaRow.push(element("span", `${due} fällig`, "faellig-chip"));
+    metaRow.push(element("span", t("home.dueChip", { count: due }), "faellig-chip"));
   }
 
   tile.append(
@@ -149,7 +156,12 @@ export function masteryBar(counts: MasteryCounts): HTMLElement {
   const bar = element("div", [], "beherrschung-balken");
   bar.setAttribute(
     "aria-label",
-    `Beherrschung: ${counts.new} neu, ${counts.learning} lernen, ${counts.familiar} sicher, ${counts.mastered} gemeistert`,
+    t("mastery.aria", {
+      new: counts.new,
+      learning: counts.learning,
+      familiar: counts.familiar,
+      mastered: counts.mastered,
+    }),
   );
   if (counts.total === 0) return bar;
   const segments: [number, string][] = [
@@ -171,7 +183,7 @@ function problems(list: string[]): HTMLElement[] {
   if (list.length === 0) return [];
   return [
     element("section", [
-      element("h2", "Nicht geladene Dateien", "fehler"),
+      element("h2", t("home.problems"), "fehler"),
       element("ul", list.map((problem) => element("li", problem))),
     ], "bereich"),
   ];

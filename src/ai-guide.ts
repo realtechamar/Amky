@@ -10,8 +10,9 @@ import {
   parseAiResponse,
   type AiProviderId,
 } from "./ai-workflow.ts";
-import { button, element, plural } from "./dom.ts";
+import { button, element } from "./dom.ts";
 import type { Chapter } from "./format.ts";
+import { t, tPlural } from "./i18n.ts";
 import { isSafeUrl } from "./material.ts";
 import { loadPreferences } from "./preferences.ts";
 import { openExternalUrl } from "./storage.ts";
@@ -27,7 +28,7 @@ Regeln:
 2. Stelle immer nur EINE kurze, gezielte Leitfrage pro Nachricht und warte auf meinen eigenen Versuch.
 3. Wenn ich feststecke, gib zuerst einen kleinen Denkanstoss (Scaffolding), erst nach 2 Versuchen einen klareren Hinweis.
 4. Wenn meine Antwort stimmt, frag kurz nach dem «Warum?» oder nach einem Gegenbeispiel, um echtes Verständnis (Active Recall) zu prüfen.
-5. Nutze einfache, präzise Sprache auf Deutsch (Schweizer Rechtschreibung mit ss statt ß).
+5. Nutze einfache, präzise Sprache auf Deutsch (Schweizer Rechtschreibung, immer ss).
 
 Mein Thema / meine Frage lautet: `;
 
@@ -50,8 +51,8 @@ export function aiGuide(optionsOrImport?: AiGuideOptions | (() => void)): HTMLEl
   // --- Schritt 1: Thema / Lernstoff eingeben & KI starten ---
   const topicInput = element("textarea", "", "feld ki-thema");
   topicInput.rows = 2;
-  topicInput.placeholder = "Thema oder Lernstoff eingeben, z. B. «Logikgatter» oder eigene Notizen …";
-  topicInput.ariaLabel = "Thema oder Lernstoff für die KI";
+  topicInput.placeholder = t("ai.topicPlaceholder");
+  topicInput.ariaLabel = t("ai.topicAria");
 
   const status = element("p", "", "hinweis");
   status.role = "status";
@@ -59,9 +60,9 @@ export function aiGuide(optionsOrImport?: AiGuideOptions | (() => void)): HTMLEl
   const previewText = element("textarea", PROMPT, "feld");
   previewText.readOnly = true;
   previewText.rows = 11;
-  previewText.ariaLabel = "Prompt-Vorschau";
+  previewText.ariaLabel = t("ai.previewAria");
 
-  const previewLabel = element("p", "Lerndatei-Prompt (lernapp-v1)", "hinweis");
+  const previewLabel = element("p", t("ai.previewJson"), "hinweis");
   const previewBox = element("div", [], "ki-vorschau");
   previewBox.hidden = true;
 
@@ -69,25 +70,25 @@ export function aiGuide(optionsOrImport?: AiGuideOptions | (() => void)): HTMLEl
     shownPrompt = kind;
     previewText.value = kind === "json"
       ? buildPromptWithTopic(PROMPT, topicInput.value)
-      : `${SOCRATIC_TUTOR_PROMPT}${topicInput.value.trim()}`;
+      : `${t("ai.tutorPrompt")}${topicInput.value.trim()}`;
     previewLabel.textContent = kind === "json"
-      ? "Lerndatei-Prompt (lernapp-v1)"
-      : "Sokratischer KI-Tutor-Prompt (stellt Leitfragen statt fertiger Lösungen)";
+      ? t("ai.previewJson")
+      : t("ai.previewTutor");
   };
 
   topicInput.addEventListener("input", () => {
     if (!previewBox.hidden) updatePreview(shownPrompt);
   });
 
-  const toggleBtn = button("Prompt ansehen", () => {
+  const toggleBtn = button(t("ai.showPrompt"), () => {
     updatePreview(shownPrompt);
     previewBox.hidden = !previewBox.hidden;
-    toggleBtn.textContent = previewBox.hidden ? "Prompt ansehen" : "Prompt ausblenden";
+    toggleBtn.textContent = previewBox.hidden ? t("ai.showPrompt") : t("ai.hidePrompt");
     toggleBtn.ariaExpanded = String(!previewBox.hidden);
   }, "filter-knopf");
   toggleBtn.ariaExpanded = "false";
 
-  const switchPreviewBtn = button("Anderen Prompt anzeigen", () => {
+  const switchPreviewBtn = button(t("ai.switchPrompt"), () => {
     updatePreview(shownPrompt === "json" ? "tutor" : "json");
   }, "filter-knopf");
   previewBox.append(element("div", [previewLabel, switchPreviewBtn], "kopfzeile"), previewText);
@@ -99,7 +100,7 @@ export function aiGuide(optionsOrImport?: AiGuideOptions | (() => void)): HTMLEl
       return true;
     } catch {
       previewBox.hidden = false;
-      toggleBtn.textContent = "Prompt ausblenden";
+      toggleBtn.textContent = t("ai.hidePrompt");
       toggleBtn.ariaExpanded = "true";
       previewText.value = content;
       previewText.select();
@@ -116,8 +117,8 @@ export function aiGuide(optionsOrImport?: AiGuideOptions | (() => void)): HTMLEl
     );
     const copied = await copyText(plan.clipboardText);
     const providerName = useCustom
-      ? "Eigene KI"
-      : (AI_PROVIDERS.find((p) => p.id === providerId)?.name ?? "KI");
+      ? t("ai.customProvider")
+      : (AI_PROVIDERS.find((p) => p.id === providerId)?.name ?? t("ai.providerGeneric"));
 
     let openNote = "";
     try {
@@ -129,16 +130,16 @@ export function aiGuide(optionsOrImport?: AiGuideOptions | (() => void)): HTMLEl
     if (useCustom) {
       status.className = "hinweis";
       status.textContent = copied
-        ? `Thema kopiert & deinen KI-Link geöffnet.${openNote}`
-        : `Eigenen KI-Link geöffnet – kopiere dein Thema von Hand.${openNote}`;
+        ? t("ai.customOpenedCopied", { note: openNote })
+        : t("ai.customOpenedManual", { note: openNote });
     } else if (plan.prefilledQuery) {
       status.className = "hinweis";
-      status.textContent = `Prompt kopiert & ${providerName} direkt mit deinem Thema geöffnet.${openNote}`;
+      status.textContent = t("ai.prefilledOpened", { provider: providerName, note: openNote });
     } else {
       status.className = "hinweis";
       status.textContent = copied
-        ? `Prompt kopiert & ${providerName} geöffnet – dort einfach einfügen (Strg+V).${openNote}`
-        : `${providerName} geöffnet – der Prompt ist unten markiert, kopiere ihn von Hand.${openNote}`;
+        ? t("ai.providerOpenedCopied", { provider: providerName, note: openNote })
+        : t("ai.providerOpenedManual", { provider: providerName, note: openNote });
     }
   }
 
@@ -147,24 +148,24 @@ export function aiGuide(optionsOrImport?: AiGuideOptions | (() => void)): HTMLEl
     const ok = await copyText(previewText.value);
     status.className = "hinweis";
     if (!ok) {
-      status.textContent = "Kopieren nicht möglich. Der Prompt ist markiert, kopiere ihn von Hand.";
+      status.textContent = t("ai.copyFailed");
       return;
     }
     status.textContent = kind === "json"
-      ? "Prompt kopiert – in eine KI deiner Wahl einfügen."
-      : "Sokratischer KI-Tutor-Prompt kopiert – stellt Leitfragen statt fertiger Lösungen.";
+      ? t("ai.copiedJson")
+      : t("ai.copiedTutor");
   }
 
   const providerButtons: HTMLElement[] = [];
   if (hasCustomLink) {
     providerButtons.push(
-      button("Eigene KI öffnen (Thema kopieren)", () => void launchAi("chatgpt", true), "primaer"),
+      button(t("ai.openCustomBtn"), () => void launchAi("chatgpt", true), "primaer"),
     );
   }
   AI_PROVIDERS.forEach((provider, idx) => {
     providerButtons.push(
       button(
-        `${provider.name} öffnen`,
+        t("ai.openProviderBtn", { name: provider.name }),
         () => void launchAi(provider.id, false),
         !hasCustomLink && idx === 0 ? "primaer" : "",
       ),
@@ -174,8 +175,8 @@ export function aiGuide(optionsOrImport?: AiGuideOptions | (() => void)): HTMLEl
   // --- Schritt 2: KI-Antwort hier einfügen -> automatische JSON-Erkennung & Import ---
   const pasteBox = element("textarea", "", "feld ki-antwort");
   pasteBox.rows = 4;
-  pasteBox.placeholder = "KI-Antwort hier einfügen (Strg+V oder lange drücken → Einfügen) …";
-  pasteBox.ariaLabel = "KI-Antwort hier einfügen";
+  pasteBox.placeholder = t("ai.pastePlaceholder");
+  pasteBox.ariaLabel = t("ai.pasteAria");
   pasteBox.spellcheck = false;
 
   const detectBox = element("div", [], "ki-erkannt");
@@ -196,7 +197,7 @@ export function aiGuide(optionsOrImport?: AiGuideOptions | (() => void)): HTMLEl
       detectBox.className = "ki-erkannt ki-erkannt-fehler";
       detectBox.hidden = false;
       detectBox.replaceChildren(
-        element("strong", "Noch keine gültige Lerndatei erkannt:"),
+        element("strong", t("ai.notRecognized")),
         element("ul", result.errors.slice(0, 4).map((err) => element("li", err))),
       );
       return;
@@ -205,13 +206,13 @@ export function aiGuide(optionsOrImport?: AiGuideOptions | (() => void)): HTMLEl
     recognized = { chapter: result.chapter, json: result.json };
     const { chapter } = result;
     const summaryParts = [
-      plural(chapter.cards.length, "Karte", "Karten"),
-      plural(chapter.quiz.length, "Quizfrage", "Quizfragen"),
-      ...(chapter.typing?.length ? [plural(chapter.typing.length, "Tippzeile", "Tippzeilen")] : []),
-      ...(chapter.script ? ["Sprechtext"] : []),
+      tPlural(chapter.cards.length, "unit.card.one", "unit.card.many"),
+      tPlural(chapter.quiz.length, "unit.quiz.one", "unit.quiz.many"),
+      ...(chapter.typing?.length ? [tPlural(chapter.typing.length, "unit.typingLine.one", "unit.typingLine.many")] : []),
+      ...(chapter.script ? [t("ai.scriptLabel")] : []),
     ];
 
-    const importNowBtn = button("Importieren", () => {
+    const importNowBtn = button(t("common.import"), () => {
       if (!recognized) return;
       if (options.onImportChapter) {
         const picked = recognized;
@@ -228,7 +229,7 @@ export function aiGuide(optionsOrImport?: AiGuideOptions | (() => void)): HTMLEl
     detectBox.hidden = false;
     detectBox.replaceChildren(
       element("div", [
-        element("strong", `Thema erkannt: ${chapter.topic} › ${chapter.chapter}`),
+        element("strong", t("ai.recognized", { topic: chapter.topic, chapter: chapter.chapter })),
         element("span", summaryParts.join(" · "), "kachel-info"),
       ], "ki-erkannt-text"),
       importNowBtn,
@@ -238,24 +239,24 @@ export function aiGuide(optionsOrImport?: AiGuideOptions | (() => void)): HTMLEl
   pasteBox.addEventListener("input", evaluatePaste);
 
   const secondaryRow = element("div", [
-    button("Prompt kopieren", () => void copyPrompt("json"), "filter-knopf"),
-    button("KI-Tutor-Prompt kopieren", () => void copyPrompt("tutor"), "filter-knopf"),
+    button(t("ai.copyPromptBtn"), () => void copyPrompt("json"), "filter-knopf"),
+    button(t("ai.copyTutorBtn"), () => void copyPrompt("tutor"), "filter-knopf"),
     toggleBtn,
-    ...(options.onImportFile ? [button("Datei importieren", options.onImportFile, "filter-knopf")] : []),
+    ...(options.onImportFile ? [button(t("ai.importFileBtn"), options.onImportFile, "filter-knopf")] : []),
   ], "ki-sekundaer");
 
   return element("section", [
-    element("h2", "Mit KI erstellen", "abschnitt-titel"),
+    element("h2", t("ai.heading"), "abschnitt-titel"),
     element("div", [
       element("div", [
-        element("label", ["1. Thema oder Lernstoff eingeben", topicInput]),
+        element("label", [t("ai.step1Label"), topicInput]),
         element("div", providerButtons, "knoepfe ki-anbieter"),
         status,
         secondaryRow,
         previewBox,
       ], "ki-schritt"),
       element("div", [
-        element("label", ["2. KI-Antwort hier einfügen", pasteBox]),
+        element("label", [t("ai.step2Label"), pasteBox]),
         detectBox,
       ], "ki-schritt ki-einfuegen"),
     ], "bereich ki ki-workflow"),

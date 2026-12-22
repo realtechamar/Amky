@@ -1,6 +1,7 @@
 // Gemeinsame Audio-Speicherlogik für Audio-Ansicht und Editor:
 // Validierung, sicherer Dateipfad, Speichern mit Rollback und Aufräumen alter Dateien.
 import type { Chapter } from "./format.ts";
+import { t } from "./i18n.ts";
 import { unusedMedia, type Library } from "./library.ts";
 import { checkAudioFileLimit, IMPORT_LIMITS } from "./limits.ts";
 import { deleteMedia, saveMedia, updateChapter } from "./storage.ts";
@@ -61,7 +62,7 @@ export async function attachChapterAudio(
   const sizeError = checkAudioFileLimit(file.name, file.size);
   if (sizeError) throw new Error(sizeError);
   if (!isValidAudioFile(file.name, file.size)) {
-    throw new Error(`${file.name} ist keine MP3- oder WAV-Datei oder leer.`);
+    throw new Error(t("err.audioInvalid", { name: file.name }));
   }
   const nextPath = newAudioPath(original, file.name, uuid);
   const updated: Chapter = { ...original, audio: nextPath };

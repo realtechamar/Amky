@@ -1,10 +1,11 @@
 // Import von Lerndateien, Audios und Bildern. „Wohin?“ fragt nach dem Ordner, danach folgt eine
 // Rückfrage, wenn es das Kapitel dort schon gibt.
 import { resolveConflict, type ConflictDecision } from "./conflict.ts";
-import { button, element, pageTitle, plural } from "./dom.ts";
+import { button, element, pageTitle } from "./dom.ts";
 import { extractImportZip } from "./export.ts";
 import { createFolderPicker } from "./folder-picker.ts";
 import { parseChapter, type Chapter } from "./format.ts";
+import { t, tPlural } from "./i18n.ts";
 import { buildLibrary, findIdClash, formatPath, mediaPathsFor, titles } from "./library.ts";
 import {
   checkAudioFileLimit,
@@ -64,7 +65,10 @@ export function createImportPanel(
   function chapterReport(chapter: Chapter, saved: boolean, ...message: HTMLElement[]): Report {
     const node = element("div", [
       element("h3", formatPath(titles(chapter))),
-      element("p", `${plural(chapter.cards.length, "Karte", "Karten")} und ${plural(chapter.quiz.length, "Quizfrage", "Quizfragen")}`),
+      element("p", t("import.cardsAndQuiz", {
+        cards: tPlural(chapter.cards.length, "unit.card.one", "unit.card.many"),
+        quiz: tPlural(chapter.quiz.length, "unit.quiz.one", "unit.quiz.many"),
+      })),
       ...message,
     ]);
     return { node, saved };
@@ -75,7 +79,7 @@ export function createImportPanel(
       const path = await saveChapter(chapter, json, replace);
       return chapterReport(chapter, true, savedPathLine(path));
     } catch (error) {
-      return failure("Speichern fehlgeschlagen", [String(error)]);
+      return failure(t("import.saveFailed"), [String(error)]);
     }
   }
 
@@ -91,7 +95,7 @@ export function createImportPanel(
       (other) => !replaced.includes(JSON.stringify(titles(other))),
     );
     const clash = findIdClash(chapter, others);
-    if (clash) return failure(`${file.name} kann nicht importiert werden`, [clash]);
+    if (clash) return failure(t("import.cannotImport", { name: file.name }), [clash]);
 
     if (existing === null) return save(chapter, json, false);
 
@@ -100,17 +104,17 @@ export function createImportPanel(
       ? resolveConflict(existing.chapter, chapter)
       : "ask";
     const kept = () =>
-      chapterReport(chapter, false, element("p", "Gespeicherte Fassung bleibt unverändert."));
+      chapterReport(chapter, false, element("p", t("import.keptUnchanged")));
     if (decision === "replace") return save(chapter, json, true);
     if (decision === "keep") return kept();
 
     const question = chapterReport(
       chapter,
       false,
-      element("p", "Dieses Kapitel ist schon gespeichert, aber mit anderem Inhalt. Ersetzen? Deine Änderungen daran gehen dabei verloren."),
+      element("p", t("import.conflictAsk")),
       element("div", [
-        button("Ersetzen", async () => answer(await save(chapter, json, true))),
-        button("Behalten", () => void answer(kept())),
+        button(t("import.replace"), async () => answer(await save(chapter, json, true))),
+        button(t("import.keep"), () => void answer(kept())),
       ], "knoepfe"),
     );
     const answer = ({ node, saved }: Report) => {
@@ -124,10 +128,10 @@ export function createImportPanel(
   async function importMedia(file: File): Promise<Report> {
     const paths = mediaPathsFor(file.name, buildLibrary(await listChapters()).chapters);
     if (paths.length !== 1) {
-      return failure(`${file.name} kann nicht importiert werden`, [
+      return failure(t("import.cannotImport", { name: file.name }), [
         paths.length === 0
-          ? "Kein Kapitel verwendet eine Datei mit diesem Namen. Importiere zuerst die Lerndatei. Ein Audio kannst du auch beim Kapitel unter „Bearbeiten“ hinzufügen."
-          : `Der Name passt zu mehreren Dateien: ${paths.join(", ")}`,
+          ? t("import.mediaUnused")
+          : t("import.mediaAmbiguous", { paths: paths.join(", ") }),
       ]);
     }
     await saveMedia(paths[0], file);
@@ -154,11 +158,11 @@ export function createImportPanel(
   ): Promise<void> {
     const results = [...failed];
     const run = async (file: File, action: () => Promise<Report>) => {
-      onProgress(`${file.name} wird importiert …`); // Grosse Audios brauchen einige Sekunden.
+      onProgress(t("import.importing", { name: file.name })); // Grosse Audios brauchen einige Sekunden.
       try {
         results.push(await action());
       } catch (error) {
-        results.push(failure(`${file.name}: Import fehlgeschlagen`, [String(error)]));
+        results.push(failure(t("import.failedTitle", { name: file.name }), [String(error)]));
       }
     };
     // Lerndateien zuerst: Erst sie sagen, wohin Audios und Bilder gehören.
@@ -177,27 +181,29 @@ export function createImportPanel(
       const { chapter } = entry;
       const picker = createFolderPicker(2);
       picker.update(chapters, [chapter.topic, chapter.subtopic], materials);
-      const content = `${plural(chapter.cards.length, "Karte", "Karten")} und ` +
-        plural(chapter.quiz.length, "Quizfrage", "Quizfragen");
+      const content = t("import.cardsAndQuiz", {
+        cards: tPlural(chapter.cards.length, "unit.card.one", "unit.card.many"),
+        quiz: tPlural(chapter.quiz.length, "unit.quiz.one", "unit.quiz.many"),
+      });
       const node = element("section", [
         element("h2", chapter.chapter),
-        element("p", `${content} aus ${entry.file.name}`, "hinweis"),
+        element("p", t("import.fromFile", { content, name: entry.file.name }), "hinweis"),
         picker.node,
       ], "bereich");
       return { entry, picker, node };
     });
 
-    const submit = element("button", "Importieren", "primaer");
+    const submit = element("button", t("common.import"), "primaer");
     const form = element("form", [
       ...entries.map(({ node }) => node),
       status,
-      element("div", [submit, button("Abbrechen", place.home)], "knoepfe"),
+      element("div", [submit, button(t("common.cancel"), place.home)], "knoepfe"),
     ], "erstellen");
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       const placed = entries.map(({ entry, picker }) => putInto(entry, picker.read()));
       if (placed.some(({ chapter }) => !chapter.topic || !chapter.subtopic)) {
-        status.replaceChildren(element("p", "Gib dem neuen Ordner einen Namen.", "fehler"));
+        status.replaceChildren(element("p", t("manage.errFolderName"), "fehler"));
         return;
       }
       for (const control of form.querySelectorAll<HTMLButtonElement>("button, select, input")) {
@@ -206,10 +212,9 @@ export function createImportPanel(
       void importAll(placed, media, failed, (text) => status.replaceChildren(element("p", text)));
     });
     showPage([
-      pageTitle("Importieren", "Wohin?",
-        "Vorausgewählt ist, was in der Datei steht. Wähle einen anderen Ordner oder lege einen neuen an."),
+      pageTitle(t("common.import"), t("import.whereTitle"), t("import.whereHint")),
       form,
-    ], showPanel, undefined, { nav: "erstellen" });
+    ], showPanel, undefined, { nav: "erstellen", rerender: () => askPlace(incoming, media, failed) });
   }
 
   input.addEventListener("change", async () => {
@@ -225,7 +230,7 @@ export function createImportPanel(
       const limitErr = /\.(mp3|wav)$/i.test(file.name)
         ? checkAudioFileLimit(file.name, file.size)
         : checkMaterialFileLimit(file.name, file.size);
-      if (limitErr) failed.push(failure(`${file.name} ist zu gross`, [limitErr]));
+      if (limitErr) failed.push(failure(t("import.tooBig", { name: file.name }), [limitErr]));
       else media.push(file);
     }
 
@@ -233,13 +238,13 @@ export function createImportPanel(
       if (/\.zip$/i.test(file.name)) {
         const zipErr = checkZipFileLimit(file.name, file.size);
         if (zipErr) {
-          failed.push(failure(`${file.name} ist zu gross`, [zipErr]));
+          failed.push(failure(t("import.tooBig", { name: file.name }), [zipErr]));
           continue;
         }
         try {
           const extracted = extractImportZip(new Uint8Array(await file.arrayBuffer()));
           if (extracted.chapters.length === 0 && extracted.media.length === 0) {
-            failed.push(failure(`${file.name} enthält keine Lern- oder Mediendateien`, []));
+            failed.push(failure(t("import.zipEmpty", { name: file.name }), []));
             continue;
           }
           for (const entry of extracted.chapters) {
@@ -248,7 +253,7 @@ export function createImportPanel(
               const virtualFile = new File([entry.json], entry.name, { type: "application/json" });
               incoming.push({ file: virtualFile, chapter: result.chapter, json: entry.json });
             } else {
-              failed.push(failure(`${entry.name} (${file.name}) ist ungültig`, result.errors));
+              failed.push(failure(t("import.invalidInZip", { entry: entry.name, zip: file.name }), result.errors));
             }
           }
           for (const item of extracted.media) {
@@ -256,41 +261,48 @@ export function createImportPanel(
             media.push(new File([buf], item.name));
           }
         } catch (error) {
-          failed.push(failure(`${file.name}: ZIP konnte nicht gelesen werden`, [String(error)]));
+          failed.push(failure(t("import.zipFailed", { name: file.name }), [String(error)]));
         }
         continue;
       }
       const jsonErr = checkChapterJsonLimit(file.name, file.size);
       if (jsonErr) {
-        failed.push(failure(`${file.name} ist zu gross`, [jsonErr]));
+        failed.push(failure(t("import.tooBig", { name: file.name }), [jsonErr]));
         continue;
       }
       try {
         const json = await file.text();
         const result = parseChapter(json);
         if (result.ok) incoming.push({ file, chapter: result.chapter, json });
-        else failed.push(failure(`${file.name} ist ungültig`, result.errors));
+        else failed.push(failure(t("import.invalidFile", { name: file.name }), result.errors));
       } catch (error) {
-        failed.push(failure(`${file.name}: Import fehlgeschlagen`, [String(error)]));
+        failed.push(failure(t("import.failedTitle", { name: file.name }), [String(error)]));
       }
     }
     if (incoming.length > 0) askPlace(incoming, media, failed);
     else await importAll([], media, failed, (text) => output.replaceChildren(element("p", text)));
   });
 
+  const heading = element("h2", t("editor.ownTopics"));
+  const desc = element("p", t("import.panelDesc"), "hinweis");
+  const importBtn = button(t("common.import"), () => input.click());
+  const createBtn = button(t("editor.createTitle"), openCreate, "primaer");
   const panel = element("section", [
-    element("h2", "Eigene Themen"),
-    element("p", "Lerndatei (.json/.zip), Audio (MP3/WAV) und Bilder importieren oder ein Thema von Hand anlegen.", "hinweis"),
-    element("div", [
-      button("Importieren", () => input.click()),
-      button("Thema erstellen", openCreate, "primaer"),
-    ], "knoepfe gleich"),
+    heading,
+    desc,
+    element("div", [importBtn, createBtn], "knoepfe gleich"),
     input,
     output,
   ], "bereich");
   return {
     panel,
-    clear: () => output.replaceChildren(...(reports = [])),
+    clear: () => {
+      heading.textContent = t("editor.ownTopics");
+      desc.textContent = t("import.panelDesc");
+      importBtn.textContent = t("common.import");
+      createBtn.textContent = t("editor.createTitle");
+      output.replaceChildren(...(reports = []));
+    },
     importParsedChapter: (chapter: Chapter, json: string, sourceName = "KI-Antwort.json") => {
       const virtualFile = new File([json], sourceName, { type: "application/json" });
       askPlace([{ file: virtualFile, chapter, json }], [], []);
@@ -302,7 +314,7 @@ export function createImportPanel(
 function savedPathLine(path: string): HTMLElement {
   const code = element("code", path, "pfad-kurz");
   code.title = path;
-  return element("p", ["Gespeichert: ", code], "pfad-zeile");
+  return element("p", [t("import.savedPrefix"), code], "pfad-zeile");
 }
 
 /** Die Lerndatei mit dem gewählten Ordner. Ohne Änderung bleibt sie Zeichen für Zeichen gleich. */

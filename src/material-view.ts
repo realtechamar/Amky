@@ -1,5 +1,6 @@
 // Material-Bereich auf Themen- und Unterthemen-Seiten: Dateien, Links und Notizen/Quellen
 import { button, element, pageTitle } from "./dom.ts";
+import { t, type TranslationKey } from "./i18n.ts";
 import { checkMaterialFileLimit } from "./limits.ts";
 import { formatPath } from "./library.ts";
 import {
@@ -18,10 +19,10 @@ import { showPage } from "./shell.ts";
 import { deleteMaterial, deleteMedia, openExternalUrl, openMaterialFile, saveMaterial, saveMedia } from "./storage.ts";
 import type { Place } from "./topic.ts";
 
-const KIND_LABELS: Record<MaterialKind, string> = {
-  file: "Datei",
-  link: "Link",
-  note: "Notiz",
+const KIND_KEYS: Record<MaterialKind, TranslationKey> = {
+  file: "material.kind.file",
+  link: "material.kind.link",
+  note: "material.kind.note",
 };
 
 /** Rechter Bereich auf einer Themen- oder Unterthemen-Seite: Liste aller Materialien dieser Ebene. */
@@ -38,9 +39,7 @@ export function materialPanel(place: Place, path: string[], here: () => void): H
 
   const list = element("div", [], "material-liste");
   if (items.length === 0) {
-    list.append(
-      element("p", "Noch kein Material. Füge PDFs, Links (z. B. YouTube) oder eigene Notizen hinzu.", "hinweis"),
-    );
+    list.append(element("p", t("material.empty"), "hinweis"));
   } else {
     for (const item of items) {
       list.append(materialCard(place, item, here, showError));
@@ -49,8 +48,8 @@ export function materialPanel(place: Place, path: string[], here: () => void): H
 
   return element("section", [
     element("div", [
-      element("h2", "Material"),
-      button("Hinzufügen", () => showMaterialEditor(place, path, null, here), "umrandet"),
+      element("h2", t("material.title")),
+      button(t("material.add"), () => showMaterialEditor(place, path, null, here), "umrandet"),
     ], "kopfzeile"),
     status,
     list,
@@ -67,23 +66,26 @@ function materialCard(
 
   if (item.kind === "file" && item.file) {
     actions.append(
-      button("Öffnen", () => {
+      button(t("common.open"), () => {
         void openMaterialFile(item.file!).catch((error) => onError(String(error)));
       }, "primaer"),
     );
   } else if (item.kind === "link" && item.url) {
     actions.append(
-      button("Im Browser öffnen", () => {
+      button(t("material.openBrowser"), () => {
         void openExternalUrl(item.url!).catch((error) => onError(String(error)));
       }, "primaer"),
     );
   }
 
   actions.append(
-    button("Bearbeiten", () => showMaterialEditor(place, item.path, item, here)),
+    button(t("common.edit"), () => showMaterialEditor(place, item.path, item, here)),
     confirmControl(
-      "Löschen",
-      `„${item.title}“ löschen?${item.kind === "file" ? " Die kopierte Datei wird ebenfalls entfernt." : ""} Das lässt sich nicht rückgängig machen.`,
+      t("common.delete"),
+      t("library.deleteItemWarn", {
+        title: item.title,
+        fileHint: item.kind === "file" ? t("material.deleteFileExtra") : "",
+      }),
       async () => {
         const all = place.library().materials;
         const remaining = all.filter((other) => other.id !== item.id);
@@ -93,7 +95,7 @@ function materialCard(
         await place.reload();
         here();
       },
-      { confirm: "Ja, löschen", done: "", failed: "Nicht gelöscht" },
+      { confirm: t("library.deleteConfirm"), done: "", failed: t("library.deleteFail") },
     ),
   );
 
@@ -112,7 +114,7 @@ function materialCard(
 
   return element("article", [
     element("div", [
-      element("span", KIND_LABELS[item.kind], `etikett material-typ-${item.kind}`),
+      element("span", t(KIND_KEYS[item.kind]), `etikett material-typ-${item.kind}`),
       element("h3", item.title),
     ], "material-kopf"),
     ...details,
@@ -136,7 +138,7 @@ function showMaterialEditor(
   titleInput.type = "text";
   titleInput.required = true;
   titleInput.autocomplete = "off";
-  titleInput.placeholder = "z. B. Skript Kapitel 3, Video zu Logikgattern …";
+  titleInput.placeholder = t("material.titlePlaceholder");
   titleInput.value = existing?.title ?? "";
 
   const urlInput = element("input", "", "feld");
@@ -147,13 +149,13 @@ function showMaterialEditor(
 
   const noteInput = element("textarea", "", "feld");
   noteInput.rows = 4;
-  noteInput.placeholder = "Kurze Notiz, Zusammenfassung oder Quellenangabe …";
+  noteInput.placeholder = t("material.notePlaceholder");
   noteInput.value = existing?.text ?? "";
 
   const fileInput = element("input");
   fileInput.type = "file";
   fileInput.hidden = true;
-  fileInput.ariaLabel = "Datei wählen";
+  fileInput.ariaLabel = t("library.chooseFileAria");
 
   const fileLabel = element("p", "", "hinweis");
   const fileError = element("p", "", "fehler");
@@ -161,10 +163,10 @@ function showMaterialEditor(
 
   const refreshFileLabel = () => {
     fileLabel.textContent = pickedFile
-      ? `Ausgewählt: ${pickedFile.name}`
+      ? t("library.selectedFile", { name: pickedFile.name })
       : keptFileName
-        ? `Aktuelle Datei: ${keptFileName}`
-        : "Noch keine Datei gewählt (z. B. PDF, Bild, Text, Office-Dokument).";
+        ? t("library.currentFile", { name: keptFileName })
+        : t("material.fileHint");
   };
   refreshFileLabel();
 
@@ -173,13 +175,12 @@ function showMaterialEditor(
     fileInput.value = "";
     if (!file) return;
     if (!isAllowedMaterialFile(file.name)) {
-      fileError.textContent =
-        `„${file.name}“ ist ein Programm- oder Skript-Dateityp und wird aus Sicherheitsgründen nicht erlaubt.`;
+      fileError.textContent = t("material.fileBlocked", { name: file.name });
       fileError.hidden = false;
       return;
     }
     if (file.size === 0) {
-      fileError.textContent = `„${file.name}“ ist leer.`;
+      fileError.textContent = t("library.fileEmpty", { name: file.name });
       fileError.hidden = false;
       return;
     }
@@ -202,14 +203,14 @@ function showMaterialEditor(
     fileLabel,
     fileError,
     element("div", [
-      button(keptFile ? "Andere Datei wählen" : "Datei wählen", () => fileInput.click()),
+      button(keptFile ? t("library.chooseOtherFile") : t("library.chooseFile"), () => fileInput.click()),
     ], "knoepfe"),
     fileInput,
   ]);
 
   const urlSection = element("div", [
-    element("label", ["Adresse (nur http:// oder https://)", urlInput]),
-    element("p", "Links öffnen sich direkt im Browser und werden nicht eingebettet (spart RAM).", "hinweis"),
+    element("label", [t("material.urlLabel"), urlInput]),
+    element("p", t("material.urlHint"), "hinweis"),
   ]);
 
   const noteLabel = element("label", ["", noteInput]);
@@ -218,9 +219,9 @@ function showMaterialEditor(
 
   const kindButtons = (["file", "link", "note"] as MaterialKind[]).map((value) => {
     const labels: Record<MaterialKind, string> = {
-      file: "Datei (PDF, …)",
-      link: "Link (Web, YouTube)",
-      note: "Notiz / Quelle",
+      file: t("material.kindChoice.file"),
+      link: t("material.kindChoice.link"),
+      note: t("material.kindChoice.note"),
     };
     const btn = button(labels[value], () => {
       kind = value;
@@ -239,24 +240,24 @@ function showMaterialEditor(
     urlSection.hidden = kind !== "link";
     urlInput.required = kind === "link";
     noteInput.required = kind === "note";
-    noteHeading.textContent = kind === "note" ? "Notiz oder Quelle" : "Notiz oder Quelle (optional)";
+    noteHeading.textContent = kind === "note" ? t("material.noteReq") : t("material.noteOpt");
   };
 
   const status = element("p", "", "fehler");
   status.hidden = true;
-  const submit = element("button", "Speichern", "primaer");
+  const submit = element("button", t("common.save"), "primaer");
 
   const form = element("form", [
     element("section", [
-      element("h2", "Art des Materials"),
+      element("h2", t("material.typeHeading")),
       element("div", kindButtons.map(({ btn }) => btn), "knoepfe"),
-      element("label", ["Titel", titleInput]),
+      element("label", [t("library.titleLabel"), titleInput]),
       fileSection,
       urlSection,
       noteLabel,
     ], "bereich"),
     status,
-    element("div", [submit, button("Abbrechen", back)], "knoepfe"),
+    element("div", [submit, button(t("common.cancel"), back)], "knoepfe"),
   ], "erstellen");
 
   form.addEventListener("submit", async (event) => {
@@ -271,16 +272,16 @@ function showMaterialEditor(
       status.role = "alert";
     };
 
-    if (!title) return fail("Bitte einen Titel angeben.");
-    if (kind === "file" && !pickedFile && !keptFile) return fail("Bitte zuerst eine Datei wählen.");
+    if (!title) return fail(t("library.errTitle"));
+    if (kind === "file" && !pickedFile && !keptFile) return fail(t("library.errFile"));
     if (kind === "link" && !isSafeUrl(url)) {
-      return fail("Bitte eine gültige Adresse mit http:// oder https:// angeben.");
+      return fail(t("library.errUrl"));
     }
-    if (kind === "note" && !text) return fail("Bitte eine Notiz oder Quelle eingeben.");
+    if (kind === "note" && !text) return fail(t("material.errNote"));
 
     status.hidden = true;
     form.inert = true;
-    submit.textContent = "Wird gespeichert …";
+    submit.textContent = t("common.saving");
 
     const id = existing?.id ?? newMaterialId();
     let newFilePath: string | undefined;
@@ -319,10 +320,10 @@ function showMaterialEditor(
       back();
     } catch (error) {
       if (newFilePath) await deleteMedia(newFilePath).catch(() => {});
-      fail(`Nicht gespeichert: ${error}`);
+      fail(t("library.saveFail", { error: String(error) }));
     } finally {
       form.inert = false;
-      submit.textContent = "Speichern";
+      submit.textContent = t("common.save");
     }
   });
 
@@ -330,8 +331,8 @@ function showMaterialEditor(
   showPage([
     pageTitle(
       formatPath(path),
-      existing ? "Material bearbeiten" : "Material hinzufügen",
-      "Wird im Datenordner gespeichert und mit Syncthing synchronisiert.",
+      existing ? t("material.editTitle") : t("material.addTitle"),
+      t("material.syncHint"),
     ),
     form,
   ], back);

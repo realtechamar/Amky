@@ -2,8 +2,8 @@
 // Unterstützt Fokus-Profile (25/5, 15/3, 50/10), Fortschrittsbalken, Phase überspringen,
 // aktive Pausentipps und optionalen sanften WebAudio-Ton.
 import { button, element, pageTitle } from "./dom.ts";
+import { onLanguageChange, t, type TranslationKey } from "./i18n.ts";
 import {
-  BREAK_TIPS,
   buildPhases,
   nextPhaseStartMs,
   phaseAtFor,
@@ -28,9 +28,23 @@ let soundEnabled = loadPreferences().pomodoroSound;
 let headerButton: HTMLButtonElement | null = null;
 let headerText: HTMLElement | null = null;
 
+const PRESET_KEYS: Record<PomodoroPresetId, TranslationKey> = {
+  klassisch: "pomodoro.preset.klassisch",
+  kurz: "pomodoro.preset.kurz",
+  tief: "pomodoro.preset.tief",
+};
+
+const BREAK_TIP_KEYS: readonly TranslationKey[] = [
+  "pomodoro.tip.0",
+  "pomodoro.tip.1",
+  "pomodoro.tip.2",
+  "pomodoro.tip.3",
+  "pomodoro.tip.4",
+];
+
 function defaultHintFor(id: PomodoroPresetId): string {
   const p = POMODORO_PRESETS[id];
-  return `Danach ${p.shortBreak} Min. Pause, nach ${p.rounds} Runden ${p.longBreak} Min. lange Pause.`;
+  return t("pomodoro.defaultHint", { shortBreak: p.shortBreak, rounds: p.rounds, longBreak: p.longBreak });
 }
 
 function playGentleChime(): void {
@@ -72,18 +86,18 @@ const presetButtons = new Map<PomodoroPresetId, HTMLButtonElement>();
 const presetRow = element(
   "div",
   POMODORO_PRESET_LIST.map((preset) => {
-    const btn = button(preset.label, () => selectPreset(preset.id), "filter-knopf timer-preset");
+    const btn = button(t(PRESET_KEYS[preset.id]), () => selectPreset(preset.id), "filter-knopf timer-preset");
     presetButtons.set(preset.id, btn);
     return btn;
   }),
   "timer-presets",
 );
 presetRow.role = "group";
-presetRow.ariaLabel = "Pomodoro-Profil wählen";
+presetRow.ariaLabel = t("pomodoro.presetGroupAria");
 
 const toggle = button("", () => (clock.running ? hold() : startTimer()), "primaer");
-const skip = button("Phase überspringen", () => skipPhase());
-const stop = button("Beenden", () => {
+const skip = button(t("pomodoro.skipPhase"), () => skipPhase());
+const stop = button(t("pomodoro.stop"), () => {
   reset();
   hint.textContent = defaultHintFor(activePresetId);
 });
@@ -103,7 +117,7 @@ export const timerPanel = element("section", [
   ], "timer-haupt"),
   element("div", [toggle, skip, stop, soundBtn], "knoepfe"),
 ], "timer");
-timerPanel.ariaLabel = "Pomodoro-Timer";
+timerPanel.ariaLabel = t("pomodoro.panelAria");
 
 /** Verbindet den kompakten Timer-Knopf in der oberen Leiste mit dem Live-Countdown. */
 export function bindHeaderTimer(btn: HTMLButtonElement): void {
@@ -171,13 +185,13 @@ function updateHeaderBadge(
   headerButton.classList.toggle("laufend", active && !isBreak);
   headerButton.classList.toggle("pause", isBreak);
   if (headerText) {
-    headerText.textContent = active && state ? formatTime(state.secondsLeft) : "Fokus";
+    headerText.textContent = active && state ? formatTime(state.secondsLeft) : t("nav.focus");
   }
   headerButton.setAttribute(
     "aria-label",
     active && state
-      ? `Pomodoro-Timer: ${formatTime(state.secondsLeft)} verbleibend, öffnen`
-      : "Pomodoro-Fokus-Timer öffnen",
+      ? t("nav.focusAriaRunning", { time: formatTime(state.secondsLeft) })
+      : t("nav.focusAriaOpen"),
   );
 }
 
@@ -186,18 +200,24 @@ function render(): void {
   const state = phaseAtFor(elapsed, phases);
   const preset = POMODORO_PRESETS[activePresetId];
 
+  presetRow.ariaLabel = t("pomodoro.presetGroupAria");
+  timerPanel.ariaLabel = t("pomodoro.panelAria");
+  skip.textContent = t("pomodoro.skipPhase");
+  stop.textContent = t("pomodoro.stop");
+
   for (const [id, btn] of presetButtons.entries()) {
     const selected = id === activePresetId;
+    btn.textContent = t(PRESET_KEYS[id]);
     btn.classList.toggle("primaer", selected);
     btn.ariaPressed = String(selected);
   }
-  soundBtn.textContent = soundEnabled ? "Ton: Sanft" : "Ton: Aus";
+  soundBtn.textContent = soundEnabled ? t("pomodoro.soundOn") : t("pomodoro.soundOff");
   soundBtn.ariaPressed = String(soundEnabled);
 
   if (!state) {
     reset();
     playGentleChime();
-    hint.textContent = `Alle ${preset.rounds} Runden (${preset.shortLabel}) geschafft. Stark durchgezogen!`;
+    hint.textContent = t("pomodoro.allDone", { rounds: preset.rounds, short: preset.shortLabel });
     timerPanel.classList.remove("bereit");
     stop.hidden = false;
     progressFill.style.width = "100%";
@@ -210,21 +230,22 @@ function render(): void {
     shownPhase = state.index;
     playGentleChime();
     if (phase.kind === "break") {
-      const tip = BREAK_TIPS[(phase.round - 1) % BREAK_TIPS.length];
-      hint.textContent = `${phase.minutes} Min. Pause · Tipp: ${tip}`;
+      const tip = t(BREAK_TIP_KEYS[(phase.round - 1) % BREAK_TIP_KEYS.length]);
+      hint.textContent = t("pomodoro.breakHint", { minutes: phase.minutes, tip });
     } else {
-      hint.textContent = `Pause vorbei – weiter geht es mit Fokusphase ${phase.round} von ${preset.rounds}.`;
+      hint.textContent = t("pomodoro.focusBack", { round: phase.round, rounds: preset.rounds });
     }
   }
 
   const isBreak = phase.kind === "break";
   const idle = elapsed === 0 && !clock.running;
+  if (idle) hint.textContent = defaultHintFor(activePresetId);
   phaseLabel.textContent = isBreak
-    ? `Pause nach Runde ${phase.round} (${phase.minutes} Min.)`
-    : `Fokusphase ${phase.round} von ${preset.rounds}`;
+    ? t("pomodoro.breakPhase", { round: phase.round, minutes: phase.minutes })
+    : t("pomodoro.focusPhase", { round: phase.round, rounds: preset.rounds });
   time.textContent = formatTime(state.secondsLeft);
   progressFill.style.width = `${Math.round(state.progress * 100)}%`;
-  toggle.textContent = clock.running ? "Anhalten" : elapsed === 0 ? "Timer starten" : "Weiter";
+  toggle.textContent = clock.running ? t("audio.pause") : elapsed === 0 ? t("pomodoro.start") : t("common.next");
   skip.hidden = idle;
   stop.hidden = idle;
   timerPanel.classList.toggle("pause", isBreak);
@@ -236,32 +257,34 @@ function render(): void {
 /** Globale Fokus-Timer-Seite, erreichbar von überall über die obere Leiste. */
 export function showFocusTimer(back: () => void, openStart: () => void): void {
   syncPomodoroPreferences();
+  const rerender = () => showFocusTimer(back, openStart);
   showPage([
     pageTitle(
-      "Pomodoro-Technik · Fokus- und Pausenphasen",
-      "Fokus-Timer",
-      "Der Timer läuft als schlanke Leiste weiter, während du Karteikarten, Quiz oder Prüfungen machst.",
+      t("pomodoro.pagePlace"),
+      t("pomodoro.pageTitle"),
+      t("pomodoro.pageSubtitle"),
     ),
     timerPanel,
     element("div", [
       element("section", [
-        element("h2", "Fokus-Blöcke"),
+        element("h2", t("pomodoro.blocksHeading")),
         element("ul", [
-          element("li", [element("strong", "Klassisch (25 / 5): "), "Ideal für Karteikarten, Quiz und neue Begriffe."]),
-          element("li", [element("strong", "Sprint (15 / 3): "), "Niedrige Einstiegshürde bei Müdigkeit oder schwierigen Kapiteln."]),
-          element("li", [element("strong", "Deep Focus (50 / 10): "), "Für Programmieren, komplexe Aufgaben und Prüfungs-Simulationen."]),
+          element("li", [element("strong", t("pomodoro.blockClassic")), t("pomodoro.blockClassicDesc")]),
+          element("li", [element("strong", t("pomodoro.blockSprint")), t("pomodoro.blockSprintDesc")]),
+          element("li", [element("strong", t("pomodoro.blockDeep")), t("pomodoro.blockDeepDesc")]),
         ]),
       ], "bereich"),
       element("section", [
-        element("h2", "Aktive Pausen statt Scrollen"),
-        element("p", "Kurze Pausen wirken am besten, wenn Augen und Kopf kurz vom Bildschirm wegkommen:"),
-        element("ul", BREAK_TIPS.slice(0, 3).map((tip) => element("li", tip))),
+        element("h2", t("pomodoro.breaksHeading")),
+        element("p", t("pomodoro.breaksIntro")),
+        element("ul", BREAK_TIP_KEYS.slice(0, 3).map((key) => element("li", t(key)))),
         element("div", [
-          button("Jetzt Thema wählen & lernen", openStart, "primaer"),
+          button(t("pomodoro.chooseTopicBtn"), openStart, "primaer"),
         ], "knoepfe"),
       ], "bereich"),
     ], "bereiche"),
-  ], back, undefined, { nav: null });
+  ], back, undefined, { nav: null, rerender });
 }
 
+onLanguageChange(() => render());
 render();

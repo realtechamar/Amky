@@ -4,8 +4,9 @@
 // Teil 2: max. 90 s ein Mini-Denkspiel (Stroop 15, Kopfrechnen 8 oder Schulte 5×5 mit Fixpunkt).
 // Antworten im Warm-up fliessen nicht in FSRS ein.
 import { renderFullscreenProgress } from "./cards-view.ts";
-import { button, element, pageTitle, plural } from "./dom.ts";
+import { button, element, pageTitle } from "./dom.ts";
 import type { Card } from "./format.ts";
+import { t, tPlural, type TranslationKey } from "./i18n.ts";
 import { readProgress } from "./progress-store.ts";
 import { richText } from "./render.ts";
 import { fullscreenMeta, showPage } from "./shell.ts";
@@ -23,6 +24,27 @@ import {
 } from "./warmup.ts";
 
 const PART2_LIMIT_SECONDS = 90;
+
+const COLOR_KEYS: Record<string, TranslationKey> = {
+  rot: "warmup.color.rot",
+  blau: "warmup.color.blau",
+  gruen: "warmup.color.gruen",
+  gelb: "warmup.color.gelb",
+};
+
+const WORD_TO_COLOR_ID: Record<string, string> = {
+  ROT: "rot",
+  BLAU: "blau",
+  GRÜN: "gruen",
+  GELB: "gelb",
+};
+
+function localizedSchulteEval(seconds: number): { label: string; detail: string } {
+  evaluateSchulteTime(seconds);
+  if (seconds < 25) return { label: t("warmup.schulteFast"), detail: t("warmup.schulteFastDetail") };
+  if (seconds <= 40) return { label: t("warmup.schulteMid"), detail: t("warmup.schulteMidDetail") };
+  return { label: t("warmup.schulteSlow"), detail: t("warmup.schulteSlowDetail") };
+}
 
 export async function showWarmup(allCards: readonly Card[], onDone: () => void): Promise<void> {
   let recalledCards: Card[] = [];
@@ -43,15 +65,15 @@ export async function showWarmup(allCards: readonly Card[], onDone: () => void):
 
   const showSummary = (summaryText: string, extraNote?: string) => {
     markWarmupDoneToday();
-    const go = button("Jetzt lernen", onDone, "primaer");
+    const go = button(t("warmup.learnNow"), onDone, "primaer");
     showPage([
       element("div", [
-        pageTitle("Warm-up", "Kopf ist wach!", summaryText),
+        pageTitle(t("warmup.title"), t("warmup.awake"), summaryText),
         ...(extraNote ? [element("p", extraNote, "unterzeile")] : []),
         ...(parkedThought
-          ? [element("p", `Geparkter Gedanke (nur für dich nach der Session): «${parkedThought}»`, "hinweis")]
+          ? [element("p", t("warmup.parkedNote", { thought: parkedThought }), "hinweis")]
           : []),
-        element("p", "Warm-up-Antworten verändern deinen FSRS-Lernplan nicht.", "hinweis"),
+        element("p", t("warmup.fsrsNote"), "hinweis"),
         element("div", [go], "knoepfe"),
       ], "runde"),
     ], onDone, undefined, { fullscreen: true });
@@ -62,13 +84,13 @@ export async function showWarmup(allCards: readonly Card[], onDone: () => void):
   function showPrep(): void {
     const thoughtInput = element("textarea", parkedThought, "feld warmup-parkplatz");
     thoughtInput.rows = 2;
-    thoughtInput.placeholder = "Optional: Was schwirrt dir noch im Kopf herum? Kurz abladen – wird nicht gespeichert …";
-    thoughtInput.ariaLabel = "Gedanken-Parkplatz (optional)";
+    thoughtInput.placeholder = t("warmup.thoughtPlaceholder");
+    thoughtInput.ariaLabel = t("warmup.thoughtAria");
 
     const focusOptions: [WarmupFocus, string, string][] = [
-      ["auto", "Zufällig", "Mix aus allen drei Spielen"],
-      ["logic", "Logik & Code", "Stroop oder Kopfrechnen"],
-      ["reading", "Lesen & Texte", "Schulte-Tabelle 5×5"],
+      ["auto", t("warmup.focusAuto"), t("warmup.focusAutoDesc")],
+      ["logic", t("warmup.focusLogic"), t("warmup.focusLogicDesc")],
+      ["reading", t("warmup.focusReading"), t("warmup.focusReadingDesc")],
     ];
 
     const focusButtons = focusOptions.map(([id, label, desc]) => {
@@ -83,44 +105,40 @@ export async function showWarmup(allCards: readonly Card[], onDone: () => void):
       return btn;
     });
 
-    const startBtn = button("Warm-up starten", () => {
+    const startBtn = button(t("home.warmupStart"), () => {
       parkedThought = thoughtInput.value.trim();
       runPart1();
     }, "primaer");
 
     const part1Info = recalledCards.length > 0
-      ? `${plural(recalledCards.length, "Karte", "Karten")} von gestern + `
+      ? t("warmup.yesterdayPrefix", { count: tPlural(recalledCards.length, "unit.card.one", "unit.card.many") })
       : "";
     const focusInfo =
       focus === "reading"
-        ? "Schulte-Tabelle 5×5 (Blickfeld & Lesefluss)"
+        ? t("warmup.focusInfoReading")
         : focus === "logic"
-          ? "Stroop oder Kopfrechnen (Arbeitsgedächtnis & Fokus)"
-          : "ein kurzes Denkspiel (max. 90 s)";
+          ? t("warmup.focusInfoLogic")
+          : t("warmup.focusInfoAuto");
 
     showPage([
       element("div", [
-        pageTitle(
-          "Warm-up · Kopf frei machen",
-          "Bereit in 2 Minuten",
-          `${part1Info}${focusInfo}.`,
-        ),
+        pageTitle(t("warmup.prepPlace"), t("warmup.prepTitle"), `${part1Info}${focusInfo}.`),
         element("section", [
-          element("h2", "1. Gedanken-Parkplatz (optional)"),
-          element("p", "Offene Gedanken blockieren das Arbeitsgedächtnis. Kurz parken und nach dem Lernen erledigen.", "hinweis"),
+          element("h2", t("warmup.step1Title")),
+          element("p", t("warmup.step1Desc"), "hinweis"),
           thoughtInput,
-          element("h2", "2. Passend zu deiner Lernaufgabe"),
+          element("h2", t("warmup.step2Title")),
           element("div", focusButtons, "knoepfe"),
         ], "bereich warmup-prep"),
         element("div", [
           startBtn,
-          button("Überspringen", finish),
+          button(t("common.skip"), finish),
         ], "knoepfe"),
       ], "runde"),
     ], finish, undefined, { fullscreen: true });
 
     fullscreenMeta().replaceChildren(
-      element("span", "Warm-up · Vorbereitung", "lern-zaehler"),
+      element("span", t("warmup.prepMeta"), "lern-zaehler"),
     );
     startBtn.focus();
   }
@@ -159,26 +177,26 @@ export async function showWarmup(allCards: readonly Card[], onDone: () => void):
         front.inert = true;
         reverse.inert = false;
         controls.replaceChildren(
-          withKey(button("Weiter", advance, "primaer"), " "),
-          button("Zum Denkspiel", runPart2),
+          withKey(button(t("common.next"), advance, "primaer"), " "),
+          button(t("warmup.toGame"), runPart2),
         );
         reverse.focus({ preventScroll: true });
       };
 
       sheet.addEventListener("click", turn);
-      const flip = withKey(button("Antwort zeigen", turn, "primaer"), " ");
-      controls.append(flip, button("Überspringen", runPart2));
+      const flip = withKey(button(t("cards.showAnswer"), turn, "primaer"), " ");
+      controls.append(flip, button(t("common.skip"), runPart2));
 
       showPage([
         element("div", [
-          element("p", "Teil 1 · Kurzabruf von gestern (zählt nicht für FSRS)", "hinweis"),
+          element("p", t("warmup.part1Hint"), "hinweis"),
           element("div", [sheet], "lernkarte"),
           controls,
         ], "runde"),
       ], finish, undefined, { fullscreen: true });
 
       fullscreenMeta().replaceChildren(
-        renderFullscreenProgress(index, recalledCards.length, "Warm-up · Gestern"),
+        renderFullscreenProgress(index, recalledCards.length, t("warmup.part1Meta")),
       );
       flip.focus();
     };
@@ -203,11 +221,13 @@ export async function showWarmup(allCards: readonly Card[], onDone: () => void):
       const renderStroop = () => {
         if (index >= rounds.length || timeLeft() <= 0) {
           stopTimer();
-          showSummary(`Stroop beendet: ${correct} von ${index} richtig.`);
+          showSummary(t("warmup.stroopDone", { correct, total: index }));
           return;
         }
         const item = rounds[index];
-        const word = element("div", item.word, "stroop-wort");
+        const wordId = WORD_TO_COLOR_ID[item.word] ?? "rot";
+        const displayWord = t(COLOR_KEYS[wordId] ?? "warmup.color.rot").toUpperCase();
+        const word = element("div", displayWord, "stroop-wort");
         word.style.color = item.inkCss;
 
         const timerLabel = element("span", `${timeLeft()} s`, "zeit-wert");
@@ -218,7 +238,7 @@ export async function showWarmup(allCards: readonly Card[], onDone: () => void):
         };
 
         const buttons = STROOP_COLORS.map((color, i) =>
-          withKey(button(color.label, () => answer(color.id), "stroop-knopf"), String(i + 1)),
+          withKey(button(t(COLOR_KEYS[color.id] ?? "warmup.color.rot"), () => answer(color.id), "stroop-knopf"), String(i + 1)),
         );
 
         stopTimer();
@@ -227,19 +247,19 @@ export async function showWarmup(allCards: readonly Card[], onDone: () => void):
           timerLabel.textContent = `${left} s`;
           if (left <= 0) {
             stopTimer();
-            showSummary(`Zeit abgelaufen · Stroop: ${correct} von ${index} richtig.`);
+            showSummary(t("warmup.stroopTimeout", { correct, total: index }));
           }
         }, 250);
 
         showPage([
           element("div", [
             element("div", [
-              element("span", "Teil 2 · Wähle die FARBE des Wortes (nicht den Text)", "hinweis"),
+              element("span", t("warmup.stroopHint"), "hinweis"),
               timerLabel,
             ], "ranked-leiste"),
             element("div", [word], "karte"),
             element("div", buttons, "stroop-optionen"),
-            element("div", [button("Überspringen", finish)], "knoepfe"),
+            element("div", [button(t("common.skip"), finish)], "knoepfe"),
           ], "runde"),
         ], finish, stopTimer, { fullscreen: true });
 
@@ -259,7 +279,7 @@ export async function showWarmup(allCards: readonly Card[], onDone: () => void):
       const renderMath = () => {
         if (index >= tasks.length || timeLeft() <= 0) {
           stopTimer();
-          showSummary(`Kopfrechnen beendet: ${correct} von ${index} richtig.`);
+          showSummary(t("warmup.mathDone", { correct, total: index }));
           return;
         }
         const task = tasks[index];
@@ -267,14 +287,14 @@ export async function showWarmup(allCards: readonly Card[], onDone: () => void):
         const input = element("input", "", "antwort");
         input.type = "number";
         input.inputMode = "numeric";
-        input.ariaLabel = `Ergebnis für ${task.prompt}`;
+        input.ariaLabel = t("warmup.mathAria", { prompt: task.prompt });
         input.autocomplete = "off";
 
         const form = element("form", [
           input,
           element("div", [
-            element("button", "Prüfen", "primaer"),
-            button("Überspringen", finish),
+            element("button", t("common.check"), "primaer"),
+            button(t("common.skip"), finish),
           ], "knoepfe"),
         ]);
         form.addEventListener("submit", (event) => {
@@ -291,14 +311,14 @@ export async function showWarmup(allCards: readonly Card[], onDone: () => void):
           timerLabel.textContent = `${left} s`;
           if (left <= 0) {
             stopTimer();
-            showSummary(`Zeit abgelaufen · Kopfrechnen: ${correct} von ${index} richtig.`);
+            showSummary(t("warmup.mathTimeout", { correct, total: index }));
           }
         }, 250);
 
         showPage([
           element("div", [
             element("div", [
-              element("span", "Teil 2 · Kopfrechnen", "hinweis"),
+              element("span", t("warmup.mathHint"), "hinweis"),
               timerLabel,
             ], "ranked-leiste"),
             element("div", [element("strong", `${task.prompt} = ?`, "stroop-wort")], "karte"),
@@ -307,7 +327,7 @@ export async function showWarmup(allCards: readonly Card[], onDone: () => void):
         ], finish, stopTimer, { fullscreen: true });
 
         fullscreenMeta().replaceChildren(
-          renderFullscreenProgress(index, tasks.length, "Warm-up · Kopfrechnen"),
+          renderFullscreenProgress(index, tasks.length, t("warmup.mathMeta")),
         );
         input.focus();
       };
@@ -319,7 +339,7 @@ export async function showWarmup(allCards: readonly Card[], onDone: () => void):
     const grid = generateSchulteGrid();
     let expected = 1;
     const started = Date.now();
-    const targetLabel = element("strong", "Gesucht: 1");
+    const targetLabel = element("strong", t("warmup.schulteTarget", { num: 1 }));
     const timerLabel = element("span", `${timeLeft()} s`, "zeit-wert");
 
     const cells = grid.map((num, idx) => {
@@ -333,19 +353,22 @@ export async function showWarmup(allCards: readonly Card[], onDone: () => void):
         if (expected > 25) {
           stopTimer();
           const sec = Math.max(1, Math.round((Date.now() - started) / 1000));
-          const evalResult = evaluateSchulteTime(sec);
+          const evalResult = localizedSchulteEval(sec);
           showSummary(
-            `Schulte-Tabelle 5×5 in ${plural(sec, "Sekunde", "Sekunden")} gelöst (${evalResult.label})!`,
+            t("warmup.schulteDone", {
+              seconds: tPlural(sec, "unit.second.one", "unit.second.many"),
+              label: evalResult.label,
+            }),
             evalResult.detail,
           );
           return;
         }
-        targetLabel.textContent = `Gesucht: ${expected}`;
+        targetLabel.textContent = t("warmup.schulteTarget", { num: expected });
         fullscreenMeta().replaceChildren(
           renderFullscreenProgress(expected - 1, 25, "Warm-up · Schulte 5×5"),
         );
       }, cls);
-      if (isCenter) cell.title = "Fixpunkt in der Mitte";
+      if (isCenter) cell.title = t("warmup.schulteCenter");
       return cell;
     });
 
@@ -354,7 +377,7 @@ export async function showWarmup(allCards: readonly Card[], onDone: () => void):
       timerLabel.textContent = `${left} s`;
       if (left <= 0) {
         stopTimer();
-        showSummary(`Zeit abgelaufen · Schulte 5×5 bis ${expected - 1} von 25 geschafft.`);
+        showSummary(t("warmup.schulteTimeout", { reached: expected - 1 }));
       }
     }, 250);
 
@@ -364,13 +387,9 @@ export async function showWarmup(allCards: readonly Card[], onDone: () => void):
           targetLabel,
           timerLabel,
         ], "ranked-leiste"),
-        element(
-          "p",
-          "Halte den Blick locker auf dem markierten Mittelpunkt und tippe 1 bis 25 aus dem Augenwinkel an.",
-          "hinweis",
-        ),
+        element("p", t("warmup.schulteHint"), "hinweis"),
         element("div", cells, "schulte-brett"),
-        element("div", [button("Überspringen", finish)], "knoepfe"),
+        element("div", [button(t("common.skip"), finish)], "knoepfe"),
       ], "runde"),
     ], finish, stopTimer, { fullscreen: true });
 

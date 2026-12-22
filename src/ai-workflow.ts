@@ -2,6 +2,7 @@
 // Prompt mit Thema bauen, KI-Link erstellen (inkl. optionalem eigenem KI-Link)
 // und JSON-Blöcke aus KI-Antworten extrahieren – Prüfung läuft immer über format.ts.
 import { parseChapter, type Chapter, type ParseResult } from "./format.ts";
+import { t } from "./i18n.ts";
 import { checkTextSizeLimit, IMPORT_LIMITS } from "./limits.ts";
 import { isSafeUrl } from "./material.ts";
 
@@ -138,14 +139,14 @@ export type AiParseResult =
 
 /** Extrahiert JSON aus einer KI-Antwort und prüft es strikt über parseChapter (Vertrauensgrenze). */
 export function parseAiResponse(raw: string): AiParseResult {
-  const sizeError = checkTextSizeLimit(raw, IMPORT_LIMITS.maxAiPasteBytes, "Die eingefügte KI-Antwort");
+  const sizeError = checkTextSizeLimit(raw, IMPORT_LIMITS.maxAiPasteBytes, t("ai.pastedResponse"));
   if (sizeError) return { ok: false, errors: [sizeError] };
 
   const extracted = extractJsonFromAiResponse(raw);
   if (!extracted) {
     return {
       ok: false,
-      errors: ["Kein JSON-Block gefunden. Kopiere die komplette Antwort der KI inklusive { … } hier hinein."],
+      errors: [t("ai.noJsonFound")],
     };
   }
   const parsed: ParseResult = parseChapter(extracted);

@@ -1,5 +1,5 @@
 // Grössenlimits beim Import & Schutz gegen Zip-Bomben (Schritt 17).
-// Alle Prüfungen liefern verständliche deutsche Fehlermeldungen statt Absturz oder Speicherüberlauf.
+import { t } from "./i18n.ts";
 
 const MB = 1024 * 1024;
 
@@ -38,24 +38,24 @@ export function checkFileSizeLimit(
   name: string,
   size: number,
   maxBytes: number,
-  label = "Datei",
+  label = t("err.limitLabelFile"),
 ): string | null {
   if (size <= maxBytes) return null;
-  return `«${name}» ist zu gross (${formatLimitMb(size)}). Für ${label} sind höchstens ${formatLimitMb(maxBytes)} erlaubt.`;
+  return t("err.limitFile", { name, size: formatLimitMb(size), label, max: formatLimitMb(maxBytes) });
 }
 
 export const checkAudioFileLimit = (name: string, size: number) =>
-  checkFileSizeLimit(name, size, IMPORT_LIMITS.maxAudioBytes, "Audiodateien");
+  checkFileSizeLimit(name, size, IMPORT_LIMITS.maxAudioBytes, t("err.limitLabelAudio"));
 
 export const checkChapterJsonLimit = (name: string, size: number) =>
-  checkFileSizeLimit(name, size, IMPORT_LIMITS.maxChapterJsonBytes, "Lerndateien");
+  checkFileSizeLimit(name, size, IMPORT_LIMITS.maxChapterJsonBytes, t("err.limitLabelChapter"));
 
 export const checkZipFileLimit = (name: string, size: number) =>
-  checkFileSizeLimit(name, size, IMPORT_LIMITS.maxZipBytes, "ZIP-Archive");
+  checkFileSizeLimit(name, size, IMPORT_LIMITS.maxZipBytes, t("err.limitLabelZip"));
 
 export function checkMaterialFileLimit(name: string, size: number): string | null {
   if (AUDIO_EXT_RE.test(name)) return checkAudioFileLimit(name, size);
-  return checkFileSizeLimit(name, size, IMPORT_LIMITS.maxMaterialBytes, "Fotos, PDFs und Dokumente");
+  return checkFileSizeLimit(name, size, IMPORT_LIMITS.maxMaterialBytes, t("err.limitLabelMaterial"));
 }
 
 export function checkTextSizeLimit(
@@ -65,7 +65,7 @@ export function checkTextSizeLimit(
 ): string | null {
   const size = new TextEncoder().encode(text).byteLength;
   if (size <= maxBytes) return null;
-  return `${label} ist zu gross (${formatLimitMb(size)}). Erlaubt sind höchstens ${formatLimitMb(maxBytes)}.`;
+  return t("err.limitText", { label, size: formatLimitMb(size), max: formatLimitMb(maxBytes) });
 }
 
 const EOCD_SIG = 0x06054b50;
@@ -85,7 +85,7 @@ export function inspectZipSafety(
   const maxUncompressed = overrides.maxUncompressedBytes ?? IMPORT_LIMITS.maxZipUncompressedBytes;
 
   if (bytes.byteLength > maxZipBytes) {
-    return `Das ZIP-Archiv ist zu gross (${formatLimitMb(bytes.byteLength)}, erlaubt sind höchstens ${formatLimitMb(maxZipBytes)}).`;
+    return t("err.limitZipSize", { size: formatLimitMb(bytes.byteLength), max: formatLimitMb(maxZipBytes) });
   }
   if (bytes.byteLength < 22) {
     return null; // Kaputte/zu kurze Datei meldet anschliessend unzipSync sauber
@@ -108,10 +108,10 @@ export function inspectZipSafety(
   const cdOffset = view.getUint32(eocdPos + 16, true);
 
   if (declaredEntries === 0xffff || cdOffset === ZIP64_SENTINEL || cdSize === ZIP64_SENTINEL) {
-    return `ZIP64-Archive über ${formatLimitMb(maxUncompressed)} werden nicht unterstützt.`;
+    return t("err.limitZip64", { max: formatLimitMb(maxUncompressed) });
   }
   if (declaredEntries > maxFiles) {
-    return `Das ZIP-Archiv enthält zu viele Dateien (${declaredEntries}, erlaubt sind höchstens ${maxFiles}).`;
+    return t("err.limitZipCount", { count: declaredEntries, max: maxFiles });
   }
 
   let cursor = cdOffset;
@@ -122,15 +122,15 @@ export function inspectZipSafety(
   while (cursor + 46 <= cdEnd && view.getUint32(cursor, true) === CD_SIG) {
     count++;
     if (count > maxFiles) {
-      return `Das ZIP-Archiv enthält zu viele Dateien (erlaubt sind höchstens ${maxFiles}).`;
+      return t("err.limitZipCountShort", { max: maxFiles });
     }
     const uncompressed = view.getUint32(cursor + 24, true);
     if (uncompressed === ZIP64_SENTINEL) {
-      return `Ein Eintrag im ZIP-Archiv ist zu gross (erlaubt sind insgesamt höchstens ${formatLimitMb(maxUncompressed)}).`;
+      return t("err.limitZipEntry", { max: formatLimitMb(maxUncompressed) });
     }
     totalUncompressed += uncompressed;
     if (totalUncompressed > maxUncompressed) {
-      return `Das ZIP-Archiv wäre entpackt zu gross (über ${formatLimitMb(maxUncompressed)} erlaubt).`;
+      return t("err.limitZipUnpacked", { max: formatLimitMb(maxUncompressed) });
     }
     const nameLen = view.getUint16(cursor + 28, true);
     const extraLen = view.getUint16(cursor + 30, true);

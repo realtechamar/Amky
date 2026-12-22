@@ -1,6 +1,7 @@
 // Auswahl eines Ordners: ein bestehendes Thema und Unterthema oder ein neuer Ordner
 import { element } from "./dom.ts";
 import type { Chapter } from "./format.ts";
+import { t } from "./i18n.ts";
 import { foldersIn, sameName } from "./library.ts";
 import type { MaterialItem } from "./material.ts";
 
@@ -23,7 +24,7 @@ function level(label: string, onChange: () => void): Level {
   const name = element("input", "", "feld");
   name.type = "text";
   name.autocomplete = "off";
-  name.placeholder = `Name für das neue ${label}`;
+  name.placeholder = t("picker.newPlaceholder", { label });
   name.ariaLabel = name.placeholder;
   let folders: string[] = [];
 
@@ -55,9 +56,9 @@ function level(label: string, onChange: () => void): Level {
         return node;
       };
       select.replaceChildren(
-        option("Bitte wählen", ""),
+        option(t("picker.pleaseChoose"), ""),
         ...names.map((folder, i) => option(folder, String(i))),
-        option("Neuer Ordner …", NEW),
+        option(t("picker.newFolder"), NEW),
       );
       const index = names.indexOf(chosen ?? "");
       select.value = names.length === 0 || chosen === NEW ? NEW : index < 0 ? "" : String(index);
@@ -78,8 +79,8 @@ export function createFolderPicker(depth: 1 | 2) {
   let materials: readonly MaterialItem[] = [];
   const names = (path: string[]) => foldersIn(chapters, path, materials).map((folder) => folder.name);
   const updateSubtopics = () => subtopic.update(topic.read() ? names([topic.read()]) : []);
-  const topic = level("Thema", updateSubtopics);
-  const subtopic = level("Unterthema", () => {});
+  const topic = level(t("search.level0"), updateSubtopics);
+  const subtopic = level(t("search.level1"), () => {});
   return {
     node: element("div", depth === 1 ? [topic.node] : [topic.node, subtopic.node], "felder"),
     /** [Thema] oder [Thema, Unterthema] */

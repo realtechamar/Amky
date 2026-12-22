@@ -1,6 +1,7 @@
 // Bibliothek (Layout v2): Unterlagen in Ordnern (YouTube-Links, Dateien, Audio, Websites + eigene Ordner),
 // automatisches Einsortieren, «+ Hinzufügen»-Menü, In-App-Vorschau (PDF, Foto, Audio, Notiz) & Offline-Hinweis bei Links.
-import { button, element, pageTitle, plural } from "./dom.ts";
+import { button, element, pageTitle } from "./dom.ts";
+import { dateLocale, t, tPlural, type TranslationKey } from "./i18n.ts";
 import { checkMaterialFileLimit } from "./limits.ts";
 import { audioType } from "./format.ts";
 import { sameName } from "./library.ts";
@@ -40,6 +41,18 @@ const FOLDER_ICONS: Record<string, string> = {
   Audio: "♪",
   Websites: "🔗",
 };
+
+const DEFAULT_FOLDER_KEYS: Record<string, TranslationKey> = {
+  "YouTube-Links": "library.folder.YouTube-Links",
+  Dateien: "library.folder.Dateien",
+  Audio: "library.folder.Audio",
+  Websites: "library.folder.Websites",
+};
+
+function displayFolderName(name: string): string {
+  const key = DEFAULT_FOLDER_KEYS[name];
+  return key ? t(key) : name;
+}
 
 const MIME_BY_EXT: Record<string, string> = {
   pdf: "application/pdf",
@@ -88,7 +101,7 @@ export function showLibraryView(place: Place): void {
   };
 
   // --- Kopf mit «+ Hinzufügen»-Dropdown ---
-  const addTrigger = button("+ Hinzufügen", () => {
+  const addTrigger = button(t("library.addBtn"), () => {
     addMenu.hidden = !addMenu.hidden;
     addTrigger.setAttribute("aria-expanded", String(!addMenu.hidden));
   }, "primaer pill-knopf");
@@ -123,14 +136,14 @@ export function showLibraryView(place: Place): void {
     : selectedFolder;
 
   addMenu.append(
-    addMenuItem("⇪", "Vom Gerät hochladen", "PDF, Word, Foto, Audio ›", () =>
+    addMenuItem("⇪", t("library.uploadDevice"), t("library.uploadHint"), () =>
       showLibraryItemForm(place, "file", defaultCustomTarget, null, here)),
-    addMenuItem("🔗", "Link hinzufügen", "YouTube, Web", () =>
+    addMenuItem("🔗", t("library.addLink"), t("library.addLinkHint"), () =>
       showLibraryItemForm(place, "link", defaultCustomTarget, null, here)),
-    addMenuItem("✎", "Textinhalt hinzufügen", "", () =>
+    addMenuItem("✎", t("library.addNote"), "", () =>
       showLibraryItemForm(place, "note", defaultCustomTarget, null, here)),
     element("hr", [], "menu-trenner"),
-    addMenuItem("▣", "Neuer Ordner", "", () => showFolderForm(place, null, here)),
+    addMenuItem("▣", t("library.newFolder"), "", () => showFolderForm(place, null, here)),
   );
 
   const addWrap = element("div", [addTrigger, addMenu], "menu-wrap");
@@ -152,8 +165,8 @@ export function showLibraryView(place: Place): void {
 
   const header = element("div", [
     element("div", [
-      element("h1", "Bibliothek"),
-      element("p", "Deine Unterlagen in Ordnern sortiert", "unterzeile"),
+      element("h1", t("nav.library")),
+      element("p", t("library.subtitle"), "unterzeile"),
     ]),
     addWrap,
   ], "kopfzeile seitentitel");
@@ -173,8 +186,8 @@ export function showLibraryView(place: Place): void {
     tile.ariaPressed = String(isActive);
     tile.append(
       element("span", FOLDER_ICONS[name] ?? "▣", "ordner-icon"),
-      element("strong", name, "ordner-name"),
-      element("span", plural(count, "Eintrag", "Einträge"), "kachel-info"),
+      element("strong", displayFolderName(name), "ordner-name"),
+      element("span", tPlural(count, "unit.entry.one", "unit.entry.many"), "kachel-info"),
     );
     folderGrid.append(tile);
   }
@@ -182,7 +195,7 @@ export function showLibraryView(place: Place): void {
   const newFolderTile = button("", () => showFolderForm(place, null, here), "ordner-kachel neu");
   newFolderTile.append(
     element("span", "＋", "ordner-icon"),
-    element("strong", "Neuer Ordner", "ordner-name"),
+    element("strong", t("library.newFolder"), "ordner-name"),
   );
   folderGrid.append(newFolderTile);
 
@@ -194,11 +207,11 @@ export function showLibraryView(place: Place): void {
   const folderHeaderActions: HTMLElement[] = [];
   if (activeCustomFolder) {
     folderHeaderActions.push(
-      button("Umbenennen", () => showFolderForm(place, activeCustomFolder, here), "filter-knopf"),
-      button("Ordner löschen", () => {
+      button(t("common.rename"), () => showFolderForm(place, activeCustomFolder, here), "filter-knopf"),
+      button(t("library.deleteFolder"), () => {
         const ctrl = confirmControl(
-          "Ordner löschen",
-          `Ordner „${activeCustomFolder.name}“ löschen? Einträge darin bleiben erhalten und werden automatisch in ihren Standardordner einsortiert.`,
+          t("library.deleteFolder"),
+          t("library.deleteFolderWarn", { name: activeCustomFolder.name }),
           async () => {
             const affected = itemsInFolder(activeCustomFolder.name);
             for (const item of affected) {
@@ -211,7 +224,7 @@ export function showLibraryView(place: Place): void {
             await place.reload();
             here();
           },
-          { confirm: "Ja, Ordner löschen", done: "", failed: "Ordner nicht gelöscht" },
+          { confirm: t("library.deleteFolderConfirm"), done: "", failed: t("library.deleteFolderFail") },
         );
         folderActionSlot.hidden = false;
         folderActionSlot.replaceChildren(ctrl);
@@ -227,7 +240,7 @@ export function showLibraryView(place: Place): void {
   const listCard = element("div", [], "bereich bibliothek-liste");
   if (activeItems.length === 0) {
     listCard.append(
-      element("p", `Noch keine Einträge in «${selectedFolder}». Nutze «+ Hinzufügen» oben rechts.`, "hinweis"),
+      element("p", t("library.emptyFolder", { folder: displayFolderName(selectedFolder) }), "hinweis"),
     );
   } else {
     for (const item of activeItems) {
@@ -243,7 +256,7 @@ export function showLibraryView(place: Place): void {
       status,
       folderGrid,
       element("div", [
-        element("h2", selectedFolder),
+        element("h2", displayFolderName(selectedFolder)),
         ...(folderHeaderActions.length > 0 ? [element("div", folderHeaderActions, "knoepfe")] : []),
       ], "kopfzeile abschnitt-titel"),
       folderActionSlot,
@@ -252,7 +265,7 @@ export function showLibraryView(place: Place): void {
     ],
     null,
     () => cleanups.forEach((fn) => fn()),
-    { nav: "bibliothek" },
+    { nav: "bibliothek", rerender: here },
   );
 }
 
@@ -280,12 +293,12 @@ function itemSubtitle(item: MaterialItem): string {
   } else if (item.kind === "file" && item.fileName) {
     parts.push(item.fileName);
   } else if (item.kind === "note") {
-    parts.push("Notiz");
+    parts.push(t("library.noteTag"));
   }
   if (item.path.length > 0) parts.push(item.path.join(" › "));
   const date = new Date(item.createdAt);
   if (!Number.isNaN(date.getTime())) {
-    parts.push(date.toLocaleDateString("de-CH", { day: "2-digit", month: "2-digit", year: "numeric" }));
+    parts.push(date.toLocaleDateString(dateLocale(), { day: "2-digit", month: "2-digit", year: "numeric" }));
   }
   return parts.join(" · ");
 }
@@ -302,7 +315,7 @@ function openLibraryItem(
   }
   if (item.kind === "link" && item.url) {
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
-      onNotice(`Offline nicht verfügbar: ${item.url}`, true);
+      onNotice(t("library.offlineLink", { url: item.url }), true);
       return;
     }
     void openExternalUrl(item.url).catch((error) => onNotice(String(error), true));
@@ -334,7 +347,7 @@ function buildLibraryRow(
     menu.hidden = !menu.hidden;
     menuBtn.setAttribute("aria-expanded", String(!menu.hidden));
   }, "stift-knopf");
-  menuBtn.setAttribute("aria-label", `Aktionen für «${item.title}»`);
+  menuBtn.setAttribute("aria-label", t("library.actionsAria", { title: item.title }));
   menuBtn.setAttribute("aria-haspopup", "menu");
   menuBtn.setAttribute("aria-expanded", "false");
 
@@ -357,15 +370,18 @@ function buildLibraryRow(
   };
 
   menu.append(
-    entry("Öffnen", () => openLibraryItem(item, here, onNotice)),
-    entry("Bearbeiten / Umbenennen", () =>
+    entry(t("common.open"), () => openLibraryItem(item, here, onNotice)),
+    entry(t("library.editRename"), () =>
       showLibraryItemForm(place, item.kind, item.folder, item, here)),
-    entry("In Ordner verschieben", () => showMoveItemForm(place, item, folderNames, here)),
+    entry(t("library.moveToFolder"), () => showMoveItemForm(place, item, folderNames, here)),
     element("hr", [], "menu-trenner"),
-    entry("Löschen", () => {
+    entry(t("common.delete"), () => {
       const ctrl = confirmControl(
-        "Löschen",
-        `„${item.title}“ löschen?${item.kind === "file" ? " Die gespeicherte Datei wird ebenfalls entfernt." : ""} Das lässt sich nicht rückgängig machen.`,
+        t("common.delete"),
+        t("library.deleteItemWarn", {
+          title: item.title,
+          fileHint: item.kind === "file" ? t("library.deleteFileExtra") : "",
+        }),
         async () => {
           const all = place.library().materials;
           const remaining = all.filter((other) => other.id !== item.id);
@@ -375,7 +391,7 @@ function buildLibraryRow(
           await place.reload();
           here();
         },
-        { confirm: "Ja, löschen", done: "", failed: "Nicht gelöscht" },
+        { confirm: t("library.deleteConfirm"), done: "", failed: t("library.deleteFail") },
       );
       confirmSlot.hidden = false;
       confirmSlot.replaceChildren(ctrl);
@@ -404,11 +420,11 @@ async function showInAppMaterial(
 ): Promise<void> {
   if (kind === "note") {
     showPage([
-      pageTitle(`Bibliothek · ${libraryFolderOf(item)}`, item.title),
+      pageTitle(`${t("nav.library")} · ${displayFolderName(libraryFolderOf(item))}`, item.title),
       element("section", [
         element("p", item.text ?? "", "material-notiz"),
       ], "bereich"),
-    ], back, undefined, { nav: "bibliothek" });
+    ], back, undefined, { nav: "bibliothek", rerender: () => void showInAppMaterial(item, kind, back) });
     return;
   }
 
@@ -450,7 +466,7 @@ async function showInAppMaterial(
       frame.src = objectUrl;
       frame.title = item.title;
       frame.className = "pdf-vorschau";
-      const systemBtn = button("Im Systemprogramm öffnen", () => {
+      const systemBtn = button(t("library.openExternal"), () => {
         void openMaterialFile(item.file!).catch(() => {});
       });
       bodyNodes.push(
@@ -461,22 +477,22 @@ async function showInAppMaterial(
 
     if (item.text) {
       bodyNodes.push(element("section", [
-        element("h2", "Notiz"),
+        element("h2", t("library.noteTag")),
         element("p", item.text, "material-notiz"),
       ], "bereich kapitel-abschnitt"));
     }
 
     showPage([
-      pageTitle(`Bibliothek · ${libraryFolderOf(item)}`, item.title, item.fileName ?? ""),
+      pageTitle(`${t("nav.library")} · ${displayFolderName(libraryFolderOf(item))}`, item.title, item.fileName ?? ""),
       ...bodyNodes,
-    ], back, revoke, { nav: "bibliothek" });
+    ], back, revoke, { nav: "bibliothek", rerender: () => void showInAppMaterial(item, kind, back) });
   } catch (error) {
     revoke();
     showPage([
-      pageTitle(`Bibliothek · ${libraryFolderOf(item)}`, item.title),
-      element("p", `Lässt sich nicht in der App öffnen: ${error}`, "fehler"),
+      pageTitle(`${t("nav.library")} · ${displayFolderName(libraryFolderOf(item))}`, item.title),
+      element("p", t("library.openFailed", { error: String(error) }), "fehler"),
       element("div", [
-        button("Im Systemprogramm öffnen", () => void openMaterialFile(item.file!).catch(() => {}), "primaer"),
+        button(t("library.openExternal"), () => void openMaterialFile(item.file!).catch(() => {}), "primaer"),
       ], "knoepfe"),
     ], back, undefined, { nav: "bibliothek" });
   }
@@ -500,10 +516,10 @@ function showLibraryItemForm(
   titleInput.required = true;
   titleInput.autocomplete = "off";
   titleInput.placeholder = kind === "link"
-    ? "z. B. Subnetting in 10 Minuten"
+    ? t("library.titlePlaceholderLink")
     : kind === "note"
-      ? "z. B. Merksätze Analysis"
-      : "z. B. Linux-Befehle Skript";
+      ? t("library.titlePlaceholderNote")
+      : t("library.titlePlaceholderFile");
   titleInput.value = existing?.title ?? "";
 
   const urlInput = element("input", "", "feld");
@@ -514,17 +530,17 @@ function showLibraryItemForm(
 
   const noteInput = element("textarea", "", "feld");
   noteInput.rows = kind === "note" ? 8 : 3;
-  noteInput.placeholder = kind === "note" ? "Dein Text oder deine Notiz …" : "Optionale Notiz …";
+  noteInput.placeholder = kind === "note" ? t("library.notePlaceholder") : t("library.noteOptionalPlaceholder");
   noteInput.value = existing?.text ?? "";
 
   const folderNames = allFolderNames(place.library().materialFolders, place.library().materials);
   const folderSelect = element("select", [], "feld");
-  folderSelect.ariaLabel = "Ordner in der Bibliothek";
-  const autoOption = element("option", "Automatisch einsortieren");
+  folderSelect.ariaLabel = t("library.folderAria");
+  const autoOption = element("option", t("library.folderAuto"));
   autoOption.value = "";
   folderSelect.append(autoOption);
   for (const name of folderNames) {
-    const opt = element("option", name);
+    const opt = element("option", displayFolderName(name));
     opt.value = name;
     folderSelect.append(opt);
   }
@@ -533,17 +549,17 @@ function showLibraryItemForm(
   const fileInput = element("input");
   fileInput.type = "file";
   fileInput.hidden = true;
-  fileInput.ariaLabel = "Datei wählen";
+  fileInput.ariaLabel = t("library.chooseFileAria");
 
   const fileLabel = element("p", "", "hinweis");
   const fileError = element("p", "", "fehler");
   fileError.hidden = true;
   const refreshFileLabel = () => {
     fileLabel.textContent = pickedFile
-      ? `Ausgewählt: ${pickedFile.name}`
+      ? t("library.selectedFile", { name: pickedFile.name })
       : keptFileName
-        ? `Aktuelle Datei: ${keptFileName}`
-        : "PDF, Word, Foto (PNG/JPG/WebP) oder Audio (MP3/WAV) wählen.";
+        ? t("library.currentFile", { name: keptFileName })
+        : t("library.fileTypesHint");
   };
   refreshFileLabel();
 
@@ -552,12 +568,12 @@ function showLibraryItemForm(
     fileInput.value = "";
     if (!file) return;
     if (!isAllowedMaterialFile(file.name)) {
-      fileError.textContent = `„${file.name}“ ist aus Sicherheitsgründen nicht erlaubt.`;
+      fileError.textContent = t("library.fileBlocked", { name: file.name });
       fileError.hidden = false;
       return;
     }
     if (file.size === 0) {
-      fileError.textContent = `„${file.name}“ ist leer.`;
+      fileError.textContent = t("library.fileEmpty", { name: file.name });
       fileError.hidden = false;
       return;
     }
@@ -573,36 +589,36 @@ function showLibraryItemForm(
     refreshFileLabel();
   });
 
-  const fields: Node[] = [element("label", ["Titel", titleInput])];
+  const fields: Node[] = [element("label", [t("library.titleLabel"), titleInput])];
   if (kind === "file") {
     fields.push(
       fileLabel,
       fileError,
-      element("div", [button(keptFile ? "Andere Datei wählen" : "Datei wählen", () => fileInput.click())], "knoepfe"),
+      element("div", [button(keptFile ? t("library.chooseOtherFile") : t("library.chooseFile"), () => fileInput.click())], "knoepfe"),
       fileInput,
     );
   }
   if (kind === "link") {
     urlInput.required = true;
     fields.push(
-      element("label", ["Adresse (http:// oder https://)", urlInput]),
-      element("p", "YouTube-Links landen automatisch in «YouTube-Links», andere in «Websites».", "hinweis"),
+      element("label", [t("library.urlLabel"), urlInput]),
+      element("p", t("library.urlAutoHint"), "hinweis"),
     );
   }
   if (kind === "note") noteInput.required = true;
   fields.push(
-    element("label", [kind === "note" ? "Textinhalt" : "Notiz (optional)", noteInput]),
-    element("label", ["Ordner", folderSelect]),
+    element("label", [kind === "note" ? t("library.textContent") : t("library.noteOptional"), noteInput]),
+    element("label", [t("library.folderLabel"), folderSelect]),
   );
 
   const status = element("p", "", "fehler");
   status.hidden = true;
-  const submit = element("button", "Speichern", "primaer");
+  const submit = element("button", t("common.save"), "primaer");
 
   const form = element("form", [
     element("section", fields, "bereich"),
     status,
-    element("div", [submit, button("Abbrechen", back)], "knoepfe"),
+    element("div", [submit, button(t("common.cancel"), back)], "knoepfe"),
   ], "erstellen");
 
   form.addEventListener("submit", async (event) => {
@@ -618,14 +634,14 @@ function showLibraryItemForm(
       status.role = "alert";
     };
 
-    if (!title) return fail("Bitte einen Titel angeben.");
-    if (kind === "file" && !pickedFile && !keptFile) return fail("Bitte zuerst eine Datei wählen.");
-    if (kind === "link" && !isSafeUrl(url)) return fail("Bitte eine gültige http://- oder https://-Adresse angeben.");
-    if (kind === "note" && !text) return fail("Bitte einen Textinhalt eingeben.");
+    if (!title) return fail(t("library.errTitle"));
+    if (kind === "file" && !pickedFile && !keptFile) return fail(t("library.errFile"));
+    if (kind === "link" && !isSafeUrl(url)) return fail(t("library.errUrl"));
+    if (kind === "note" && !text) return fail(t("library.errNote"));
 
     status.hidden = true;
     form.inert = true;
-    submit.textContent = "Wird gespeichert …";
+    submit.textContent = t("common.saving");
 
     const id = existing?.id ?? newMaterialId();
     let newFilePath: string | undefined;
@@ -659,22 +675,22 @@ function showLibraryItemForm(
       back();
     } catch (error) {
       if (newFilePath) await deleteMedia(newFilePath).catch(() => {});
-      fail(`Nicht gespeichert: ${error}`);
+      fail(t("library.saveFail", { error: String(error) }));
     } finally {
       form.inert = false;
-      submit.textContent = "Speichern";
+      submit.textContent = t("common.save");
     }
   });
 
   const heading = existing
-    ? "Eintrag bearbeiten"
+    ? t("library.editEntry")
     : kind === "file"
-      ? "Vom Gerät hochladen"
+      ? t("library.uploadDevice")
       : kind === "link"
-        ? "Link hinzufügen"
-        : "Textinhalt hinzufügen";
+        ? t("library.addLink")
+        : t("library.addNote");
 
-  showPage([pageTitle("Bibliothek", heading), form], back, undefined, { nav: "bibliothek" });
+  showPage([pageTitle(t("nav.library"), heading), form], back, undefined, { nav: "bibliothek" });
   titleInput.focus();
 }
 
@@ -686,9 +702,9 @@ function showMoveItemForm(
   back: () => void,
 ): void {
   const select = element("select", [], "feld");
-  select.ariaLabel = "Zielordner";
+  select.ariaLabel = t("library.targetFolderAria");
   for (const name of folderNames) {
-    const opt = element("option", name);
+    const opt = element("option", displayFolderName(name));
     opt.value = name;
     select.append(opt);
   }
@@ -696,14 +712,14 @@ function showMoveItemForm(
 
   const status = element("p", "", "fehler");
   status.hidden = true;
-  const submit = element("button", "Verschieben", "primaer");
+  const submit = element("button", t("common.move"), "primaer");
 
   const form = element("form", [
     element("section", [
-      element("label", ["In welchen Ordner verschieben?", select]),
+      element("label", [t("library.movePrompt"), select]),
     ], "bereich"),
     status,
-    element("div", [submit, button("Abbrechen", back)], "knoepfe"),
+    element("div", [submit, button(t("common.cancel"), back)], "knoepfe"),
   ], "erstellen");
 
   form.addEventListener("submit", async (event) => {
@@ -718,7 +734,7 @@ function showMoveItemForm(
       await place.reload();
       back();
     } catch (error) {
-      status.textContent = `Nicht verschoben: ${error}`;
+      status.textContent = t("library.moveFail", { error: String(error) });
       status.hidden = false;
       status.role = "alert";
     } finally {
@@ -727,7 +743,7 @@ function showMoveItemForm(
   });
 
   showPage([
-    pageTitle("Bibliothek", `«${item.title}» verschieben`),
+    pageTitle(t("nav.library"), t("library.moveTitle", { title: item.title })),
     form,
   ], back, undefined, { nav: "bibliothek" });
   select.focus();
@@ -744,19 +760,19 @@ function showFolderForm(
   nameInput.required = true;
   nameInput.maxLength = 80;
   nameInput.autocomplete = "off";
-  nameInput.placeholder = "z. B. Prüfung, Skripte, Referenzen";
+  nameInput.placeholder = t("library.folderPlaceholder");
   nameInput.value = existing?.name ?? "";
 
   const status = element("p", "", "fehler");
   status.hidden = true;
-  const submit = element("button", existing ? "Umbenennen" : "Ordner erstellen", "primaer");
+  const submit = element("button", existing ? t("common.rename") : t("library.createFolderBtn"), "primaer");
 
   const form = element("form", [
     element("section", [
-      element("label", ["Ordnername", nameInput]),
+      element("label", [t("library.folderNameLabel"), nameInput]),
     ], "bereich"),
     status,
-    element("div", [submit, button("Abbrechen", back)], "knoepfe"),
+    element("div", [submit, button(t("common.cancel"), back)], "knoepfe"),
   ], "erstellen");
 
   form.addEventListener("submit", async (event) => {
@@ -768,7 +784,7 @@ function showFolderForm(
       (other) => sameName(other, name) && (!existing || !sameName(other, existing.name)),
     );
     if (conflict) {
-      status.textContent = `Den Ordner „${name}“ gibt es schon.`;
+      status.textContent = t("library.folderExists", { name });
       status.hidden = false;
       status.role = "alert";
       return;
@@ -795,7 +811,7 @@ function showFolderForm(
       await place.reload();
       back();
     } catch (error) {
-      status.textContent = `Nicht gespeichert: ${error}`;
+      status.textContent = t("library.saveFail", { error: String(error) });
       status.hidden = false;
       status.role = "alert";
     } finally {

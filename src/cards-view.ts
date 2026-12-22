@@ -10,8 +10,9 @@ import {
   review,
   type ReviewGrade,
 } from "./cards.ts";
-import { button, element, pageTitle, plural } from "./dom.ts";
+import { button, element, pageTitle } from "./dom.ts";
 import type { Card } from "./format.ts";
+import { t, tPlural } from "./i18n.ts";
 import { formatPath, type Folder } from "./library.ts";
 import { loadPreferences, savePreferences } from "./preferences.ts";
 import { addActivity, setSchedule, type CardProgress, type Direction } from "./progress.ts";
@@ -39,7 +40,7 @@ export function renderFullscreenProgress(done: number, total: number, label?: st
 }
 
 export async function showCards(folder: Folder, back: () => void): Promise<void> {
-  const place = `${formatPath(folder.path)} · Karteikarten`;
+  const place = () => t("cards.place", { path: formatPath(folder.path) });
   const cards = folder.chapters.flatMap((chapter) => chapter.cards);
   let progress: CardProgress;
   let warnings: string[];
@@ -49,7 +50,7 @@ export async function showCards(folder: Folder, back: () => void): Promise<void>
     progress = loaded.progress.cards;
     warnings = loaded.warnings;
   } catch (error) {
-    showPage([pageTitle(place, "Karteikarten"), element("p", String(error), "fehler")], back);
+    showPage([pageTitle(place(), t("cards.title")), element("p", String(error), "fehler")], back);
     return;
   }
 
@@ -58,14 +59,14 @@ export async function showCards(folder: Folder, back: () => void): Promise<void>
     const flagged = getFlaggedCards();
     const flaggedCount = cards.filter((card) => flagged.has(card.id)).length;
     const due = dueCards(cards, progress, direction, new Date(), flagged);
-    const startDue = button(`Fällige lernen (${due.length})`, () => run(due), "primaer");
+    const startDue = button(t("cards.learnDue", { count: due.length }), () => run(due), "primaer");
     startDue.disabled = due.length === 0;
     const directions = element("div", [
-      directionChoice("front", "Vorderseite zuerst"),
-      directionChoice("back", "Rückseite zuerst"),
+      directionChoice("front", t("cards.frontFirst")),
+      directionChoice("back", t("cards.backFirst")),
     ]);
     directions.role = "radiogroup";
-    directions.ariaLabel = "Welche Seite zuerst?";
+    directions.ariaLabel = t("cards.whichSide");
 
     const recallInput = element("input");
     recallInput.type = "checkbox";
@@ -75,23 +76,23 @@ export async function showCards(folder: Folder, back: () => void): Promise<void>
     });
     const recallOption = element("label", [
       recallInput,
-      " Antwort vor dem Aufdecken eintippen (Active Recall mit sofortigem Vergleich)",
+      t("cards.recallOption"),
     ], "option");
 
     showPage([
-      pageTitle(place, "Welche Seite zuerst?"),
+      pageTitle(place(), t("cards.whichSide")),
       ...warnings.map((warning) => element("p", warning, "fehler")),
       directions,
       recallOption,
       ...(flaggedCount > 0
-        ? [element("p", `${plural(flaggedCount, "Karte", "Karten")} zur Wiederholung vorgemerkt.`, "hinweis")]
+        ? [element("p", t("cards.flaggedHint", { count: tPlural(flaggedCount, "unit.card.one", "unit.card.many") }), "hinweis")]
         : []),
-      ...(due.length === 0 ? [element("p", "Heute ist nichts mehr fällig.", "unterzeile")] : []),
+      ...(due.length === 0 ? [element("p", t("cards.nothingDue"), "unterzeile")] : []),
       element("div", [
         startDue,
-        button(`Alle lernen (${cards.length})`, () => run(cards)),
+        button(t("cards.learnAll", { count: cards.length }), () => run(cards)),
       ], "knoepfe"),
-    ], back);
+    ], back, undefined, { rerender: showSetup });
     if (!startDue.disabled) startDue.focus();
   }
 
@@ -151,7 +152,7 @@ export async function showCards(folder: Folder, back: () => void): Promise<void>
           status.removeAttribute("role");
         },
         (error) => {
-          status.textContent = `Fortschritt nicht gespeichert: ${error}`;
+          status.textContent = t("cards.saveFailed", { error: String(error) });
           status.role = "alert";
           status.hidden = false;
         },
@@ -165,15 +166,15 @@ export async function showCards(folder: Folder, back: () => void): Promise<void>
         const remainingDue = dueCards(cards, progress, direction, new Date(), getFlaggedCards());
         const actions: HTMLElement[] = [];
         if (remainingDue.length > 0) {
-          actions.push(button(`Weiter mit fälligen Karten (${remainingDue.length})`, () => run(remainingDue), "primaer"));
-          actions.push(button("Fertig", back));
+          actions.push(button(t("cards.continueDue", { count: remainingDue.length }), () => run(remainingDue), "primaer"));
+          actions.push(button(t("common.done"), back));
         } else {
-          actions.push(button("Fertig", back, "primaer"));
-          actions.push(button("Nochmal lernen", showSetup));
+          actions.push(button(t("common.done"), back, "primaer"));
+          actions.push(button(t("cards.learnAgain"), showSetup));
         }
         showPage([
           element("div", [
-            pageTitle(place, "Geschafft", `${round.knownAtOnce} von ${round.total} beim ersten Mal gewusst.`),
+            pageTitle(place(), t("cards.finishedTitle"), t("cards.finishedSubtitle", { known: round.knownAtOnce, total: round.total })),
             status,
             element("div", actions, "knoepfe"),
           ], "runde"),
@@ -211,22 +212,22 @@ export async function showCards(folder: Folder, back: () => void): Promise<void>
           if (cmp.status === "exact") {
             recallFeedback.className = "recall-vergleich recall-exakt";
             recallFeedback.replaceChildren(
-              element("strong", "✓ Stimmt exakt überein"),
-              element("span", `Deine Eingabe: «${given}»`, "hinweis"),
+              element("strong", t("cards.recallExact")),
+              element("span", t("cards.yourInput", { value: given }), "hinweis"),
             );
             recallFeedback.hidden = false;
           } else if (cmp.status === "close") {
             recallFeedback.className = "recall-vergleich recall-nah";
             recallFeedback.replaceChildren(
-              element("strong", "≈ Sehr nah dran – kurz vergleichen"),
-              element("span", `Deine Eingabe: «${given}»`, "hinweis"),
+              element("strong", t("cards.recallClose")),
+              element("span", t("cards.yourInput", { value: given }), "hinweis"),
             );
             recallFeedback.hidden = false;
           } else if (cmp.status === "different") {
             recallFeedback.className = "recall-vergleich recall-abweichend";
             recallFeedback.replaceChildren(
-              element("strong", "Vergleiche deine Antwort mit der Lösung"),
-              element("span", `Deine Eingabe: «${given}»`, "hinweis"),
+              element("strong", t("cards.recallDiff")),
+              element("span", t("cards.yourInput", { value: given }), "hinweis"),
             );
             recallFeedback.hidden = false;
           }
@@ -234,15 +235,15 @@ export async function showCards(folder: Folder, back: () => void): Promise<void>
 
         if (fourSteps) {
           controls.replaceChildren(
-            withKey(button("Nochmal", () => rate("again"), "nicht-gewusst"), "1"),
-            withKey(button("Schwer", () => rate("hard"), "stufe-schwer"), "2"),
-            withKey(button("Gut", () => rate("good"), "gewusst"), "3"),
-            withKey(button("Leicht", () => rate("easy"), "stufe-leicht"), "4"),
+            withKey(button(t("cards.gradeAgain"), () => rate("again"), "nicht-gewusst"), "1"),
+            withKey(button(t("cards.gradeHard"), () => rate("hard"), "stufe-schwer"), "2"),
+            withKey(button(t("cards.gradeGood"), () => rate("good"), "gewusst"), "3"),
+            withKey(button(t("cards.gradeEasy"), () => rate("easy"), "stufe-leicht"), "4"),
           );
         } else {
           controls.replaceChildren(
-            withKey(button("Nochmal", () => rate("again"), "nicht-gewusst"), "1"),
-            withKey(button("Gut", () => rate("good"), "gewusst"), "2"),
+            withKey(button(t("cards.gradeAgain"), () => rate("again"), "nicht-gewusst"), "1"),
+            withKey(button(t("cards.gradeGood"), () => rate("good"), "gewusst"), "2"),
           );
         }
         reverse.focus({ preventScroll: true });
@@ -255,14 +256,14 @@ export async function showCards(folder: Folder, back: () => void): Promise<void>
       if (typingRecall) {
         recallInputEl = element("input", "", "antwort recall-feld");
         recallInputEl.type = "text";
-        recallInputEl.placeholder = "Antwort aus dem Gedächtnis eintippen …";
-        recallInputEl.ariaLabel = "Antwort vor dem Aufdecken eintippen";
+        recallInputEl.placeholder = t("cards.recallPlaceholder");
+        recallInputEl.ariaLabel = t("cards.recallAria");
         recallInputEl.autocomplete = "off";
         recallInputEl.spellcheck = false;
 
-        const submitBtn = element("button", "Prüfen & Aufdecken", "primaer");
+        const submitBtn = element("button", t("cards.checkReveal"), "primaer");
         submitBtn.dataset.hint = "Enter";
-        const skipBtn = button("Direkt zeigen", turn);
+        const skipBtn = button(t("cards.showDirectly"), turn);
 
         recallForm = element("form", [
           recallInputEl,
@@ -274,7 +275,7 @@ export async function showCards(folder: Folder, back: () => void): Promise<void>
         });
         pageChildren.push(recallForm, recallFeedback, controls, status);
       } else {
-        const flip = withKey(button("Antwort zeigen", turn, "primaer"), " ");
+        const flip = withKey(button(t("cards.showAnswer"), turn, "primaer"), " ");
         controls.append(flip);
         pageChildren.push(controls, status);
       }

@@ -96,7 +96,7 @@ try:
     click("Teil")
     click("Eins")
     shot("kapitel")
-    click("Karteikarten")
+    click("Lernkarten")
     click("Alle lernen")
     for _ in range(3):
         click("Antwort zeigen")

@@ -3,12 +3,13 @@
 import { showAudio } from "./audio-view.ts";
 import { showCards } from "./cards-view.ts";
 import { buildClozeItems } from "./cloze.ts";
-import { button, choice, element, pageTitle, plural } from "./dom.ts";
+import { button, choice, element, pageTitle } from "./dom.ts";
 import { showEdit } from "./editor-view.ts";
 import { showExam } from "./exam-view.ts";
 import { showExport } from "./export-view.ts";
 import type { Card, Chapter } from "./format.ts";
 import { showCloze, showMemory } from "./games-view.ts";
+import { t, tPlural } from "./i18n.ts";
 import { lessonIds } from "./lessons.ts";
 import {
   CHAPTER_DEPTH,
@@ -49,6 +50,11 @@ export interface Place {
 const VISIBLE_SUBFOLDERS = 4;
 const CARD_PAGE_SIZE = 100;
 const BADGES = { "Selbst erstellt": "eigen", Vorinstalliert: "vorinstalliert", Importiert: "" };
+const ORIGIN_KEYS = {
+  "Selbst erstellt": "origin.self",
+  Vorinstalliert: "origin.preinstalled",
+  Importiert: "origin.imported",
+} as const;
 
 /** Merkt sich pro Ordnerpfad, ob „Mehr“ aufgeklappt ist. */
 const expandedFolders = new Set<string>();
@@ -89,9 +95,9 @@ export function showFolder(place: Place, path: string[]): void {
   const breadcrumb = buildBreadcrumb(place, parent);
   const origin = topicOrigin(folder, lessonIds);
   const infoParts = [
-    plural(allCards.length, "Karte", "Karten"),
-    plural(quizCount, "Quizfrage", "Quizfragen"),
-    ...(audioCount > 0 ? [plural(audioCount, "Audio", "Audios")] : []),
+    tPlural(allCards.length, "unit.card.one", "unit.card.many"),
+    tPlural(quizCount, "unit.quiz.one", "unit.quiz.many"),
+    ...(audioCount > 0 ? [tPlural(audioCount, "unit.audio.one", "unit.audio.many")] : []),
   ];
 
   const confirmSlot = element("div", [], "aktion-bestaetigung");
@@ -111,10 +117,11 @@ export function showFolder(place: Place, path: string[]): void {
     onExport: () => showExport(folder.chapters, formatPath(path), here),
     onReset: () => {
       const ctrl = resetControl(
-        "Fortschritt zurücksetzen",
-        `${plural(cardIds.length, "Lernkarte", "Lernkarten")} von „${formatPath(path)}“ ` +
-          `${cardIds.length === 1 ? "gilt" : "gelten"} danach auf allen Geräten wieder als neu. ` +
-          "Punkte, Lernzeit und Serie bleiben. Das lässt sich nicht rückgängig machen.",
+        t("topic.resetProgress"),
+        t(cardIds.length === 1 ? "topic.resetWarningOne" : "topic.resetWarningMany", {
+          cards: tPlural(cardIds.length, "unit.flashcard.one", "unit.flashcard.many"),
+          path: formatPath(path),
+        }),
         async () => {
           await resetCardProgress(cardIds);
           clearFlagged(cardIds);
@@ -138,8 +145,8 @@ export function showFolder(place: Place, path: string[]): void {
     breadcrumb,
     element("div", [
       element("h1", folder.name),
-      element("span", origin, `etikett ${BADGES[origin]}`),
-      ...(isExampleFolder(folder, lessonIds) ? [element("span", "Beispiel", "etikett beispiel")] : []),
+      element("span", t(ORIGIN_KEYS[origin]), `etikett ${BADGES[origin]}`),
+      ...(isExampleFolder(folder, lessonIds) ? [element("span", t("common.example"), "etikett beispiel")] : []),
       menuWrap,
     ], "kapitel-titelzeile"),
     element("p", infoParts.join(" · "), "unterzeile"),
@@ -169,16 +176,16 @@ export function showFolder(place: Place, path: string[]): void {
 
   const modesGrid = element("section", [
     element("div", [
-      modeTile("▭", "Karteikarten", hasCards, () => void showCards(folder, here)),
-      modeTile("✓", "Quiz", hasQuiz, () => showQuiz(folder, here)),
-      modeTile("✎", "Prüfung", hasCards || hasQuiz, () => showExam(folder, here)),
-      modeTile("⊕", "Mix", hasCards, () => void showMix(chapters, path, here)),
-      modeTile("♪", "Audio", true, () => showAudio(place, path, here)),
-      modeTile("⇄", "Memory", allCards.length >= 2, () => showMemory(folder, allCards, here)),
-      modeTile("__", "Lückentext", clozeCount > 0, () => showCloze(folder, allCards, here)),
-      modeTile("⌨", "Tippen", typingCount > 0, () => showTyping(folder, here)),
-      modeTile("⏱", "Ranked", hasCards || hasQuiz, () => showRanked(folder, here)),
-      modeTile("◷", "Pomodoro", hasCards || hasQuiz, () => showPomodoro(folder, here)),
+      modeTile("▭", t("mode.cards"), hasCards, () => void showCards(folder, here)),
+      modeTile("✓", t("mode.quiz"), hasQuiz, () => showQuiz(folder, here)),
+      modeTile("✎", t("mode.exam"), hasCards || hasQuiz, () => showExam(folder, here)),
+      modeTile("⊕", t("mode.mix"), hasCards, () => void showMix(chapters, path, here)),
+      modeTile("♪", t("mode.audio"), true, () => showAudio(place, path, here)),
+      modeTile("⇄", t("mode.memory"), allCards.length >= 2, () => showMemory(folder, allCards, here)),
+      modeTile("__", t("mode.cloze"), clozeCount > 0, () => showCloze(folder, allCards, here)),
+      modeTile("⌨", t("mode.typing"), typingCount > 0, () => showTyping(folder, here)),
+      modeTile("⏱", t("mode.ranked"), hasCards || hasQuiz, () => showRanked(folder, here)),
+      modeTile("◷", t("mode.pomodoro"), hasCards || hasQuiz, () => showPomodoro(folder, here)),
     ], "modi-raster"),
   ], "kapitel-abschnitt");
 
@@ -221,13 +228,13 @@ export function showFolder(place: Place, path: string[]): void {
       cleanupMenu();
       cleanupPreview();
     },
-    { nav: "start" },
+    { nav: "start", rerender: here },
   );
 }
 
 function buildBreadcrumb(place: Place, parent: string[]): HTMLElement {
   const parts: (HTMLElement | string)[] = [
-    button("Themen", place.home, "pfad-link"),
+    button(t("topic.breadcrumbRoot"), place.home, "pfad-link"),
   ];
   parent.forEach((segment, index) => {
     parts.push(" › ");
@@ -250,7 +257,7 @@ interface ActionMenuOptions {
 
 function buildActionMenu(options: ActionMenuOptions): { wrap: HTMLElement; cleanup: () => void } {
   const trigger = button("⋯", () => toggle(), "menu-ausloeser");
-  trigger.setAttribute("aria-label", "Weitere Aktionen");
+  trigger.setAttribute("aria-label", t("topic.moreActions"));
   trigger.setAttribute("aria-haspopup", "menu");
   trigger.setAttribute("aria-expanded", "false");
 
@@ -278,12 +285,12 @@ function buildActionMenu(options: ActionMenuOptions): { wrap: HTMLElement; clean
   };
 
   menu.append(
-    item(options.isChapter ? "Kapitel bearbeiten" : "Umbenennen", options.onEdit),
-    ...(options.canMove ? [item("In anderen Ordner verschieben", options.onMove)] : []),
-    item("Exportieren", options.onExport, { disabled: !options.canExport }),
-    item("Fortschritt zurücksetzen", options.onReset, { disabled: !options.canReset }),
+    item(options.isChapter ? t("topic.editChapter") : t("common.rename"), options.onEdit),
+    ...(options.canMove ? [item(t("topic.moveOther"), options.onMove)] : []),
+    item(t("common.export"), options.onExport, { disabled: !options.canExport }),
+    item(t("topic.resetProgress"), options.onReset, { disabled: !options.canReset }),
     element("hr", [], "menu-trenner"),
-    item("Löschen", options.onDelete, { danger: true }),
+    item(t("common.delete"), options.onDelete, { danger: true }),
   );
 
   const wrap = element("div", [trigger, menu], "menu-wrap");
@@ -317,21 +324,21 @@ function buildCardPreview(cards: Card[], openFullscreen: () => void): { node: HT
   const sheet = element("div", [frontFace, backFace], "vorschau-blatt");
   sheet.tabIndex = 0;
   sheet.setAttribute("role", "button");
-  sheet.setAttribute("aria-label", "Karten-Vorschau, zum Umdrehen klicken oder Leertaste drücken");
+  sheet.setAttribute("aria-label", t("topic.previewAria"));
 
   const counter = element("span", "", "vorschau-zaehler");
   const prevBtn = button("‹", () => move(-1), "rund-knopf");
-  prevBtn.setAttribute("aria-label", "Vorherige Karte");
+  prevBtn.setAttribute("aria-label", t("topic.prevCard"));
   const nextBtn = button("›", () => move(1), "rund-knopf");
-  nextBtn.setAttribute("aria-label", "Nächste Karte");
-  const fullBtn = button("⛶ Vollbild", openFullscreen, "vollbild-knopf");
+  nextBtn.setAttribute("aria-label", t("topic.nextCard"));
+  const fullBtn = button(t("topic.fullscreen"), openFullscreen, "vollbild-knopf");
 
   const render = () => {
     const card = cards[index];
     sheet.classList.toggle("umgedreht", flipped);
     frontFace.replaceChildren(richText(card.front));
     backFace.replaceChildren(richText(card.back));
-    counter.textContent = `${index + 1} / ${cards.length} · Leertaste dreht`;
+    counter.textContent = t("topic.previewCounter", { index: index + 1, total: cards.length });
     prevBtn.disabled = cards.length <= 1;
     nextBtn.disabled = cards.length <= 1;
   };
@@ -392,10 +399,10 @@ function buildMasterySection(cards: Card[]): {
   const grid = element("div", [], "beherrschung-raster");
   const update = (counts: MasteryCounts) => {
     const entries: [string, number, string][] = [
-      ["Neu", counts.new, "seg-neu"],
-      ["Lernen", counts.learning, "seg-lernen"],
-      ["Sicher", counts.familiar, "seg-sicher"],
-      ["Gemeistert", counts.mastered, "seg-gemeistert"],
+      [t("mastery.new"), counts.new, "seg-neu"],
+      [t("mastery.learning"), counts.learning, "seg-lernen"],
+      [t("mastery.familiar"), counts.familiar, "seg-sicher"],
+      [t("mastery.mastered"), counts.mastered, "seg-gemeistert"],
     ];
     grid.replaceChildren(
       ...entries.map(([label, value, dotCls]) =>
@@ -409,7 +416,7 @@ function buildMasterySection(cards: Card[]): {
   update({ new: cards.length, learning: 0, familiar: 0, mastered: 0, total: cards.length });
 
   const node = element("section", [
-    element("h2", "Beherrschung", "abschnitt-titel"),
+    element("h2", t("mastery.title"), "abschnitt-titel"),
     grid,
   ], "kapitel-abschnitt");
 
@@ -431,10 +438,10 @@ function buildCardListSection(
   const heading = element(
     "h2",
     isChapter
-      ? `Karten in diesem Kapitel (${entries.length})`
-      : `Karten in «${folder.name}» (${entries.length})`,
+      ? t("topic.cardsInChapter", { count: entries.length })
+      : t("topic.cardsInFolder", { name: folder.name, count: entries.length }),
   );
-  const filterBtn = button("Nur schwierige", () => {
+  const filterBtn = button(t("topic.onlyDifficult"), () => {
     onlyDifficult = !onlyDifficult;
     shownLimit = CARD_PAGE_SIZE;
     filterBtn.classList.toggle("primaer", onlyDifficult);
@@ -454,9 +461,7 @@ function buildCardListSection(
       listBox.replaceChildren(
         element(
           "p",
-          onlyDifficult
-            ? "Keine schwierigen Karten in diesem Bereich – weiter so!"
-            : "Noch keine Karten vorhanden.",
+          onlyDifficult ? t("topic.noDifficult") : t("topic.noCards"),
           "hinweis",
         ),
       );
@@ -468,7 +473,7 @@ function buildCardListSection(
       const editBtn = button("✎", () => {
         void showEdit(place, chapter, (saved) => showFolder(place, titles(saved)), here);
       }, "stift-knopf");
-      editBtn.setAttribute("aria-label", `Kapitel «${chapter.chapter}» bearbeiten`);
+      editBtn.setAttribute("aria-label", t("topic.editChapterAria", { name: chapter.chapter }));
       return element("div", [
         element("div", [richText(card.front)], "karten-begriff"),
         element("div", [richText(card.back)], "karten-antwort"),
@@ -480,7 +485,7 @@ function buildCardListSection(
       const rest = visible.length - shownLimit;
       rows.push(
         element("div", [
-          button(`Weitere ${Math.min(rest, CARD_PAGE_SIZE)} von ${rest} Karten zeigen`, () => {
+          button(t("topic.showMoreCards", { count: Math.min(rest, CARD_PAGE_SIZE), rest }), () => {
             shownLimit += CARD_PAGE_SIZE;
             render();
           }),
@@ -510,16 +515,14 @@ function buildCardListSection(
 /** Unterordner (Unterthemen / Kapitel) mit «Mehr» + Suchfeld bei vielen Einträgen. */
 function subfolderSection(place: Place, path: string[], parts: Folder[]): HTMLElement {
   const isTopic = path.length === 1;
-  const heading = isTopic ? "Unterthemen" : "Kapitel";
-  const singular = isTopic ? "weiteres Unterthema" : "weiteres Kapitel";
-  const many = isTopic ? "weitere Unterthemen" : "weitere Kapitel";
+  const heading = isTopic ? t("topic.subtopics") : t("topic.chapters");
   const key = formatPath(path);
 
   const grid = element("div", [], "kacheln unterordner-kacheln");
   const search = element("input", "", "feld suchfeld");
   search.type = "search";
-  search.placeholder = `${heading} durchsuchen …`;
-  search.ariaLabel = `${heading} durchsuchen`;
+  search.placeholder = t("topic.searchSubPlaceholder", { heading });
+  search.ariaLabel = t("topic.searchSubAria", { heading });
   search.autocomplete = "off";
 
   const render = () => {
@@ -530,13 +533,13 @@ function subfolderSection(place: Place, path: string[], parts: Folder[]): HTMLEl
 
     if (parts.length === 0) {
       grid.replaceChildren(
-        element("p", isTopic ? "Noch keine Unterthemen vorhanden." : "Noch keine Kapitel vorhanden.", "hinweis"),
+        element("p", isTopic ? t("topic.noSubtopics") : t("topic.noChapters"), "hinweis"),
       );
       return;
     }
 
     if (filtered.length === 0) {
-      grid.replaceChildren(element("p", `Kein Treffer für „${search.value.trim()}“.`, "hinweis"));
+      grid.replaceChildren(element("p", t("topic.noMatch", { query: search.value.trim() }), "hinweis"));
       return;
     }
 
@@ -556,10 +559,14 @@ function subfolderSection(place: Place, path: string[], parts: Folder[]): HTMLEl
       }, "kachel mehr");
       more.ariaExpanded = String(isExpanded);
       more.append(
-        element("span", isExpanded ? "Weniger ▴" : "Mehr ▾", "kachel-name"),
+        element("span", isExpanded ? t("common.less") : t("common.more"), "kachel-name"),
         element("span", isExpanded
-          ? `Nur ${VISIBLE_SUBFOLDERS} ${heading} zeigen`
-          : plural(hidden, singular, many), "kachel-info"),
+          ? t("topic.showOnlySub", { count: VISIBLE_SUBFOLDERS, heading })
+          : tPlural(
+              hidden,
+              isTopic ? "unit.subtopicMore.one" : "unit.chapterMore.one",
+              isTopic ? "unit.subtopicMore.many" : "unit.chapterMore.many",
+            ), "kachel-info"),
       );
       grid.append(more);
     }
@@ -576,13 +583,17 @@ function subfolderSection(place: Place, path: string[], parts: Folder[]): HTMLEl
 }
 
 function showPomodoro(folder: Folder, back: () => void): void {
+  const rerender = () => showPomodoro(folder, back);
   showPage([
-    pageTitle(`${formatPath(folder.path)} · Pomodoro-Technik`, "Lernen mit Pomodoro",
-      "Wähle eine Methode. Der Timer läuft mit, auch beim Wechseln."),
+    pageTitle(
+      t("topic.pomodoroPlace", { path: formatPath(folder.path) }),
+      t("topic.pomodoroTitle"),
+      t("topic.pomodoroHint"),
+    ),
     timerPanel,
     // Wer eine Methode wählt, will lernen: Der Timer startet dann von selbst.
-    methodChoice(folder, () => showPomodoro(folder, back), "auswahl", startTimer),
-  ], back);
+    methodChoice(folder, rerender, "auswahl", startTimer),
+  ], back, undefined, { rerender });
 }
 
 function methodChoice(
@@ -598,14 +609,14 @@ function methodChoice(
   const cards = folder.chapters.reduce((sum, chapter) => sum + chapter.cards.length, 0);
   const questions = folder.chapters.reduce((sum, chapter) => sum + chapter.quiz.length, 0);
   return element("div", [
-    choice("Lernkarten", cards
-      ? `${plural(cards, "Karte", "Karten")} · Umdrehen und bewerten`
-      : "Keine Karten vorhanden", run(() => void showCards(folder, here)), cards > 0),
-    choice("Quiz", questions
-      ? `${plural(questions, "Frage", "Fragen")} · Tippen oder Multiple Choice`
-      : "Keine Fragen vorhanden", run(() => showQuiz(folder, here)), questions > 0),
-    choice("Prüfung", cards + questions > 0
-      ? "Klausur-Simulation mit Zeitlimit & Auswertung"
-      : "Keine Inhalte vorhanden", run(() => showExam(folder, here)), cards + questions > 0),
+    choice(t("mode.cards"), cards
+      ? t("topic.methodCardsDesc", { count: tPlural(cards, "unit.card.one", "unit.card.many") })
+      : t("topic.methodNoCards"), run(() => void showCards(folder, here)), cards > 0),
+    choice(t("mode.quiz"), questions
+      ? t("topic.methodQuizDesc", { count: tPlural(questions, "unit.question.one", "unit.question.many") })
+      : t("topic.methodNoQuiz"), run(() => showQuiz(folder, here)), questions > 0),
+    choice(t("mode.exam"), cards + questions > 0
+      ? t("topic.methodExamDesc")
+      : t("topic.methodNoContent"), run(() => showExam(folder, here)), cards + questions > 0),
   ], className);
 }

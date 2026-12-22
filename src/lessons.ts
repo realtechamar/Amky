@@ -1,4 +1,5 @@
 // Richtet die mitgelieferten Lerninhalte (Ordner lerninhalte/) im Datenordner ein
+import { t } from "./i18n.ts";
 import { prepareLessons, lessonIdsOf, type Lesson } from "./lesson-prepare.ts";
 import { buildLibrary, findIdClash, mediaPaths, titles } from "./library.ts";
 import { getDataDir, listChapters, loadChapter, readMedia, saveChapter, saveMedia } from "./storage.ts";
@@ -64,7 +65,7 @@ export async function installLessons(onCopy: () => void): Promise<string[]> {
     if (!exists) {
       onCopy();
       const response = await fetch(address);
-      if (!response.ok) throw new Error(`Fehler ${response.status}`);
+      if (!response.ok) throw new Error(t("err.httpStatus", { status: response.status }));
       await saveMedia(target, await response.blob());
     }
     known[target] = address;
@@ -74,7 +75,7 @@ export async function installLessons(onCopy: () => void): Promise<string[]> {
     try {
       await action();
     } catch (error) {
-      problems.push(`„${name}“ liess sich nicht einrichten: ${error}`);
+      problems.push(t("err.lessonInstall", { name, error: String(error) }));
     } finally {
       localStorage.setItem(key, JSON.stringify(known));
     }

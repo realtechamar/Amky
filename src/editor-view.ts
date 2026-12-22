@@ -4,6 +4,7 @@ import { isValidAudioFile, newAudioPath } from "./audio-store.ts";
 import { button, element, pageTitle } from "./dom.ts";
 import { createFolderPicker } from "./folder-picker.ts";
 import { parseChapter, type Card, type Chapter, type ChoiceQuestion, type QuizQuestion, type TypingQuestion } from "./format.ts";
+import { t } from "./i18n.ts";
 import { formatPath, OWN_ID_PREFIX, samePlace, titles, unusedMedia } from "./library.ts";
 import { confirmControl } from "./reset.ts";
 import { showPage } from "./shell.ts";
@@ -33,9 +34,6 @@ interface Editor {
   onSaved: (chapter: Chapter) => void;
 }
 
-const HINT = "Code steht zwischen `…`, Formeln zwischen $…$. Dein Entwurf bleibt erhalten, bis du die App schliesst.";
-const ON_SAVE = "Wirksam wird es erst mit „Speichern“.";
-
 /** Entwürfe bleiben bis zum Speichern, damit beim Verlassen der Seite nichts verloren geht. */
 let newDraft: Editor | null = null;
 const drafts = new Map<string, Editor>();
@@ -44,7 +42,12 @@ export function showCreate(place: Place, onSaved: (chapter: Chapter) => void, ba
   newDraft ??= createEditor(place, null);
   newDraft.onSaved = onSaved;
   newDraft.picker.update(place.library().chapters, [], place.library().materials);
-  showPage([pageTitle("Eigene Themen", "Thema erstellen", HINT), newDraft.form], back);
+  showPage([pageTitle(t("editor.ownTopics"), t("editor.createTitle"), t("editor.hint")), newDraft.form], back, undefined, {
+    rerender: () => {
+      if (newDraft && !newDraft.changed) newDraft = null;
+      showCreate(place, onSaved, back);
+    },
+  });
 }
 
 export async function showEdit(
@@ -68,17 +71,22 @@ export async function showEdit(
   editor.picker.update(place.library().chapters, resumed ? [] : titles(current), place.library().materials);
 
   const unsaved = element("section", [
-    element("p", "Du hast dieses Kapitel schon bearbeitet, aber noch nicht gespeichert."),
-    confirmControl("Änderungen verwerfen", "Alle Änderungen seit dem letzten Speichern gehen verloren.", async () => {
+    element("p", t("editor.unsaved")),
+    confirmControl(t("editor.discard"), t("editor.discardWarn"), async () => {
       drafts.delete(path);
       await showEdit(place, current, onSaved, back);
-    }, { confirm: "Ja, verwerfen", done: "", failed: "Nicht verworfen" }),
+    }, { confirm: t("editor.discardConfirm"), done: "", failed: t("editor.discardFail") }),
   ], "bereich hinweis-box");
   showPage([
-    pageTitle(formatPath(titles(current)), "Kapitel bearbeiten", HINT),
+    pageTitle(formatPath(titles(current)), t("topic.editChapter"), t("editor.hint")),
     ...(resumed ? [unsaved] : []),
     editor.form,
-  ], back);
+  ], back, undefined, {
+    rerender: () => {
+      if (!editor.changed) drafts.delete(path);
+      void showEdit(place, current, onSaved, back);
+    },
+  });
 }
 
 const same = (a: Chapter, b: Chapter) => JSON.stringify(a) === JSON.stringify(b);
@@ -91,7 +99,7 @@ function chapterAt(place: Place, path: string): Chapter | undefined {
 function createEditor(place: Place, original: Original | null): Editor {
   const rows: Row[] = [];
   const picker = createFolderPicker(2);
-  const name = textField("Kapitel", original?.chapter.chapter);
+  const name = textField(t("editor.chapterLabel"), original?.chapter.chapter);
   const list = element("div");
   const status = element("div", [], "fehler");
   status.role = "alert";
@@ -100,14 +108,14 @@ function createEditor(place: Place, original: Original | null): Editor {
 
   const add = (row: Row) => {
     row.node.querySelector(".kopfzeile")!.append(confirmControl(
-      `${row.noun} löschen`,
-      `Diese ${row.noun} löschen? ${ON_SAVE}`,
+      t("editor.deleteRow", { noun: row.noun }),
+      t("editor.deleteRowWarn", { noun: row.noun, onSave: t("editor.onSave") }),
       async () => {
         rows.splice(rows.indexOf(row), 1);
         row.node.remove();
         markChanged();
       },
-      { confirm: "Ja, löschen", done: "", failed: "Nicht gelöscht" },
+      { confirm: t("library.deleteConfirm"), done: "", failed: t("library.deleteFail") },
     ));
     rows.push(row);
     list.append(row.node);
@@ -144,7 +152,7 @@ function createEditor(place: Place, original: Original | null): Editor {
     }
     status.replaceChildren();
     form.inert = true;
-    submit.textContent = "Wird gespeichert …"; // Grosse Audios brauchen einige Sekunden.
+    submit.textContent = t("common.saving"); // Grosse Audios brauchen einige Sekunden.
     try {
       await store(place, original, edited, file);
       if (original) drafts.delete(original.path);
@@ -154,23 +162,23 @@ function createEditor(place: Place, original: Original | null): Editor {
       status.replaceChildren(element("p", String(error)));
     } finally {
       form.inert = false;
-      submit.textContent = "Speichern";
+      submit.textContent = t("common.save");
     }
   }
 
-  const submit = element("button", "Speichern", "primaer");
+  const submit = element("button", t("common.save"), "primaer");
   const form = element("form", [
     element("section", [
-      element("h2", "In welchen Ordner?"),
+      element("h2", t("editor.whichFolder")),
       picker.node,
       element("div", [name.label], "felder"),
     ], "bereich"),
     audio.node,
     list,
     element("div", [
-      button("Karte hinzufügen", () => addAndFocus(cardRow())),
-      button("Tippfrage hinzufügen", () => addAndFocus(typingRow())),
-      button("Auswahlfrage hinzufügen", () => addAndFocus(choiceRow())),
+      button(t("editor.addCard"), () => addAndFocus(cardRow())),
+      button(t("editor.addTyping"), () => addAndFocus(typingRow())),
+      button(t("editor.addChoice"), () => addAndFocus(choiceRow())),
     ], "knoepfe"),
     element("div", [status, submit], "speicherleiste"),
   ], "erstellen");
@@ -193,11 +201,10 @@ async function store(place: Place, original: Original | null, edited: Chapter, f
   await place.reload();
   const current = original && chapterAt(place, original.path);
   if (original && !(current && same(current, original.chapter))) {
-    throw "Das Kapitel wurde inzwischen geändert oder gelöscht, vielleicht auf einem anderen Gerät. " +
-      "Kopiere dir deine Änderungen heraus und öffne es neu.";
+    throw t("editor.changedElsewhere");
   }
   if (place.library().chapters.some((other) => other !== current && samePlace(other, edited))) {
-    throw "Dieses Kapitel gibt es in diesem Ordner schon. Wähle einen anderen Namen.";
+    throw t("editor.chapterExists");
   }
 
   if (file) await saveMedia(edited.audio!, file);
@@ -225,7 +232,7 @@ function audioField(saved: string | undefined, onChange: () => void) {
   input.type = "file";
   input.accept = ".mp3,.wav,audio/mpeg,audio/wav,audio/x-wav";
   input.hidden = true;
-  input.ariaLabel = "MP3- oder WAV-Datei wählen";
+  input.ariaLabel = t("audio.pickAria");
   const body = element("div");
   input.addEventListener("change", () => {
     const chosen = input.files?.[0];
@@ -236,28 +243,28 @@ function audioField(saved: string | undefined, onChange: () => void) {
       onChange();
     }
     input.value = ""; // damit dieselbe Datei erneut gewählt werden kann
-    show(valid ? "" : `${chosen.name} ist keine MP3- oder WAV-Datei oder leer.`);
+    show(valid ? "" : t("err.audioInvalid", { name: chosen.name }));
   });
 
   function show(error = ""): void {
     const exists = file !== null || path !== undefined;
     body.replaceChildren(
-      element("p", file ? `Neu: ${file.name}. ${ON_SAVE}` : (path?.split("/").pop() ?? "Kein Audio vorhanden"), "hinweis"),
+      element("p", file ? t("editor.audioNew", { name: file.name, onSave: t("editor.onSave") }) : (path?.split("/").pop() ?? t("editor.audioNone")), "hinweis"),
       element("p", error, "fehler"),
       element("div", [
-        button(exists ? "Audio ersetzen" : "Audio hinzufügen", () => input.click()),
-        ...(exists ? [confirmControl("Audio entfernen", `Audio entfernen? ${ON_SAVE}`, async () => {
+        button(exists ? t("audio.replace") : t("editor.audioAdd"), () => input.click()),
+        ...(exists ? [confirmControl(t("editor.audioRemove"), t("editor.audioRemoveWarn", { onSave: t("editor.onSave") }), async () => {
           file = null;
           path = undefined;
           onChange();
           show();
-        }, { confirm: "Ja, entfernen", done: "", failed: "Nicht entfernt" })] : []),
+        }, { confirm: t("editor.audioRemoveConfirm"), done: "", failed: t("editor.audioRemoveFail") })] : []),
       ], "knoepfe"),
     );
   }
   show();
   return {
-    node: element("section", [element("h2", "Audio"), body, input], "bereich"),
+    node: element("section", [element("h2", t("mode.audio")), body, input], "bereich"),
     path: () => path,
     file: () => file,
   };
@@ -265,36 +272,36 @@ function audioField(saved: string | undefined, onChange: () => void) {
 
 function findErrors(chapter: Chapter): string[] {
   if (chapter.cards.length + chapter.quiz.length === 0 && !chapter.audio) {
-    return ["Füge mindestens eine Karte oder Frage hinzu."];
+    return [t("editor.errEmpty")];
   }
   if (chapter.quiz.some((question) => question.type === "choice" && question.correct.length === 0)) {
-    return ["Kreuze bei jeder Auswahlfrage mindestens eine richtige Antwort an."];
+    return [t("editor.errChoice")];
   }
   const result = parseChapter(JSON.stringify(chapter));
   // Leere Felder fängt schon der Browser ab, übrig bleiben solche nur mit Leerzeichen.
-  return result.ok ? [] : ["Ein Feld enthält nur Leerzeichen.", ...result.errors];
+  return result.ok ? [] : [t("editor.errWhitespace"), ...result.errors];
 }
 
 const newId = () => OWN_ID_PREFIX + crypto.randomUUID();
 
 function cardRow(card?: Card): Row {
   const id = card?.id ?? newId();
-  const front = textArea("Vorderseite", card?.front);
-  const back = textArea("Rückseite (nur die Antwort)", card?.back);
+  const front = textArea(t("editor.front"), card?.front);
+  const back = textArea(t("editor.back"), card?.back);
   return {
-    node: rowNode("Karte", [element("div", [front.label, back.label], "felder")]),
-    noun: "Karte",
+    node: rowNode(t("unit.card.one").replace(/^./, (c) => c.toUpperCase()), [element("div", [front.label, back.label], "felder")]),
+    noun: t("editor.cardNoun"),
     read: () => ({ kind: "card", value: { ...card, id, front: front.read(), back: back.read() } }),
   };
 }
 
 function typingRow(saved?: TypingQuestion): Row {
   const id = saved?.id ?? newId();
-  const question = textArea("Frage", saved?.question);
-  const answer = textField("Antwort (zählt genau so, auch Gross-/Kleinschreibung)", saved?.answer);
+  const question = textArea(t("unit.question.one").replace(/^./, (c) => c.toUpperCase()), saved?.question);
+  const answer = textField(t("editor.typingAnswer"), saved?.answer);
   return {
-    node: rowNode("Tippfrage", [element("div", [question.label, answer.label], "felder")]),
-    noun: "Frage",
+    node: rowNode(t("editor.typingTitle"), [element("div", [question.label, answer.label], "felder")]),
+    noun: t("editor.questionNoun"),
     read: () => ({
       kind: "quiz",
       value: { ...saved, id, type: "typing", question: question.read(), answer: answer.read() },
@@ -304,24 +311,24 @@ function typingRow(saved?: TypingQuestion): Row {
 
 function choiceRow(saved?: ChoiceQuestion): Row {
   const id = saved?.id ?? newId();
-  const question = textArea("Frage", saved?.question);
+  const question = textArea(t("unit.question.one").replace(/^./, (c) => c.toUpperCase()), saved?.question);
   const options = [0, 1, 2, 3].map((index) => {
-    const name = `Antwort ${index + 1}`;
+    const name = t("editor.optionLabel", { index: index + 1 });
     const correct = element("input");
     correct.type = "checkbox";
-    correct.ariaLabel = `${name} ist richtig`;
+    correct.ariaLabel = t("editor.optionCorrectAria", { name });
     correct.checked = saved?.correct.includes(index) ?? false;
     const { input, read } = textField("", saved?.options[index]);
     input.ariaLabel = input.placeholder = name;
     return { correct, input, read };
   });
   return {
-    node: rowNode("Auswahlfrage", [
+    node: rowNode(t("editor.choiceTitle"), [
       question.label,
-      element("p", "Kreuze alle richtigen Antworten an.", "hinweis"),
+      element("p", t("editor.checkCorrectHint"), "hinweis"),
       ...options.map(({ correct, input }) => element("div", [correct, input], "antwortzeile")),
     ]),
-    noun: "Frage",
+    noun: t("editor.questionNoun"),
     read: () => ({
       kind: "quiz",
       value: {

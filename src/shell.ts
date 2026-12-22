@@ -2,6 +2,7 @@
 // Desktop/Tablet (>= 760 px): Seitenleiste links, obere Leiste mit Suche und Hell/Dunkel.
 // Handy (< 760 px): Tabs unten, kompakte obere Leiste.
 // Lernmodi: Vollbild ohne Leisten mit «✕» oben links.
+import { onLanguageChange, t, type TranslationKey } from "./i18n.ts";
 import { isAndroidApp } from "./platform.ts";
 import { bindHeaderTimer, timerPanel } from "./pomodoro-view.ts";
 
@@ -12,6 +13,8 @@ export interface PageOptions {
   nav?: NavSection | null;
   /** Vollbild ohne Seitenleiste, obere Leiste und Handy-Tabs (für Lernmodi). */
   fullscreen?: boolean;
+  /** Optionaler Neuzeichnen-Aufruf bei Sprachwechsel (DE | EN). */
+  rerender?: () => void;
 }
 
 export interface ShellHandlers {
@@ -40,6 +43,57 @@ let goBack: (() => void) | null = null;
 /** Wir nehmen den Eintrag im Verlauf selbst weg, das ist kein „Zurück“ des Nutzers. */
 let removingEntry = false;
 let onLeave = () => {};
+let currentDeviceName: string | null = null;
+let currentRerender: (() => void) | null = null;
+
+const NAV_KEYS: Record<NavSection, TranslationKey> = {
+  start: "nav.start",
+  bibliothek: "nav.library",
+  fortschritt: "nav.progress",
+  erstellen: "nav.create",
+  info: "nav.info",
+  einstellungen: "nav.settings",
+};
+
+/** Übersetzt alle statischen Elemente aus index.html (Seitenleiste, Tabs, Kopfzeile, Suche). */
+export function applyShellTranslations(): void {
+  const skip = document.querySelector<HTMLAnchorElement>(".sprung-link");
+  if (skip) skip.textContent = t("nav.skip");
+  document.querySelector("#seitenleiste")?.setAttribute("aria-label", t("nav.main"));
+  document.querySelector(".seitennav")?.setAttribute("aria-label", t("nav.sections"));
+  document.querySelector("#mobil-tabs")?.setAttribute("aria-label", t("nav.main"));
+  brand.setAttribute("aria-label", t("nav.brandHome"));
+  mobileBrand.setAttribute("aria-label", t("nav.brandHome"));
+  backButton.textContent = t("nav.back");
+  fullscreenClose.setAttribute("aria-label", t("nav.close"));
+  offlineBadge.textContent = t("nav.offline");
+  searchInput.placeholder = t("nav.searchPlaceholder");
+  searchInput.ariaLabel = t("nav.searchPlaceholder");
+  document.querySelector("#umschalter")?.setAttribute("aria-label", t("nav.themeGroup"));
+  document.querySelector("#sprache-umschalter")?.setAttribute("aria-label", t("nav.langGroup"));
+  const lightBtn = document.querySelector<HTMLButtonElement>("#hell");
+  const darkBtn = document.querySelector<HTMLButtonElement>("#dunkel");
+  if (lightBtn) lightBtn.textContent = t("nav.light");
+  if (darkBtn) darkBtn.textContent = t("nav.dark");
+  const mobileSettings = document.querySelector<HTMLButtonElement>("#mobil-einstellungen");
+  if (mobileSettings) mobileSettings.ariaLabel = t("nav.settings");
+  const metaDesc = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+  if (metaDesc) metaDesc.content = t("app.description");
+
+  for (const btn of document.querySelectorAll<HTMLButtonElement>("#seitenleiste [data-nav], #mobil-tabs [data-nav]")) {
+    const section = btn.dataset.nav as NavSection;
+    const key = NAV_KEYS[section];
+    if (!key) continue;
+    if (btn.classList.contains("tab-plus")) {
+      btn.ariaLabel = t("nav.createAria");
+    } else {
+      const spans = btn.querySelectorAll("span");
+      const labelSpan = spans[spans.length - 1];
+      if (labelSpan) labelSpan.textContent = t(key);
+    }
+  }
+  deviceLabel.textContent = currentDeviceName ? t("nav.device", { name: currentDeviceName }) : "";
+}
 
 export function setupShell(handlers: ShellHandlers): void {
   const navButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-nav]")];
@@ -69,6 +123,12 @@ export function setupShell(handlers: ShellHandlers): void {
   syncOnline();
   window.addEventListener("online", syncOnline);
   window.addEventListener("offline", syncOnline);
+
+  applyShellTranslations();
+  onLanguageChange(() => {
+    applyShellTranslations();
+    currentRerender?.();
+  });
 
   // Escape beendet den Vollbild-Lernmodus, wenn kein Eingabefeld fokussiert ist.
   document.addEventListener("keydown", (event) => {
@@ -123,7 +183,8 @@ export function clearSearchInput(): void {
 
 /** Zeigt den Gerätenamen in der Seitenleiste und blendet während der Ersteinrichtung die Navigation aus. */
 export function setShellDevice(name: string | null): void {
-  deviceLabel.textContent = name ? `Gerät: ${name}` : "";
+  currentDeviceName = name;
+  deviceLabel.textContent = name ? t("nav.device", { name }) : "";
   document.body.classList.toggle("einrichtung", name === null);
 }
 
@@ -166,6 +227,7 @@ export function showPage(
   onLeave();
   onLeave = leave;
   goBack = back;
+  currentRerender = options.rerender ?? null;
   updateHistory(back !== null);
 
   const isFullscreen = Boolean(options.fullscreen);

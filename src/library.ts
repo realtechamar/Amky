@@ -1,6 +1,6 @@
 // Alle gespeicherten Kapitel und ihre Ordnung: Thema → Unterthema → Kapitel
-import { plural } from "./dom.ts";
 import { parseChapter, type Chapter } from "./format.ts";
+import { t, tPlural } from "./i18n.ts";
 import { parseMaterial, parseMaterialFolder, type MaterialFolder, type MaterialItem } from "./material.ts";
 import { tokenize } from "./text.ts";
 
@@ -55,7 +55,7 @@ export function buildLibrary(files: StoredFile[], materialFiles: StoredFile[] = 
 
   for (const [path, json] of sorted) {
     if (json === null) {
-      problems.push(`${path}: Datei ist nicht lesbar.`);
+      problems.push(t("err.fileUnreadable", { path }));
       continue;
     }
     const result = parseChapter(json.replace(/^﻿/, ""));
@@ -75,7 +75,7 @@ export function buildLibrary(files: StoredFile[], materialFiles: StoredFile[] = 
 
   for (const [path, json] of [...materialFiles].sort(([a], [b]) => compare(a, b))) {
     if (json === null) {
-      problems.push(`material/${path}: Datei ist nicht lesbar.`);
+      problems.push(t("err.fileUnreadable", { path: `material/${path}` }));
       continue;
     }
     const item = parseMaterial(json);
@@ -88,7 +88,7 @@ export function buildLibrary(files: StoredFile[], materialFiles: StoredFile[] = 
       materialFolders.push(folder);
       continue;
     }
-    problems.push(`material/${path}: Ungültiges Material-Format.`);
+    problems.push(t("err.invalidMaterial", { path }));
   }
 
   chapters.sort((a, b) => {
@@ -105,7 +105,7 @@ export function findIdClash(chapter: Chapter, others: Chapter[]): string | null 
   const ids = new Set(allIds(chapter));
   for (const other of others) {
     const id = allIds(other).find((id) => ids.has(id));
-    if (id !== undefined) return `id „${id}“ gibt es schon in „${formatPath(titles(other))}“.`;
+    if (id !== undefined) return t("err.idClash", { id, place: formatPath(titles(other)) });
   }
   return null;
 }
@@ -157,7 +157,10 @@ export const folderAt = (chapters: Chapter[], path: string[]): Folder => ({
 /** Kurzinfo, z. B. ["10 Karten", "5 Quizfragen"] */
 export function countContent({ chapters }: Folder): string[] {
   const count = (key: "cards" | "quiz") => chapters.reduce((sum, c) => sum + c[key].length, 0);
-  return [plural(count("cards"), "Karte", "Karten"), plural(count("quiz"), "Quizfrage", "Quizfragen")];
+  return [
+    tPlural(count("cards"), "unit.card.one", "unit.card.many"),
+    tPlural(count("quiz"), "unit.quiz.one", "unit.quiz.many"),
+  ];
 }
 
 /** In der App erstellte Karten und Fragen erkennt man an ihrer id, damit das Format gleich bleibt. */

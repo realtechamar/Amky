@@ -1,6 +1,7 @@
 // Suchergebnis-Ansicht für die globale Suche in der oberen Leiste.
-import { button, element, plural } from "./dom.ts";
+import { button, element } from "./dom.ts";
 import type { Chapter } from "./format.ts";
+import { t, tPlural, type TranslationKey } from "./i18n.ts";
 import type { Folder, Library } from "./library.ts";
 import type { MaterialItem } from "./material.ts";
 import { searchLibrary } from "./search.ts";
@@ -12,7 +13,7 @@ interface SearchCallbacks {
   close: () => void;
 }
 
-const LEVEL_NAMES = ["Thema", "Unterthema", "Kapitel"];
+const LEVEL_KEYS: readonly TranslationKey[] = ["search.level0", "search.level1", "search.level2"];
 
 export function searchResultsView(library: Library, query: string, callbacks: SearchCallbacks): Node[] {
   const results = searchLibrary(library, query);
@@ -20,12 +21,12 @@ export function searchResultsView(library: Library, query: string, callbacks: Se
 
   const header = element("div", [
     element("div", [
-      element("h1", `Suche: «${query.trim()}»`),
+      element("h1", t("search.title", { query: query.trim() })),
       element("p", total === 0
-        ? "Keine Treffer gefunden."
-        : plural(total, "Treffer", "Treffer"), "unterzeile"),
+        ? t("search.none")
+        : tPlural(total, "unit.hit.one", "unit.hit.many"), "unterzeile"),
     ]),
-    button("Suche schliessen", callbacks.close),
+    button(t("search.close"), callbacks.close),
   ], "kopfzeile seitentitel");
 
   if (total === 0) return [header];
@@ -35,7 +36,7 @@ export function searchResultsView(library: Library, query: string, callbacks: Se
   if (results.folders.length > 0) {
     sections.push(
       element("section", [
-        element("h2", `Themen & Kapitel (${results.folders.length})`),
+        element("h2", t("search.folders", { count: results.folders.length })),
         element("div", results.folders.map((folder) => folderRow(folder, callbacks.openFolder)), "such-liste"),
       ], "such-gruppe"),
     );
@@ -44,7 +45,7 @@ export function searchResultsView(library: Library, query: string, callbacks: Se
   if (results.cards.length > 0) {
     sections.push(
       element("section", [
-        element("h2", `Karten (${results.cards.length})`),
+        element("h2", t("search.cards", { count: results.cards.length })),
         element("div", results.cards.map(({ chapter, card, path }) => {
           const item = button("", () => callbacks.openChapter(chapter), "such-treffer");
           item.append(
@@ -61,7 +62,7 @@ export function searchResultsView(library: Library, query: string, callbacks: Se
   if (results.materials.length > 0) {
     sections.push(
       element("section", [
-        element("h2", `Material (${results.materials.length})`),
+        element("h2", t("search.materials", { count: results.materials.length })),
         element("div", results.materials.map((mat) => materialRow(mat, callbacks)), "such-liste"),
       ], "such-gruppe"),
     );
@@ -72,7 +73,7 @@ export function searchResultsView(library: Library, query: string, callbacks: Se
 
 function folderRow(folder: Folder, open: (path: string[]) => void): HTMLElement {
   const row = button("", () => open(folder.path), "such-treffer");
-  const level = LEVEL_NAMES[Math.min(folder.path.length - 1, LEVEL_NAMES.length - 1)];
+  const level = t(LEVEL_KEYS[Math.min(folder.path.length - 1, LEVEL_KEYS.length - 1)]);
   row.append(
     element("span", `${level} · ${folder.path.join(" › ")}`, "such-pfad"),
     element("strong", folder.name, "such-titel"),
@@ -87,7 +88,7 @@ function materialRow(item: MaterialItem, callbacks: SearchCallbacks): HTMLElemen
   }, "such-treffer");
   const sub = item.url ?? item.fileName ?? (item.text ? item.text.slice(0, 90) : "");
   row.append(
-    element("span", item.path.length > 0 ? item.path.join(" › ") : "Bibliothek", "such-pfad"),
+    element("span", item.path.length > 0 ? item.path.join(" › ") : t("nav.library"), "such-pfad"),
     element("strong", item.title, "such-titel"),
     ...(sub ? [element("span", sub, "such-antwort")] : []),
   );

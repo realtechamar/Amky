@@ -3,7 +3,8 @@
 // iOS/Mobile-sicheres Eingabefeld (>= 16 px) und Fehlerzeilen-Wiederholung.
 // Fliesst nie in FSRS ein; speichert WPM & Genauigkeit pro Tag lokal in typing-store.ts.
 import { renderFullscreenProgress } from "./cards-view.ts";
-import { button, element, pageTitle, plural } from "./dom.ts";
+import { button, element, pageTitle } from "./dom.ts";
+import { t, tPlural } from "./i18n.ts";
 import { formatPath, type Folder } from "./library.ts";
 import { loadPreferences, savePreferences } from "./preferences.ts";
 import { fullscreenMeta, showPage } from "./shell.ts";
@@ -20,7 +21,7 @@ import {
 import { saveTypingRun } from "./typing-store.ts";
 
 export function showTyping(folder: Folder, back: () => void): void {
-  const place = `${formatPath(folder.path)} · Tippen`;
+  const place = () => t("typing.place", { path: formatPath(folder.path) });
   const hasExplicit = folder.chapters.some((ch) => (ch.typing?.length ?? 0) > 0);
 
   function showSetup(): void {
@@ -42,7 +43,7 @@ export function showTyping(folder: Folder, back: () => void): void {
     });
 
     const startBtn = button(
-      `Tippen starten (${plural(lines.length, "Zeile", "Zeilen")})`,
+      t("typing.startBtn", { count: tPlural(lines.length, "unit.line.one", "unit.line.many") }),
       () => {
         const current = loadPreferences();
         const ready = buildTypingLines(folder, { shuffle: current.typingShuffle });
@@ -52,25 +53,23 @@ export function showTyping(folder: Folder, back: () => void): void {
     );
     startBtn.disabled = lines.length === 0;
 
-    const sourceHint = hasExplicit
-      ? "Verwendet die Tippzeilen des Kapitels (ergänzt durch kurze Karten, wo keine eigenen Zeilen stehen)."
-      : "Gebildet aus deinen kurzen Karten (Vorder- und Rückseite je höchstens 60 Zeichen).";
+    const sourceHint = hasExplicit ? t("typing.sourceExplicit") : t("typing.sourceCards");
 
     showPage([
-      pageTitle(place, "Tippen", "Merksätze und Definitionen Zeichen für Zeichen abtippen und einprägen."),
+      pageTitle(place(), t("typing.title"), t("typing.subtitle")),
       element("section", [
         element("p", sourceHint, "hinweis"),
         element("label", [
           caseBox,
-          " Gross-/Kleinschreibung streng prüfen",
+          t("typing.caseSensitive"),
         ], "option"),
         element("label", [
           shuffleBox,
-          " Reihenfolge der Zeilen mischen",
+          t("typing.shuffle"),
         ], "option"),
         element("div", [startBtn], "knoepfe"),
       ], "bereich"),
-    ], back);
+    ], back, undefined, { rerender: showSetup });
     if (!startBtn.disabled) startBtn.focus();
   }
 
@@ -108,8 +107,8 @@ export function showTyping(folder: Folder, back: () => void): void {
     input.setAttribute("autocapitalize", "off");
     input.setAttribute("autocorrect", "off");
     input.setAttribute("enterkeyhint", "next");
-    input.placeholder = "Einfach lostippen …";
-    input.ariaLabel = "Aktuelle Zeile abtippen";
+    input.placeholder = t("typing.placeholder");
+    input.ariaLabel = t("typing.inputAria");
 
     const stage = element("div", [
       lineDisplay,
@@ -141,10 +140,10 @@ export function showTyping(folder: Folder, back: () => void): void {
       );
 
       const upcoming = lines[lineIndex + 1];
-      nextPreview.textContent = upcoming ? `Danach: ${upcoming}` : "Letzte Zeile dieser Runde";
+      nextPreview.textContent = upcoming ? t("typing.nextPreview", { line: upcoming }) : t("typing.lastLine");
 
       fullscreenMeta().replaceChildren(
-        renderFullscreenProgress(lineIndex, lines.length, `${folder.name} · Tippen`),
+        renderFullscreenProgress(lineIndex, lines.length, `${folder.name} · ${t("typing.title")}`),
       );
       liveMetrics();
     };
@@ -168,7 +167,7 @@ export function showTyping(folder: Folder, back: () => void): void {
       if (worst.length > 0) {
         actions.push(
           button(
-            `Fehlerzeilen wiederholen (${worst.length})`,
+            t("typing.repeatErrors", { count: worst.length }),
             () => runSession(worst.map((w) => w.line), caseSensitive),
             "primaer",
           ),
@@ -176,28 +175,31 @@ export function showTyping(folder: Folder, back: () => void): void {
       }
       actions.push(
         button(
-          "Nochmal tippen",
+          t("typing.again"),
           () => runSession(lines, caseSensitive),
           worst.length === 0 ? "primaer" : "",
         ),
       );
-      actions.push(button("Optionen ändern", showSetup));
-      actions.push(button("Fertig", back));
+      actions.push(button(t("typing.changeOptions"), showSetup));
+      actions.push(button(t("common.done"), back));
 
       const summaryNodes: Node[] = [
         pageTitle(
-          place,
-          `${finalWpm} WPM · ${finalAcc} % Genauigkeit`,
-          `${plural(lines.length, "Zeile", "Zeilen")} in ${formatDuration(elapsedSec)} abgeschlossen.`,
+          place(),
+          t("typing.resultTitle", { wpm: finalWpm, acc: finalAcc }),
+          t("typing.resultSub", {
+            lines: tPlural(lines.length, "unit.line.one", "unit.line.many"),
+            duration: formatDuration(elapsedSec),
+          }),
         ),
         element("section", [
           element("div", [
-            metricBox(`${finalWpm} WPM`, "Tempo"),
-            metricBox(`${finalAcc} %`, "Genauigkeit"),
-            metricBox(String(lines.length), "Zeilen"),
-            metricBox(formatDuration(elapsedSec), "Zeit"),
+            metricBox(`${finalWpm} WPM`, t("typing.speed")),
+            metricBox(`${finalAcc} %`, t("typing.accuracy")),
+            metricBox(String(lines.length), t("typing.lines")),
+            metricBox(formatDuration(elapsedSec), t("typing.time")),
           ], "werte"),
-          element("p", "Tippen fliesst nicht in FSRS ein. Deine WPM- und Genauigkeitswerte erscheinen unter «Fortschritt».", "hinweis"),
+          element("p", t("typing.fsrsNote"), "hinweis"),
           element("div", actions, "knoepfe"),
         ], "bereich"),
       ];
@@ -205,13 +207,13 @@ export function showTyping(folder: Folder, back: () => void): void {
       if (worst.length > 0) {
         summaryNodes.push(
           element("section", [
-            element("h2", "Zeilen mit den meisten Fehlern"),
+            element("h2", t("typing.mostErrors")),
             element(
               "ol",
               worst.slice(0, 8).map((entry) =>
                 element("li", [
                   element("code", entry.line, "inhalt"),
-                  element("span", ` · ${plural(entry.errors, "Fehlanschlag", "Fehlanschläge")}`, "hinweis"),
+                  element("span", ` · ${tPlural(entry.errors, "unit.typo.one", "unit.typo.many")}`, "hinweis"),
                 ]),
               ),
               "auswertung",
@@ -276,7 +278,7 @@ export function showTyping(folder: Folder, back: () => void): void {
       renderLine();
     });
 
-    const skipBtn = button("Zeile überspringen", () => {
+    const skipBtn = button(t("typing.skipLine"), () => {
       const target = lines[lineIndex];
       if (!target) return;
       const evalNow = evaluateTypingLine(target, input.value, caseSensitive);
@@ -287,14 +289,14 @@ export function showTyping(folder: Folder, back: () => void): void {
     showPage([
       element("div", [
         element("div", [
-          metricPill("Tempo", wpmEl),
-          metricPill("Genauigkeit", accEl),
-          metricPill("Fortschritt", stepEl),
+          metricPill(t("typing.speed"), wpmEl),
+          metricPill(t("typing.accuracy"), accEl),
+          metricPill(t("typing.progress"), stepEl),
         ], "tippen-metriken"),
         stage,
         input,
         element("div", [
-          element("span", caseSensitive ? "Gross-/Kleinschreibung: streng" : "Gross-/Kleinschreibung: egal", "hinweis"),
+          element("span", caseSensitive ? t("typing.caseStrict") : t("typing.caseLoose"), "hinweis"),
           skipBtn,
         ], "kopfzeile tippen-fuss"),
       ], "fragen tippen-runde"),

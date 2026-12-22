@@ -287,8 +287,10 @@ body {
   margin-left: auto;
 }
 
-#umschalter {
+#umschalter,
+#sprache-umschalter {
   display: flex;
+  align-items: center;
   gap: 0.2rem;
   padding: 0.2rem;
   border: 1px solid var(--linie);
@@ -296,7 +298,8 @@ body {
   background: var(--karte);
 }
 
-#umschalter button {
+#umschalter button,
+#sprache-umschalter button {
   min-height: 2.15rem;
   padding: 0 0.9rem;
   border: none;
@@ -306,7 +309,19 @@ body {
   font-size: 0.875rem;
 }
 
-#umschalter button[aria-pressed="true"] {
+#sprache-umschalter button {
+  padding: 0 0.65rem;
+  font-weight: 700;
+}
+
+.sprache-trenner {
+  color: var(--linie);
+  font-size: 0.8125rem;
+  user-select: none;
+}
+
+#umschalter button[aria-pressed="true"],
+#sprache-umschalter button[aria-pressed="true"] {
   background: var(--akzent);
   color: var(--auf-akzent);
 }
@@ -1431,10 +1446,15 @@ pre code {
     display: none;
   }
 
-  #umschalter button {
+  #umschalter button,
+  #sprache-umschalter button {
     min-height: 2rem;
-    padding: 0 0.65rem;
+    padding: 0 0.55rem;
     font-size: 0.8125rem;
+  }
+
+  #sprache-umschalter button {
+    padding: 0 0.45rem;
   }
 
   #ansicht {
@@ -2907,7 +2927,7 @@ kbd {
   height: 0.28rem;
 }
 
-/* Active Recall Schreibmodus bei Karteikarten */
+/* Active Recall Schreibmodus bei Lernkarten */
 
 .recall-form {
   margin-top: 1rem;

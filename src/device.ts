@@ -1,5 +1,6 @@
 // Gerätename: Nach ihm heisst die Fortschrittsdatei, darum braucht jedes Gerät einen eigenen.
 import { button, element } from "./dom.ts";
+import { t } from "./i18n.ts";
 import { afterUpdates } from "./progress-store.ts";
 import { setDeviceName } from "./storage.ts";
 
@@ -21,15 +22,15 @@ export function deviceForm(name: string, label: string, onSaved: (name: string) 
       const saved = await afterUpdates(() => setDeviceName(wanted, confirmed));
       if (saved !== null) {
         input.value = saved;
-        status.replaceChildren(element("p", "Gerätename gespeichert."));
+        status.replaceChildren(element("p", t("device.saved")));
         onSaved(saved);
         return;
       }
       status.replaceChildren(
-        element("p", `Für „${wanted}“ gibt es schon Fortschritt. Gehört er zu diesem Gerät?`),
+        element("p", t("device.exists", { name: wanted })),
         element("div", [
-          button("Ja, weiterverwenden", () => void save(wanted, true)),
-          button("Nein, anderer Name", () => {
+          button(t("device.useExisting"), () => void save(wanted, true)),
+          button(t("device.otherName"), () => {
             status.replaceChildren();
             input.select();
           }),
@@ -41,8 +42,8 @@ export function deviceForm(name: string, label: string, onSaved: (name: string) 
   }
 
   const form = element("form", [
-    element("label", ["Gerätename", input]),
-    element("p", "Jedes Gerät und jedes Betriebssystem braucht einen eigenen Namen.", "hinweis"),
+    element("label", [t("device.label"), input]),
+    element("p", t("device.hint"), "hinweis"),
     submit,
     status,
   ]);

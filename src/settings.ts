@@ -4,11 +4,12 @@ import pkg from "../package.json";
 import { formatBackupDate, formatBackupName, formatBackupSize } from "./backup.ts";
 import { RETENTION_LEVELS, type TargetRetention } from "./cards.ts";
 import { deviceForm } from "./device.ts";
-import { button, element, pageTitle, plural } from "./dom.ts";
+import { button, element, pageTitle } from "./dom.ts";
 import { errorLogSection } from "./error-log.ts";
 import { formatLastExport, getLastExportDate } from "./export.ts";
 import { showExport } from "./export-view.ts";
 import type { Chapter } from "./format.ts";
+import { t, tPlural, type TranslationKey } from "./i18n.ts";
 import { isSafeUrl } from "./material.ts";
 import { getStorageEstimate, hasDataFolder, requestStoragePersist, tauri } from "./platform.ts";
 import { POMODORO_PRESET_LIST, type PomodoroPresetId } from "./pomodoro.ts";
@@ -31,51 +32,53 @@ export function showSettings(device: string, changes: Changes, back: () => void)
   const here = () => showSettings(device, changes, back);
   const allChapters = changes.chapters();
   const exportAll = button(
-    `Alle Themen exportieren (${plural(allChapters.length, "Kapitel", "Kapitel")})`,
-    () => showExport(changes.chapters(), "Alle Themen", here),
+    t("createHub.exportAllBtn", { count: tPlural(allChapters.length, "unit.chapter.one", "unit.chapter.many") }),
+    () => showExport(changes.chapters(), t("home.allTopics"), here),
     "primaer",
   );
   exportAll.disabled = allChapters.length === 0;
 
-  const persistLine = element("p", "Speicherschutz wird geprüft …", "hinweis");
+  const persistLine = element("p", t("settings.persistChecking"), "hinweis");
   const estimateLine = element("p", "", "hinweis");
   if (!tauri()) {
     void requestStoragePersist().then((state) => {
       persistLine.textContent = state === "granted"
-        ? "Speicherschutz (Browser): aktiv – dauerhafter Speicher zugesagt."
+        ? t("settings.persistGranted")
         : state === "denied"
-          ? "Speicherschutz (Browser): nicht zugesagt – bitte regelmässig exportieren."
-          : "Speicherschutz (Browser): von diesem Browser nicht unterstützt – bitte regelmässig exportieren.";
+          ? t("settings.persistDenied")
+          : t("settings.persistUnsupported");
     });
     void getStorageEstimate().then((info) => {
       if (!info) return;
-      estimateLine.textContent = `Lokaler Browser-Speicher: ${formatBackupSize(info.usageBytes)} von ${formatBackupSize(info.quotaBytes)} belegt.`;
+      estimateLine.textContent = t("settings.storageEstimate", {
+        used: formatBackupSize(info.usageBytes),
+        quota: formatBackupSize(info.quotaBytes),
+      });
     });
   }
 
   showPage([
     pageTitle(
-      `${hasDataFolder() ? "Datenordner und Gerätename gelten" : "Der Gerätename gilt"} nur für dieses Gerät`,
-      "Einstellungen",
+      hasDataFolder() ? t("settings.subtitleFolder") : t("settings.subtitleDevice"),
+      t("nav.settings"),
     ),
     element("div", [
       ...(hasDataFolder() ? [element("section", [folderForm(changes.onFolder)], "bereich")] : []),
-      element("section", [deviceForm(device, "Umbenennen", changes.onDevice)], "bereich"),
+      element("section", [deviceForm(device, t("common.rename"), changes.onDevice)], "bereich"),
       learningOptionsSection(),
       element("section", [
-        element("h2", "Export"),
-        element("p", "Exportiere alle Kapitel als Amky-ZIP (wiederimportierbar) oder als Anki-CSV.", "hinweis"),
-        element("p", `Letzter Export: ${formatLastExport(getLastExportDate())}`, "hinweis"),
+        element("h2", t("createHub.exportTitle")),
+        element("p", t("createHub.exportDesc"), "hinweis"),
+        element("p", t("createHub.lastExport", { date: formatLastExport(getLastExportDate()) }), "hinweis"),
         ...(!tauri() ? [persistLine, estimateLine] : []),
         element("div", [exportAll], "knoepfe"),
       ], "bereich"),
       element("section", [
-        element("h2", "Fortschritt"),
-        element("p", "Ein einzelnes Thema setzt du auf seiner Themenseite zurück.", "hinweis"),
+        element("h2", t("nav.progress")),
+        element("p", t("settings.progressResetHint"), "hinweis"),
         resetControl(
-          "Alles zurücksetzen",
-          "Alle Lernkarten gelten danach auf allen Geräten wieder als neu. Punkte, Trefferquote, " +
-            "Lernzeit und Serie beginnen bei null. Deine Themen bleiben. Das lässt sich nicht rückgängig machen.",
+          t("settings.resetAll"),
+          t("settings.resetAllWarn"),
           async () => {
             await resetAllProgress();
             clearFlagged();
@@ -86,7 +89,7 @@ export function showSettings(device: string, changes: Changes, back: () => void)
       backupSection(changes.onFolder),
       errorLogSection(pkg.version),
     ], "bereiche"),
-  ], back, undefined, { nav: "einstellungen" });
+  ], back, undefined, { nav: "einstellungen", rerender: here });
 }
 
 function learningOptionsSection(): HTMLElement {
@@ -107,15 +110,15 @@ function learningOptionsSection(): HTMLElement {
   });
 
   const retentionSelect = element("select", [], "feld");
-  retentionSelect.ariaLabel = "FSRS Ziel-Behaltensquote";
-  const retentionLabels: Record<TargetRetention, string> = {
-    0.8: "80 % – Weniger Wiederholungen (entspannt)",
-    0.85: "85 % – Ausgewogen (empfohlen)",
-    0.9: "90 % – Standard (empfohlen)",
-    0.92: "92 % – Prüfungsintensiv (mehr Wiederholungen)",
+  retentionSelect.ariaLabel = t("settings.retentionLabel");
+  const retentionKeys: Record<TargetRetention, TranslationKey> = {
+    0.8: "settings.retention.0.8",
+    0.85: "settings.retention.0.85",
+    0.9: "settings.retention.0.9",
+    0.92: "settings.retention.0.92",
   };
   for (const level of RETENTION_LEVELS) {
-    const opt = element("option", retentionLabels[level]);
+    const opt = element("option", t(retentionKeys[level]));
     opt.value = String(level);
     opt.selected = prefs.targetRetention === level;
     retentionSelect.append(opt);
@@ -125,13 +128,14 @@ function learningOptionsSection(): HTMLElement {
   retentionSelect.addEventListener("change", () => {
     const next = Number(retentionSelect.value) as TargetRetention;
     savePreferences({ targetRetention: next });
-    retentionStatus.textContent = `Ziel-Behaltensquote auf ${Math.round(next * 100)} % gespeichert (gilt ab der nächsten Bewertung).`;
+    retentionStatus.textContent = t("settings.retentionSaved", { percent: Math.round(next * 100) });
   });
 
   const presetSelect = element("select", [], "feld");
-  presetSelect.ariaLabel = "Standard-Pomodoro-Profil";
+  presetSelect.ariaLabel = t("settings.pomodoroPreset");
   for (const preset of POMODORO_PRESET_LIST) {
-    const opt = element("option", `${preset.label} (${preset.rounds} Runden)`);
+    const label = t(`pomodoro.preset.${preset.id}` as TranslationKey);
+    const opt = element("option", t("pomodoro.presetRounds", { label, rounds: preset.rounds }));
     opt.value = preset.id;
     opt.selected = prefs.pomodoroPreset === preset.id;
     presetSelect.append(opt);
@@ -155,14 +159,14 @@ function learningOptionsSection(): HTMLElement {
   goalInput.max = "500";
   goalInput.step = "5";
   goalInput.value = String(prefs.dailyGoal);
-  goalInput.ariaLabel = "Tagesziel in Karten";
+  goalInput.ariaLabel = t("settings.dailyGoalAria");
   const goalStatus = element("p", "", "hinweis");
   goalStatus.role = "status";
   goalInput.addEventListener("change", () => {
     const val = Math.min(500, Math.max(5, Math.round(Number(goalInput.value) || 20)));
     goalInput.value = String(val);
     savePreferences({ dailyGoal: val });
-    goalStatus.textContent = `Tagesziel auf ${val} Karten pro Tag gesetzt.`;
+    goalStatus.textContent = t("settings.dailyGoalSaved", { value: val });
   });
 
   const warmupToggle = element("input");
@@ -174,9 +178,9 @@ function learningOptionsSection(): HTMLElement {
 
   const aiLinkInput = element("input", "", "feld");
   aiLinkInput.type = "url";
-  aiLinkInput.placeholder = "https://chatgpt.com/g/… oder Gemini-Gem-Link";
+  aiLinkInput.placeholder = t("settings.aiLinkPlaceholder");
   aiLinkInput.value = prefs.customAiUrl;
-  aiLinkInput.ariaLabel = "Eigener KI-Link (optional)";
+  aiLinkInput.ariaLabel = t("settings.aiLinkLabel");
   aiLinkInput.autocomplete = "off";
   aiLinkInput.spellcheck = false;
   const aiLinkStatus = element("p", "", "hinweis");
@@ -186,46 +190,34 @@ function learningOptionsSection(): HTMLElement {
     if (!val) {
       savePreferences({ customAiUrl: "" });
       aiLinkStatus.className = "hinweis";
-      aiLinkStatus.textContent = "Eigener KI-Link entfernt – Standardauswahl (ChatGPT, Claude, Gemini) aktiv.";
+      aiLinkStatus.textContent = t("settings.aiLinkRemoved");
       return;
     }
     if (!isSafeUrl(val)) {
       aiLinkStatus.className = "fehler";
-      aiLinkStatus.textContent = "Bitte eine gültige Adresse mit https:// oder http:// eingeben.";
+      aiLinkStatus.textContent = t("settings.aiLinkInvalid");
       return;
     }
     savePreferences({ customAiUrl: val });
     aiLinkStatus.className = "hinweis";
-    aiLinkStatus.textContent = "Eigener KI-Link gespeichert – «Mit KI erstellen» kopiert ab jetzt nur dein Thema und öffnet diesen Link.";
+    aiLinkStatus.textContent = t("settings.aiLinkSaved");
   });
 
   return element("section", [
-    element("h2", "Lernen & Fokus"),
-    element("label", [
-      fourSteps,
-      " Vier Bewertungsstufen bei Karteikarten (Nochmal · Schwer · Gut · Leicht)",
-    ], "option"),
-    element("p", "Standardmässig bewertest du mit «Nochmal (1)» und «Gut (2)».", "hinweis"),
-    element("label", [
-      activeRecall,
-      " Active-Recall-Schreibmodus: Antwort bei Karteikarten vor dem Aufdecken eintippen",
-    ], "option"),
-    element("label", ["FSRS Ziel-Behaltensquote", retentionSelect]),
-    element("p", "85–90 % bieten das beste Verhältnis aus Erinnerung und Aufwand. Höhere Werte steigern die täglichen Karten spürbar.", "hinweis"),
+    element("h2", t("settings.secLearning")),
+    element("label", [fourSteps, t("settings.fourSteps")], "option"),
+    element("p", t("settings.fourStepsHint"), "hinweis"),
+    element("label", [activeRecall, t("settings.activeRecall")], "option"),
+    element("label", [t("settings.retentionLabel"), retentionSelect]),
+    element("p", t("settings.retentionHint"), "hinweis"),
     retentionStatus,
-    element("label", ["Pomodoro Standard-Profil", presetSelect]),
-    element("label", [
-      soundToggle,
-      " Sanfter Signalton beim Pomodoro-Phasenwechsel",
-    ], "option"),
-    element("label", [
-      warmupToggle,
-      " Kurzes Warm-up vor dem Lernen anbieten (max. 3 Min., jederzeit überspringbar)",
-    ], "option"),
-    element("label", ["Tagesziel (Karten pro Tag)", goalInput]),
+    element("label", [t("settings.pomodoroPreset"), presetSelect]),
+    element("label", [soundToggle, t("settings.pomodoroSound")], "option"),
+    element("label", [warmupToggle, t("settings.warmupToggle")], "option"),
+    element("label", [t("settings.dailyGoalLabel"), goalInput]),
     goalStatus,
-    element("label", ["Eigener KI-Link (optional)", aiLinkInput]),
-    element("p", "Optionaler Link zu deinem Custom GPT oder Gemini-Gem. Ohne Link nutzt Amky ChatGPT, Claude oder Gemini direkt.", "hinweis"),
+    element("label", [t("settings.aiLinkLabel"), aiLinkInput]),
+    element("p", t("settings.aiLinkHint"), "hinweis"),
     aiLinkStatus,
   ], "bereich");
 }
@@ -249,9 +241,9 @@ function folderForm(onChanged: Changes["onFolder"]): HTMLFormElement {
   );
 
   const form = element("form", [
-    element("label", ["Datenordner", input]),
-    element("p", "Vorhandene Dateien werden beim Ändern nicht verschoben.", "hinweis"),
-    element("button", "Ändern"),
+    element("label", [t("settings.folderLabel"), input]),
+    element("p", t("settings.folderHint"), "hinweis"),
+    element("button", t("settings.changeBtn")),
     status,
   ]);
   form.addEventListener("submit", async (event) => {
@@ -263,8 +255,8 @@ function folderForm(onChanged: Changes["onFolder"]): HTMLFormElement {
       await onChanged();
       const [name, , used] = await getDevice();
       show(changed && used
-        ? `Ordner geändert. Dort gibt es schon Fortschritt von „${name}“. Gehört er zu einem anderen Gerät, ändere den Gerätenamen.`
-        : "Ordner gespeichert.");
+        ? t("settings.folderExists", { name: name ?? "" })
+        : t("settings.folderSaved"));
     } catch (error) {
       show(String(error), true);
     }
@@ -283,9 +275,9 @@ function backupSection(onRestored: Changes["onFolder"]): HTMLElement {
     status.className = failed ? "fehler" : "hinweis";
   };
 
-  const nowButton = button("Backup jetzt", async () => {
+  const nowButton = button(t("settings.backupNow"), async () => {
     nowButton.disabled = true;
-    showStatus("Backup wird erstellt …");
+    showStatus(t("settings.backupCreating"));
     try {
       const [name, size] = await afterUpdates(async () => {
         const [, current] = await listBackups();
@@ -293,9 +285,9 @@ function backupSection(onRestored: Changes["onFolder"]): HTMLElement {
         return createBackup(formatBackupName(new Date(), names));
       });
       await refresh();
-      showStatus(`Backup erstellt: ${name} (${formatBackupSize(size)}).`);
+      showStatus(t("settings.backupCreated", { name, size: formatBackupSize(size) }));
     } catch (error) {
-      showStatus(`Backup fehlgeschlagen: ${error}`, true);
+      showStatus(t("settings.backupFailed", { error: String(error) }), true);
     } finally {
       nowButton.disabled = false;
     }
@@ -304,9 +296,9 @@ function backupSection(onRestored: Changes["onFolder"]): HTMLElement {
   async function refresh(): Promise<void> {
     try {
       const [dir, backups] = await listBackups();
-      folderHint.textContent = `Speicherort (ausserhalb von LernApp): ${dir}`;
+      folderHint.textContent = t("settings.backupDir", { dir });
       if (backups.length === 0) {
-        list.replaceChildren(element("p", "Noch keine Backups vorhanden.", "hinweis"));
+        list.replaceChildren(element("p", t("settings.backupEmpty"), "hinweis"));
         return;
       }
       list.replaceChildren(
@@ -317,8 +309,8 @@ function backupSection(onRestored: Changes["onFolder"]): HTMLElement {
               element("span", `${name} · ${formatBackupSize(size)}`, "kachel-info"),
             ], "backup-info"),
             confirmControl(
-              "Wiederherstellen",
-              `Stand vom ${formatBackupDate(name)} wiederherstellen? Vorher wird automatisch ein Backup des aktuellen Stands angelegt. Audio und Material bleiben unverändert.`,
+              t("settings.restore"),
+              t("settings.restoreWarn", { date: formatBackupDate(name) }),
               async () => {
                 const [restored, safety] = await afterUpdates(async () => {
                   const [, current] = await listBackups();
@@ -328,26 +320,27 @@ function backupSection(onRestored: Changes["onFolder"]): HTMLElement {
                 await onRestored();
                 await refresh();
                 showStatus(
-                  `Wiederhergestellt (${plural(restored, "Datei", "Dateien")}). Vorheriger Stand gesichert als ${safety}.`,
+                  t("settings.restoreDone", {
+                    count: tPlural(restored, "unit.file.one", "unit.file.many"),
+                    safety,
+                  }),
                 );
               },
-              { confirm: "Ja, wiederherstellen", done: "", failed: "Wiederherstellen fehlgeschlagen" },
+              { confirm: t("settings.restoreConfirm"), done: "", failed: t("settings.restoreFailed") },
             ),
           ], "backup-zeile"),
         ),
       );
     } catch (error) {
-      showStatus(`Backups konnten nicht geladen werden: ${error}`, true);
+      showStatus(t("settings.backupLoadFail", { error: String(error) }), true);
     }
   }
 
   void refresh();
 
   return element("section", [
-    element("h2", "Backups"),
-    element("p",
-      "Beim Start höchstens 1× pro Tag automatisch (inhalte und fortschritt, ohne Audio und Material). Die letzten 14 bleiben erhalten.",
-      "hinweis"),
+    element("h2", t("settings.backupsTitle")),
+    element("p", t("settings.backupsDesc"), "hinweis"),
     folderHint,
     element("div", [nowButton], "knoepfe"),
     status,

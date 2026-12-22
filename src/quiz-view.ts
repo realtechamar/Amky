@@ -2,6 +2,7 @@
 import { renderFullscreenProgress } from "./cards-view.ts";
 import { button, element, pageTitle } from "./dom.ts";
 import type { ChoiceQuestion, QuizQuestion } from "./format.ts";
+import { t } from "./i18n.ts";
 import { formatPath, type Folder } from "./library.ts";
 import { addActivity } from "./progress.ts";
 import { updateProgress } from "./progress-store.ts";
@@ -11,20 +12,20 @@ import { fullscreenMeta, showPage } from "./shell.ts";
 import { dayKey, Stopwatch } from "./stats.ts";
 
 export function showQuiz(folder: Folder, back: () => void): void {
-  const place = `${formatPath(folder.path)} · Quiz`;
+  const place = () => t("quiz.place", { path: formatPath(folder.path) });
   const all = folder.chapters.flatMap((chapter) => chapter.quiz);
 
   function showSetup(): void {
     const lengths = QUIZ_LENGTHS.map((length) => {
-      const node = button(`${length} Fragen`, () => run(all.slice(0, length)));
+      const node = button(t("quiz.countBtn", { count: length }), () => run(all.slice(0, length)));
       node.disabled = all.length < length;
       return node;
     });
-    const startAll = button(`Alle (${all.length})`, () => run(all), "primaer");
+    const startAll = button(t("common.all", { count: all.length }), () => run(all), "primaer");
     showPage([
-      pageTitle(place, "Wie viele Fragen?", "Die Auswertung siehst du am Ende."),
+      pageTitle(place(), t("quiz.howMany"), t("quiz.subtitle")),
       element("div", [...lengths, startAll], "knoepfe"),
-    ], back);
+    ], back, undefined, { rerender: showSetup });
     startAll.focus();
   }
 
@@ -45,11 +46,11 @@ export function showQuiz(folder: Folder, back: () => void): void {
         showQuestion();
       };
       const { fields, read } = question.type === "typing" ? typingField() : choiceFields(question);
-      const submit = element("button", "Antworten", "primaer");
+      const submit = element("button", t("common.answer"), "primaer");
       submit.dataset.hint = "Enter";
       const form = element("form", [
         ...fields,
-        element("div", [submit, button("Weiss ich nicht", () => next(null))], "knoepfe"),
+        element("div", [submit, button(t("quiz.dontKnow"), () => next(null))], "knoepfe"),
       ]);
       form.addEventListener("submit", (event) => {
         event.preventDefault();
@@ -74,7 +75,6 @@ export function showQuiz(folder: Folder, back: () => void): void {
   function showResult(questions: QuizQuestion[], answers: Answer[], seconds: number): void {
     const points = countPoints(questions, answers);
     const percent = Math.round((points / questions.length) * 100);
-    const again = button("Nochmals", () => run(questions), "primaer");
     const status = element("p", "", "fehler");
     status.hidden = true;
     updateProgress((own) =>
@@ -84,17 +84,21 @@ export function showQuiz(folder: Folder, back: () => void): void {
         seconds,
       }),
     ).catch((error) => {
-      status.textContent = `Ergebnis nicht gespeichert: ${error}`;
+      status.textContent = t("quiz.saveFailed", { error: String(error) });
       status.role = "alert";
       status.hidden = false;
     });
-    showPage([
-      pageTitle(place, `${points} von ${questions.length} Punkten`, `Trefferquote ${percent} %`),
-      status,
-      element("div", [again, button("Andere Länge", showSetup)], "knoepfe"),
-      element("ol", questions.map((question, i) => resultRow(question, answers[i])), "auswertung"),
-    ], back);
-    again.focus({ preventScroll: true });
+    const renderResult = () => {
+      const again = button(t("common.again"), () => run(questions), "primaer");
+      showPage([
+        pageTitle(place(), t("quiz.resultTitle", { points, total: questions.length }), t("quiz.hitRate", { percent })),
+        status,
+        element("div", [again, button(t("common.otherLength"), showSetup)], "knoepfe"),
+        element("ol", questions.map((question, i) => resultRow(question, answers[i])), "auswertung"),
+      ], back, undefined, { rerender: renderResult });
+      again.focus({ preventScroll: true });
+    };
+    renderResult();
   }
 
   showSetup();
@@ -108,7 +112,7 @@ interface Fields {
 function typingField(): Fields {
   const input = element("input", "", "antwort");
   input.type = "text";
-  input.ariaLabel = "Antwort";
+  input.ariaLabel = t("common.answerLabel");
   // Die Antwort zählt 1:1, darum darf nichts automatisch korrigiert werden.
   input.autocomplete = "off";
   input.spellcheck = false;
@@ -125,7 +129,7 @@ function choiceFields(question: ChoiceQuestion): Fields {
   });
   return {
     fields: [
-      element("p", "Eine oder mehrere Antworten sind richtig."),
+      element("p", t("quiz.choiceHint")),
       ...question.options.map((option, i) =>
         element("label", [boxes[i], richText(option)], "option"),
       ),
@@ -138,14 +142,14 @@ function resultRow(question: QuizQuestion, answer: Answer): HTMLElement {
   const correct = isCorrect(question, answer);
   const row = element("li", [
     richText(question.question),
-    element("p", correct ? "✓ Richtig" : "✗ Falsch", correct ? "richtig" : "fehler"),
+    element("p", correct ? t("common.correctMark") : t("common.wrongMark"), correct ? "richtig" : "fehler"),
   ]);
   if (!correct) {
-    const given = answer === null ? [element("span", "keine")] : answerNodes(question, answer);
-    row.append(element("p", "Deine Antwort:"), ...given);
+    const given = answer === null ? [element("span", t("common.none"))] : answerNodes(question, answer);
+    row.append(element("p", t("common.yourAnswer")), ...given);
   }
   const solution = question.type === "typing" ? question.answer : question.correct;
-  row.append(element("p", "Richtige Antwort:"), ...answerNodes(question, solution));
+  row.append(element("p", t("common.correctAnswer")), ...answerNodes(question, solution));
   return row;
 }
 

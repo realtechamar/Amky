@@ -1,8 +1,9 @@
 // Ansicht für den Mix-Modus (Interleaving): Themen/Unterthemen wählen und gemischt lernen
 import { alreadyReviewedToday, CardRound, dueCards, review, type ReviewGrade } from "./cards.ts";
 import { renderFullscreenProgress } from "./cards-view.ts";
-import { button, element, pageTitle, plural } from "./dom.ts";
+import { button, element, pageTitle } from "./dom.ts";
 import type { Chapter } from "./format.ts";
+import { t, tPlural } from "./i18n.ts";
 import { foldersIn } from "./library.ts";
 import { collectMixGroups, interleaveCards, subtopicKey, type MixedCard } from "./mix.ts";
 import { loadPreferences } from "./preferences.ts";
@@ -21,7 +22,7 @@ export async function showMix(
   initialPath: string[],
   back: () => void,
 ): Promise<void> {
-  const place = "Mix-Modus · Interleaving";
+  const place = () => t("mix.place");
   let progress: CardProgress;
   let warnings: string[];
 
@@ -30,7 +31,7 @@ export async function showMix(
     progress = loaded.progress.cards;
     warnings = loaded.warnings;
   } catch (error) {
-    showPage([pageTitle(place, "Mix-Modus"), element("p", String(error), "fehler")], back);
+    showPage([pageTitle(place(), t("mix.title")), element("p", String(error), "fehler")], back);
     return;
   }
 
@@ -97,7 +98,7 @@ export async function showMix(
         element("label", [
           topicBox,
           element("span", topic.name, "mix-thema-name"),
-          element("span", plural(topicCardCount, "Karte", "Karten"), "kachel-info"),
+          element("span", tPlural(topicCardCount, "unit.card.one", "unit.card.many"), "kachel-info"),
         ], "mix-thema"),
       ], "bereich mix-gruppe");
 
@@ -117,7 +118,7 @@ export async function showMix(
           element("label", [
             box,
             element("span", sub.name),
-            element("span", plural(count, "Karte", "Karten"), "kachel-info"),
+            element("span", tPlural(count, "unit.card.one", "unit.card.many"), "kachel-info"),
           ], "option mix-zeile"),
         );
       }
@@ -126,55 +127,51 @@ export async function showMix(
     }
 
     const directions = element("div", [
-      directionChoice("front", "Vorderseite"),
-      directionChoice("back", "Rückseite"),
+      directionChoice("front", t("mix.front")),
+      directionChoice("back", t("mix.back")),
     ]);
     directions.role = "radiogroup";
-    directions.ariaLabel = "Welche Seite zuerst?";
+    directions.ariaLabel = t("cards.whichSide");
 
     const startDue = button(
-      `Fällige gemischt lernen (${totalDue})`,
+      t("mix.startDue", { count: totalDue }),
       () => run(interleaveCards(dueGroups)),
       "primaer",
     );
     startDue.disabled = totalDue === 0;
 
     const startAll = button(
-      `Alle gemischt lernen (${totalCards})`,
+      t("mix.startAll", { count: totalCards }),
       () => run(interleaveCards(groups)),
     );
     startAll.disabled = totalCards === 0;
 
     const quickButtons = element("div", [
-      button("Alle auswählen", () => {
+      button(t("mix.selectAll"), () => {
         allKeys.forEach((key) => selected.add(key));
         showSetup();
       }),
-      button("Auswahl leeren", () => {
+      button(t("mix.clearSelection"), () => {
         selected.clear();
         showSetup();
       }),
     ], "knoepfe");
 
     const infoHint = selected.size < 2 && allKeys.length >= 2
-      ? "Wähle mindestens zwei Bereiche, damit die Karten abwechselnd gemischt werden."
+      ? t("mix.hintNeedTwo")
       : selected.size === 1 && allKeys.length === 1
-        ? "Es gibt aktuell nur ein Unterthema – die Karten werden in gemischter Reihenfolge abgefragt."
-        : `${plural(selected.size, "Bereich", "Bereiche")} gewählt · Karten wechseln sich ab.`;
+        ? t("mix.hintSingle")
+        : t("mix.hintReady", { count: tPlural(selected.size, "unit.area.one", "unit.area.many") });
 
     showPage([
-      pageTitle(
-        place,
-        "Themen und Unterthemen mischen",
-        "Karten aus den gewählten Bereichen werden abwechselnd gemischt. Der normale Ablauf bleibt ungemischt.",
-      ),
+      pageTitle(place(), t("mix.heading"), t("mix.subtitle")),
       ...warnings.map((warning) => element("p", warning, "fehler")),
       quickButtons,
       list,
       element("p", infoHint, "hinweis"),
       directions,
       element("div", [startDue, startAll], "knoepfe"),
-    ], back);
+    ], back, undefined, { rerender: showSetup });
     if (!startDue.disabled) startDue.focus();
   }
 
@@ -233,7 +230,7 @@ export async function showMix(
           status.removeAttribute("role");
         },
         (error) => {
-          status.textContent = `Fortschritt nicht gespeichert: ${error}`;
+          status.textContent = t("cards.saveFailed", { error: String(error) });
           status.role = "alert";
           status.hidden = false;
         },
@@ -244,12 +241,12 @@ export async function showMix(
     const showCard = () => {
       const card = round.current;
       if (!card) {
-        const again = button("Neue Mix-Runde", showSetup, "primaer");
+        const again = button(t("mix.newRound"), showSetup, "primaer");
         showPage([
           element("div", [
-            pageTitle(place, "Geschafft", `${round.knownAtOnce} von ${round.total} beim ersten Mal gewusst.`),
+            pageTitle(place(), t("cards.finishedTitle"), t("cards.finishedSubtitle", { known: round.knownAtOnce, total: round.total })),
             status,
-            element("div", [again, button("Fertig", back)], "knoepfe"),
+            element("div", [again, button(t("common.done"), back)], "knoepfe"),
           ], "runde"),
         ], back, undefined, { fullscreen: true });
         again.focus();
@@ -272,21 +269,21 @@ export async function showMix(
         reverse.inert = false;
         if (fourSteps) {
           controls.replaceChildren(
-            withKey(button("Nochmal", () => rate("again"), "nicht-gewusst"), "1"),
-            withKey(button("Schwer", () => rate("hard"), "stufe-schwer"), "2"),
-            withKey(button("Gut", () => rate("good"), "gewusst"), "3"),
-            withKey(button("Leicht", () => rate("easy"), "stufe-leicht"), "4"),
+            withKey(button(t("cards.gradeAgain"), () => rate("again"), "nicht-gewusst"), "1"),
+            withKey(button(t("cards.gradeHard"), () => rate("hard"), "stufe-schwer"), "2"),
+            withKey(button(t("cards.gradeGood"), () => rate("good"), "gewusst"), "3"),
+            withKey(button(t("cards.gradeEasy"), () => rate("easy"), "stufe-leicht"), "4"),
           );
         } else {
           controls.replaceChildren(
-            withKey(button("Nochmal", () => rate("again"), "nicht-gewusst"), "1"),
-            withKey(button("Gut", () => rate("good"), "gewusst"), "2"),
+            withKey(button(t("cards.gradeAgain"), () => rate("again"), "nicht-gewusst"), "1"),
+            withKey(button(t("cards.gradeGood"), () => rate("good"), "gewusst"), "2"),
           );
         }
         reverse.focus({ preventScroll: true });
       };
       sheet.addEventListener("click", turn);
-      const flip = withKey(button("Antwort zeigen", turn, "primaer"), " ");
+      const flip = withKey(button(t("cards.showAnswer"), turn, "primaer"), " ");
       controls.append(flip);
       showPage([
         element("div", [

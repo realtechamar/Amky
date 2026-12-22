@@ -2,11 +2,12 @@ import { aiGuide } from "./ai-guide.ts";
 import { formatBackupName, shouldRunDailyBackup } from "./backup.ts";
 import { showCreate } from "./editor-view.ts";
 import { deviceForm } from "./device.ts";
-import { button, element, pageTitle, plural } from "./dom.ts";
+import { button, element, pageTitle } from "./dom.ts";
 import { installErrorLogHandlers, logError } from "./error-log.ts";
 import { getLastExportDate, isExportReminderDue, formatLastExport } from "./export.ts";
 import { showExport } from "./export-view.ts";
 import { homeView } from "./home.ts";
+import { setupLanguageSwitch, t, tPlural } from "./i18n.ts";
 import { createImportPanel } from "./import.ts";
 import { showInfo } from "./info-view.ts";
 import { installLessons } from "./lessons.ts";
@@ -43,7 +44,7 @@ let currentSection: NavSection = "start";
 
 const place: Place = { library: () => library, reload: loadLibrary, home: showHome };
 
-const importer = createImportPanel(place, () => showCreate(place, (chapter) =>
+let importer = createImportPanel(place, () => showCreate(place, (chapter) =>
   showFolder(place, [chapter.topic, chapter.subtopic]), showCreateHub), showCreateHub);
 
 async function loadLibrary(): Promise<void> {
@@ -100,7 +101,7 @@ function showHome(): void {
       openCreate: () => navigateTo("erstellen"),
       importChapter: (chapter, json) => importer.importParsedChapter(chapter, json),
     }),
-  ], null, undefined, { nav: "start" });
+  ], null, undefined, { nav: "start", rerender: showHome });
 }
 
 /** B2: Dezenter, überspringbarer Warm-up-Hinweis (in Einstellungen abschaltbar). */
@@ -110,12 +111,12 @@ function warmupHint(): HTMLElement[] {
   return [
     element("section", [
       element("div", [
-        element("strong", "Kurzes Warm-up (2–3 Min.)"),
-        element("span", "5 Karten von gestern + ein kurzes Denkspiel – zählt nicht für FSRS.", "kachel-info"),
+        element("strong", t("home.warmupTitle")),
+        element("span", t("home.warmupDesc"), "kachel-info"),
       ], "warmup-text"),
       element("div", [
-        button("Warm-up starten", () => void showWarmup(allCards, showHome), "primaer pill-knopf"),
-        button("Heute überspringen", () => {
+        button(t("home.warmupStart"), () => void showWarmup(allCards, showHome), "primaer pill-knopf"),
+        button(t("home.warmupSkipToday"), () => {
           markWarmupDoneToday();
           showHome();
         }, "filter-knopf"),
@@ -125,26 +126,28 @@ function warmupHint(): HTMLElement[] {
 }
 
 function showCreateHub(): void {
+  importer = createImportPanel(place, () => showCreate(place, (chapter) =>
+    showFolder(place, [chapter.topic, chapter.subtopic]), showCreateHub), showCreateHub);
   const allChapters = library.chapters;
   const exportBtn = button(
-    `Alle Themen exportieren (${plural(allChapters.length, "Kapitel", "Kapitel")})`,
-    () => showExport(library.chapters, "Alle Themen", showCreateHub),
+    t("createHub.exportAllBtn", { count: tPlural(allChapters.length, "unit.chapter.one", "unit.chapter.many") }),
+    () => showExport(library.chapters, t("home.allTopics"), showCreateHub),
   );
   exportBtn.disabled = allChapters.length === 0;
 
   showPage([
-    pageTitle("Importieren, erstellen, mit KI generieren oder exportieren", "Erstellen / Import"),
+    pageTitle(t("createHub.subtitle"), t("createHub.title")),
     element("div", [
       importer.panel,
       element("section", [
-        element("h2", "Export"),
-        element("p", "Exportiere deine Themen als wiederimportierbares Amky-ZIP (optional mit Audio) oder als Anki-CSV.", "hinweis"),
-        element("p", `Letzter Export: ${formatLastExport(getLastExportDate())}`, "hinweis"),
+        element("h2", t("createHub.exportTitle")),
+        element("p", t("createHub.exportDesc"), "hinweis"),
+        element("p", t("createHub.lastExport", { date: formatLastExport(getLastExportDate()) }), "hinweis"),
         element("div", [exportBtn], "knoepfe"),
       ], "bereich"),
     ], "bereiche"),
     aiGuide({ onImportChapter: (chapter, json) => importer.importParsedChapter(chapter, json) }),
-  ], null, importer.clear, { nav: "erstellen" });
+  ], null, importer.clear, { nav: "erstellen", rerender: showCreateHub });
 }
 
 function handleSearch(query: string): void {
@@ -176,7 +179,7 @@ function handleSearch(query: string): void {
     }),
     close,
     undefined,
-    { nav: null },
+    { nav: null, rerender: () => handleSearch(query) },
   );
 }
 
@@ -184,9 +187,8 @@ function handleSearch(query: string): void {
 function installHint(): HTMLElement[] {
   if (!needsInstall()) return [];
   return [element("section", [
-    element("h2", "Amky auf den Home-Bildschirm legen"),
-    element("p", "Tippe in Safari auf „Teilen“ und dann auf „Zum Home-Bildschirm“. Öffne Amky danach immer von dort: " +
-      "Die App hat einen eigenen Speicher, im Safari-Tab Gelerntes ist dort nicht vorhanden."),
+    element("h2", t("home.iosInstallTitle")),
+    element("p", t("home.iosInstallBody")),
   ], "bereich hinweis-box")];
 }
 
@@ -199,26 +201,25 @@ function exportHint(): HTMLElement[] {
   if (!ios && !due) return [];
 
   const exportNow = button(
-    "Jetzt exportieren",
-    () => showExport(library.chapters, "Alle Themen", showHome),
+    t("home.exportNow"),
+    () => showExport(library.chapters, t("home.allTopics"), showHome),
     "primaer",
   );
   exportNow.disabled = !hasChapters;
   const actions: HTMLElement[] = [exportNow];
   if (!ios && due) {
-    actions.push(button("Später erinnern", () => {
+    actions.push(button(t("home.remindLater"), () => {
       exportReminderDismissed = true;
       showHome();
     }));
   }
 
   const text = ios
-    ? "Daten liegen nur in Safari. Regelmässig exportieren." +
-      (due ? " Dein letzter Export ist über 7 Tage her." : "")
-    : "Dein letzter Export ist über 7 Tage her (oder es wurde noch nicht exportiert). Exportiere deine Themen regelmässig zur Sicherheit.";
+    ? t("home.iosExportBody") + (due ? t("home.iosExportOverdue") : "")
+    : t("home.exportOverdueBody");
 
   return [element("section", [
-    element("h2", ios ? "Hinweis für iPhone / iPad" : "Export-Erinnerung"),
+    element("h2", ios ? t("home.iosExportTitle") : t("home.exportReminderTitle")),
     element("p", text),
     element("div", actions, "knoepfe"),
   ], "bereich hinweis-box")];
@@ -227,7 +228,7 @@ function exportHint(): HTMLElement[] {
 /** Nach dem Start und nach einem Wechsel des Datenordners */
 async function openFolder(): Promise<void> {
   const problems = await installLessons(() =>
-    showPage([element("p", "Lerninhalte werden eingerichtet …", "unterzeile")], null),
+    showPage([element("p", t("setup.loadingLessons"), "unterzeile")], null),
   ).catch((error) => [String(error)]);
   await loadLibrary();
   // Ist der ganze Ordner nicht erreichbar, steht das schon da.
@@ -237,7 +238,7 @@ async function openFolder(): Promise<void> {
 /** Beim ersten Start zuerst nach dem Gerätenamen fragen, sonst kann nichts gespeichert werden. */
 function askDeviceName(): void {
   setShellDevice(null);
-  const form = deviceForm(suggestion, "Weiter", (name) => {
+  const form = deviceForm(suggestion, t("common.next"), (name) => {
     device = name;
     setShellDevice(name);
     showHome();
@@ -245,9 +246,9 @@ function askDeviceName(): void {
   form.querySelector("button")!.className = "primaer";
   showPage([
     ...installHint(),
-    pageTitle("Willkommen bei Amky", "Wie heisst dieses Gerät?"),
+    pageTitle(t("setup.welcome"), t("setup.askDevice")),
     element("section", [form], "bereich"),
-  ], null, undefined, { nav: null });
+  ], null, undefined, { nav: null, rerender: askDeviceName });
   form.querySelector("input")!.select();
 }
 
@@ -283,6 +284,10 @@ async function runDailyBackup(): Promise<void> {
 }
 
 installErrorLogHandlers();
+setupLanguageSwitch({
+  de: document.querySelector<HTMLButtonElement>("#lang-de")!,
+  en: document.querySelector<HTMLButtonElement>("#lang-en")!,
+});
 setupTheme({
   light: document.querySelector<HTMLButtonElement>("#hell")!,
   dark: document.querySelector<HTMLButtonElement>("#dunkel")!,

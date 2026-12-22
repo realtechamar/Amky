@@ -8,6 +8,7 @@ import {
   readBackupZip,
 } from "./backup.ts";
 import { audioType } from "./format.ts";
+import { t } from "./i18n.ts";
 import type { StoredFile } from "./library.ts";
 import { isSafeUrl, isValidMaterialFilePath } from "./material.ts";
 
@@ -22,7 +23,7 @@ function open(): Promise<IDBDatabase> {
     const request = indexedDB.open("amky", 1);
     request.onupgradeneeded = () => request.result.createObjectStore(STORE);
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(new Error(`Speicher nicht verfügbar: ${request.error?.message}`));
+    request.onerror = () => reject(new Error(t("err.webStorageUnavailable", { error: String(request.error?.message ?? "") })));
   });
   // Nach einem Fehler beim nächsten Mal neu versuchen
   database.catch(() => (database = undefined));
@@ -39,7 +40,7 @@ async function run<T>(
   return new Promise((resolve, reject) => {
     transaction.oncomplete = () => resolve(request.result);
     transaction.onabort = transaction.onerror = () =>
-      reject(transaction.error ?? request.error ?? new Error("Speichern abgebrochen"));
+      reject(transaction.error ?? request.error ?? new Error(t("err.webSaveAborted")));
   });
 }
 
@@ -77,12 +78,12 @@ interface Place {
 
 async function deviceName(): Promise<string> {
   const name = await read<string>(DEVICE);
-  if (!name) throw "Dieses Gerät hat noch keinen Namen.";
+  if (!name) throw t("err.webNoDeviceName");
   return name;
 }
 
 export const webCommands = {
-  get_data_dir: async () => "Speicher dieser App",
+  get_data_dir: async () => t("err.webAppStorage"),
 
   get_device: async () => {
     const system = /iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1
@@ -93,10 +94,10 @@ export const webCommands = {
 
   set_device_name: async ({ name, confirmed }: { name: string; confirmed: boolean }) => {
     const wanted = name.trim();
-    if (!wanted) throw "Bitte einen Gerätenamen angeben.";
-    if ([...wanted].length > 50) throw "Der Gerätename darf höchstens 50 Zeichen haben.";
+    if (!wanted) throw t("err.webDeviceRequired");
+    if ([...wanted].length > 50) throw t("err.webDeviceMax");
     if (safe(wanted) !== wanted || wanted.endsWith(".")) {
-      throw 'Nicht erlaubt sind < > : " / \\ | ? * und ein Punkt am Ende.';
+      throw t("err.webDeviceChars");
     }
     const used = (await read(progressKey(wanted))) !== undefined;
     if (used && !confirmed && (await read<string>(DEVICE)) !== wanted) return null;
@@ -112,7 +113,7 @@ export const webCommands = {
 
   save_chapter: async ({ json, replace, ...place }: Place & { json: string; replace: boolean }) => {
     const key = chapterKey(place);
-    if (!replace && (await read(key)) !== undefined) throw "Kapitel existiert bereits";
+    if (!replace && (await read(key)) !== undefined) throw t("err.webChapterExists");
     await write(key, json);
     return key;
   },
@@ -120,7 +121,7 @@ export const webCommands = {
   move_chapter: async ({ path, json, ...place }: Place & { path: string; json: string }) => {
     const [from, to] = [`inhalte/${path}`, chapterKey(place)];
     if (from !== to) {
-      if ((await read(to)) !== undefined) throw "Kapitel existiert bereits";
+      if ((await read(to)) !== undefined) throw t("err.webChapterExists");
       // In einem Schritt, damit das Kapitel nie doppelt oder gar nicht da ist
       await run("readwrite", (store) => {
         store.delete(from);
@@ -153,7 +154,7 @@ export const webCommands = {
 
   open_material_file: async ({ path }: { path: string }) => {
     if (!isValidMaterialFilePath(path)) {
-      throw "Dieser Dateityp darf aus Sicherheitsgründen nicht direkt geöffnet werden.";
+      throw t("err.webFileBlocked");
     }
     const bytes = await webCommands.read_media({ path });
     const name = path.split("/").pop()!;
@@ -186,7 +187,7 @@ export const webCommands = {
 
   open_url: async ({ url }: { url: string }) => {
     const trimmed = url.trim();
-    if (!isSafeUrl(trimmed)) throw "Nur Links mit http:// oder https:// dürfen geöffnet werden.";
+    if (!isSafeUrl(trimmed)) throw t("err.webOnlyHttp");
     window.open(trimmed, "_blank", "noopener,noreferrer");
   },
 
@@ -205,7 +206,7 @@ export const webCommands = {
 
   read_media: async ({ path }: { path: string }) => {
     const bytes = await read<ArrayBuffer>(path);
-    if (!bytes) throw `${path} fehlt`;
+    if (!bytes) throw t("err.webMissing", { path });
     return bytes;
   },
 
@@ -273,11 +274,11 @@ export const webCommands = {
       entries.push([name, size]);
     }
     entries.sort((a, b) => b[0].localeCompare(a[0]));
-    return ["Speicher dieser App (backups)", entries];
+    return [t("err.webAppBackups"), entries];
   },
 
   create_backup: async ({ name }: { name: string }): Promise<[string, number]> => {
-    if (!isBackupFilename(name)) throw `${name}: ungültiger Backup-Dateiname`;
+    if (!isBackupFilename(name)) throw t("err.webBadBackupName", { name });
     const files: Record<string, string> = {};
     for (const [path, json] of await list("inhalte")) {
       if (typeof json === "string") files[`inhalte/${path}`] = json;
@@ -297,10 +298,10 @@ export const webCommands = {
   },
 
   restore_backup: async ({ name, safetyName }: { name: string; safetyName: string }): Promise<[number, string]> => {
-    if (!isBackupFilename(name)) throw `${name}: ungültiger Backup-Dateiname`;
-    if (!isBackupFilename(safetyName)) throw `${safetyName}: ungültiger Name für Sicherheits-Backup`;
+    if (!isBackupFilename(name)) throw t("err.webBadBackupName", { name });
+    if (!isBackupFilename(safetyName)) throw t("err.webBadSafetyName", { name: safetyName });
     const raw = await read<ArrayBuffer>(`backups/${name}`);
-    if (!raw) throw `Backup fehlt: ${name}`;
+    if (!raw) throw t("err.webBackupMissing", { name });
     const entries = readBackupZip(new Uint8Array(raw));
 
     // Zuerst automatisches Backup des aktuellen Stands

@@ -1,5 +1,6 @@
 // Knöpfe für alles, was sich nicht rückgängig machen lässt, immer mit Bestätigung
 import { button, element } from "./dom.ts";
+import { t } from "./i18n.ts";
 
 export const resetControl = (
   label: string,
@@ -7,9 +8,9 @@ export const resetControl = (
   reset: () => Promise<void>,
   enabled = true,
 ) => confirmControl(label, warning, reset, {
-  confirm: "Ja, zurücksetzen",
-  done: "Fortschritt zurückgesetzt.",
-  failed: "Nicht zurückgesetzt",
+  confirm: t("reset.confirm"),
+  done: t("reset.done"),
+  failed: t("reset.failed"),
 }, enabled);
 
 /** Knopf, der erst erklärt, was verloren geht, und dann nochmals fragt. */
@@ -24,7 +25,7 @@ export function confirmControl(
   box.ariaLive = "polite";
   const ask = button(label, () => {
     const confirm = button(texts.confirm, run, "gefahr");
-    const cancel = button("Abbrechen", () => showStart(""));
+    const cancel = button(t("common.cancel"), () => showStart(""));
     async function run(): Promise<void> {
       confirm.disabled = cancel.disabled = true;
       try {

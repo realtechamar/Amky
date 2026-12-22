@@ -1,6 +1,7 @@
 // Export (lernapp-v1-ZIP & Anki-CSV) sowie Entpacken importierter ZIP-Dateien
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import type { Chapter } from "./format.ts";
+import { t } from "./i18n.ts";
 import {
   checkAudioFileLimit,
   checkChapterJsonLimit,
@@ -97,11 +98,11 @@ export function extractImportZip(
     filter(file) {
       seenEntries++;
       if (seenEntries > maxFiles) {
-        throw new Error(`Das ZIP-Archiv enthält zu viele Dateien (erlaubt sind höchstens ${maxFiles}).`);
+        throw new Error(t("err.limitZipCountShort", { max: maxFiles }));
       }
       seenDeclaredBytes += file.originalSize;
       if (seenDeclaredBytes > maxUncompressed) {
-        throw new Error(`Das ZIP-Archiv wäre entpackt zu gross (erlaubt sind höchstens ${formatLimitMb(maxUncompressed)}).`);
+        throw new Error(t("err.limitZipUnpackedMax", { max: formatLimitMb(maxUncompressed) }));
       }
       return true;
     },
@@ -114,14 +115,14 @@ export function extractImportZip(
   for (const [rawPath, data] of Object.entries(raw)) {
     actualUncompressed += data.byteLength;
     if (actualUncompressed > maxUncompressed) {
-      throw new Error(`Das ZIP-Archiv ist entpackt zu gross (erlaubt sind höchstens ${formatLimitMb(maxUncompressed)}).`);
+      throw new Error(t("err.limitZipActual", { max: formatLimitMb(maxUncompressed) }));
     }
     const path = rawPath.replaceAll("\\", "/");
     if (path.endsWith("/")) continue;
     const parts = path.split("/");
     if (parts.some((p) => p === "__MACOSX" || p.startsWith("._"))) continue;
     if (!isSafeZipPath(path)) {
-      throw new Error(`Ungültiger Pfad im ZIP: ${rawPath}`);
+      throw new Error(t("err.zipBadPath", { path: rawPath }));
     }
     const name = parts[parts.length - 1];
     if (/\.json$/i.test(name)) {
@@ -173,11 +174,11 @@ export function isExportReminderDue(lastExportIso: string | null, now = new Date
   return ageMs > EXPORT_REMINDER_DAYS * 24 * 60 * 60 * 1000;
 }
 
-/** Formatiert das Datum des letzten Exports lesbar auf Deutsch. */
+/** Formatiert das Datum des letzten Exports lesbar. */
 export function formatLastExport(lastExportIso: string | null): string {
-  if (!lastExportIso) return "Noch nie exportiert";
+  if (!lastExportIso) return t("export.never");
   const date = new Date(lastExportIso);
-  if (Number.isNaN(date.getTime())) return "Noch nie exportiert";
+  if (Number.isNaN(date.getTime())) return t("export.never");
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()}, ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }

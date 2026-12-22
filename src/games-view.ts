@@ -1,7 +1,8 @@
 // Minispiele: Memory (Paare finden) und Lückentext aus den bestehenden Lernkarten
 import { buildClozeItems, checkClozeAnswer, clozeHint, type ClozeItem } from "./cloze.ts";
-import { button, choice, element, pageTitle, plural } from "./dom.ts";
+import { button, choice, element, pageTitle } from "./dom.ts";
 import type { Card } from "./format.ts";
+import { t, tPlural } from "./i18n.ts";
 import { formatPath, type Folder } from "./library.ts";
 import { buildMemoryBoard, isMemoryMatch, MEMORY_PAIR_COUNTS, type MemoryTile } from "./memory.ts";
 import { richText } from "./render.ts";
@@ -10,53 +11,48 @@ import { withKey } from "./shortcuts.ts";
 import { formatTime } from "./stats.ts";
 
 export function showGames(folder: Folder, back: () => void): void {
-  const place = `${formatPath(folder.path)} · Minispiele`;
+  const place = t("games.place", { path: formatPath(folder.path) });
   const cards = folder.chapters.flatMap((chapter) => chapter.cards);
   const clozeCount = buildClozeItems(cards, () => 0).length;
   const here = () => showGames(folder, back);
 
   showPage([
-    pageTitle(
-      place,
-      "Minispiele",
-      "Spielerisch üben mit deinen bestehenden Karten – dein FSRS-Plan bleibt unverändert.",
-    ),
+    pageTitle(place, t("games.title"), t("games.subtitle")),
     element("div", [
       choice(
-        "Memory",
-        cards.length >= 2
-          ? "Finde passende Paare aus Vorder- und Rückseite"
-          : "Braucht mindestens 2 Karten",
+        t("mode.memory"),
+        cards.length >= 2 ? t("games.memoryDesc") : t("games.memoryNeedTwo"),
         () => showMemory(folder, cards, here),
         cards.length >= 2,
       ),
       choice(
-        "Lückentext",
-        clozeCount > 0
-          ? "Tippe das fehlende Wort aus der Antwort selbst ein"
-          : "Keine passenden Karten vorhanden",
+        t("mode.cloze"),
+        clozeCount > 0 ? t("games.clozeDesc") : t("games.clozeEmpty"),
         () => showCloze(folder, cards, here),
         clozeCount > 0,
       ),
     ], "auswahl hervorgehoben"),
-  ], back);
+  ], back, undefined, { rerender: here });
 }
 
 // --- Memory ---
 
 export function showMemory(folder: Folder, cards: Card[], back: () => void): void {
-  const place = `${formatPath(folder.path)} · Memory`;
+  const place = () => t("memory.place", { path: formatPath(folder.path) });
 
   function showSetup(): void {
     const buttons: HTMLButtonElement[] = MEMORY_PAIR_COUNTS.map((pairs) => {
-      const btn = button(`${pairs} Paare (${pairs * 2} Karten)`, () => run(pairs), pairs === 6 ? "primaer" : "");
+      const btn = button(t("memory.pairsBtn", { pairs, cards: pairs * 2 }), () => run(pairs), pairs === 6 ? "primaer" : "");
       btn.disabled = cards.length < pairs;
       return btn;
     });
 
     if (cards.length < MEMORY_PAIR_COUNTS[0]) {
       const allBtn = button(
-        `${plural(cards.length, "Paar", "Paare")} (${cards.length * 2} Karten)`,
+        t("memory.pairsBtnSmall", {
+          pairs: tPlural(cards.length, "unit.pair.one", "unit.pair.many"),
+          cards: cards.length * 2,
+        }),
         () => run(cards.length),
         "primaer",
       );
@@ -70,9 +66,9 @@ export function showMemory(folder: Folder, cards: Card[], back: () => void): voi
     }
 
     showPage([
-      pageTitle(place, "Wie viele Paare?", "Ordne jede Vorderseite der passenden Rückseite zu."),
+      pageTitle(place(), t("memory.howMany"), t("memory.subtitle")),
       element("div", buttons, "knoepfe"),
-    ], back);
+    ], back, undefined, { rerender: showSetup });
     active[0]?.focus();
   }
 
@@ -86,12 +82,12 @@ export function showMemory(folder: Folder, cards: Card[], back: () => void): voi
     let clockTimer = 0;
     let moves = 0;
 
-    const pairsLabel = element("span", `0 von ${totalPairs} Paaren`, "ranked-punkte");
-    const movesLabel = element("span", "0 Züge", "hinweis");
+    const pairsLabel = element("span", t("memory.pairsProgress", { found: 0, total: totalPairs }), "ranked-punkte");
+    const movesLabel = element("span", tPlural(0, "unit.move.one", "unit.move.many"), "hinweis");
     const timeLabel = element("span", "0:00", "zeit-wert");
     timeLabel.role = "timer";
 
-    const status = element("p", "Decke zwei Karten auf.", "hinweis");
+    const status = element("p", t("memory.startHint"), "hinweis");
     status.ariaLive = "polite";
 
     const clearMismatch = () => {
@@ -115,7 +111,7 @@ export function showMemory(folder: Folder, cards: Card[], back: () => void): voi
     tiles.forEach((tile, index) => {
       const backFace = element("span", "?", "memory-ruecken");
       const frontFace = element("span", [
-        element("span", tile.side === "front" ? "Frage" : "Antwort", "memory-typ"),
+        element("span", tile.side === "front" ? t("memory.sideFront") : t("memory.sideBack"), "memory-typ"),
         richText(tile.text),
       ], "memory-inhalt");
       const tileButton = button("", () => flip(index, tile, tileButton), "memory-karte");
@@ -136,7 +132,7 @@ export function showMemory(folder: Folder, cards: Card[], back: () => void): voi
 
       if (open.length < 2) return;
       moves++;
-      movesLabel.textContent = plural(moves, "Zug", "Züge");
+      movesLabel.textContent = tPlural(moves, "unit.move.one", "unit.move.many");
 
       const [first, second] = open;
       if (isMemoryMatch(first.tile, second.tile)) {
@@ -148,8 +144,8 @@ export function showMemory(folder: Folder, cards: Card[], back: () => void): voi
         open = [];
 
         const foundPairs = matched.size / 2;
-        pairsLabel.textContent = `${foundPairs} von ${totalPairs} Paaren`;
-        status.textContent = "✓ Paar gefunden!";
+        pairsLabel.textContent = t("memory.pairsProgress", { found: foundPairs, total: totalPairs });
+        status.textContent = t("memory.match");
         status.className = "richtig";
 
         if (foundPairs === totalPairs) {
@@ -160,7 +156,7 @@ export function showMemory(folder: Folder, cards: Card[], back: () => void): voi
       } else {
         first.node.classList.add("memory-falsch");
         second.node.classList.add("memory-falsch");
-        status.textContent = "Passt nicht – probiere es nochmals.";
+        status.textContent = t("memory.mismatch");
         status.className = "hinweis";
         mismatchTimer = window.setTimeout(clearMismatch, 850);
       }
@@ -173,7 +169,7 @@ export function showMemory(folder: Folder, cards: Card[], back: () => void): voi
     clockTimer = window.setInterval(updateClock, 500);
 
     showPage([
-      element("p", place, "ort"),
+      element("p", place(), "ort"),
       element("div", [pairsLabel, movesLabel, timeLabel], "ranked-leiste"),
       status,
       board,
@@ -182,20 +178,30 @@ export function showMemory(folder: Folder, cards: Card[], back: () => void): voi
 
   function showMemoryResult(pairs: number, moves: number, seconds: number, pairCount: number): void {
     const efficiency = moves > 0 ? Math.round((pairs / moves) * 100) : 100;
-    const again = button("Neue Runde", () => run(pairCount), "primaer");
-    showPage([
-      pageTitle(place, "Alle Paare gefunden!", `${plural(pairs, "Paar", "Paare")} in ${plural(moves, "Zug", "Zügen")}.`),
-      element("section", [
-        element("div", [
-          statBox(String(pairs), "Paare"),
-          statBox(String(moves), "Züge"),
-          statBox(formatTime(seconds), "Zeit"),
-          statBox(`${efficiency} %`, "Trefferquote"),
-        ], "werte"),
-      ], "bereich"),
-      element("div", [again, button("Andere Grösse", showSetup)], "knoepfe"),
-    ], back);
-    again.focus();
+    const renderResult = () => {
+      const again = button(t("common.newRound"), () => run(pairCount), "primaer");
+      showPage([
+        pageTitle(
+          place(),
+          t("memory.allFound"),
+          t("memory.resultSub", {
+            pairs: tPlural(pairs, "unit.pair.one", "unit.pair.many"),
+            moves: tPlural(moves, "unit.moveDat.one", "unit.moveDat.many"),
+          }),
+        ),
+        element("section", [
+          element("div", [
+            statBox(String(pairs), t("memory.statPairs")),
+            statBox(String(moves), t("memory.statMoves")),
+            statBox(formatTime(seconds), t("memory.statTime")),
+            statBox(`${efficiency} %`, t("memory.statRate")),
+          ], "werte"),
+        ], "bereich"),
+        element("div", [again, button(t("common.otherSize"), showSetup)], "knoepfe"),
+      ], back, undefined, { rerender: renderResult });
+      again.focus();
+    };
+    renderResult();
   }
 
   showSetup();
@@ -213,24 +219,20 @@ interface ClozeResultRow {
 }
 
 export function showCloze(folder: Folder, cards: Card[], back: () => void): void {
-  const place = `${formatPath(folder.path)} · Lückentext`;
+  const place = () => t("cloze.place", { path: formatPath(folder.path) });
   const totalAvailable = buildClozeItems(cards, () => 0).length;
 
   function showSetup(): void {
     const lengths = CLOZE_LENGTHS.map((length) => {
-      const btn = button(`${length} Karten`, () => run(length));
+      const btn = button(t("cloze.cardsBtn", { count: length }), () => run(length));
       btn.disabled = totalAvailable < length;
       return btn;
     });
-    const startAll = button(`Alle (${totalAvailable})`, () => run(totalAvailable), "primaer");
+    const startAll = button(t("common.all", { count: totalAvailable }), () => run(totalAvailable), "primaer");
     showPage([
-      pageTitle(
-        place,
-        "Lückentext",
-        "Ergänze das fehlende Wort aus der Antwort. Bei Code zählt Gross- und Kleinschreibung.",
-      ),
+      pageTitle(place(), t("mode.cloze"), t("cloze.subtitle")),
       element("div", [...lengths, startAll], "knoepfe"),
-    ], back);
+    ], back, undefined, { rerender: showSetup });
     startAll.focus();
   }
 
@@ -262,8 +264,8 @@ export function showCloze(folder: Folder, cards: Card[], back: () => void): void
 
       const input = element("input", "", "antwort");
       input.type = "text";
-      input.ariaLabel = "Fehlendes Wort";
-      input.placeholder = "Fehlendes Wort eintippen …";
+      input.ariaLabel = t("cloze.inputAria");
+      input.placeholder = t("cloze.inputPlaceholder");
       input.autocomplete = "off";
       input.spellcheck = false;
       input.setAttribute("autocapitalize", "off");
@@ -273,17 +275,17 @@ export function showCloze(folder: Folder, cards: Card[], back: () => void): void
       const feedback = element("div", [], "ranked-feedback");
       feedback.ariaLive = "polite";
 
-      const submit = element("button", "Prüfen", "primaer");
+      const submit = element("button", t("common.check"), "primaer");
       submit.dataset.hint = "Enter";
 
-      const tipBtn = button("Tipp", () => {
+      const tipBtn = button(t("cloze.tipBtn"), () => {
         usedHint = true;
-        hintLine.textContent = `Tipp: ${clozeHint(item.missing)}`;
+        hintLine.textContent = t("cloze.tipText", { hint: clozeHint(item.missing) });
         tipBtn.disabled = true;
         input.focus();
       });
 
-      const skipBtn = button("Überspringen", () => evaluate(null));
+      const skipBtn = button(t("common.skip"), () => evaluate(null));
 
       const evaluate = (given: string | null) => {
         if (solved) return;
@@ -299,16 +301,16 @@ export function showCloze(folder: Folder, cards: Card[], back: () => void): void
         blank.textContent = item.missing;
         blank.classList.add(correct ? "luecke-richtig" : "luecke-falsch");
 
-        const nextBtn = withKey(button(index + 1 < items.length ? "Weiter" : "Auswertung", () => {
+        const nextBtn = withKey(button(index + 1 < items.length ? t("common.next") : t("cloze.resultsBtn"), () => {
           index++;
           showItem();
         }, "primaer"), "Enter");
 
         const message = correct
-          ? "✓ Richtig!"
+          ? t("cloze.correct")
           : given === null
-            ? `Übersprungen · Gesucht war: ${item.missing}`
-            : `✗ Falsch · Gesucht war: ${item.missing}`;
+            ? t("cloze.skipped", { word: item.missing })
+            : t("cloze.wrong", { word: item.missing });
 
         feedback.replaceChildren(
           element("p", message, correct ? "richtig" : "fehler"),
@@ -330,8 +332,8 @@ export function showCloze(folder: Folder, cards: Card[], back: () => void): void
 
       showPage([
         element("div", [
-          element("p", place, "ort"),
-          element("p", `Karte ${index + 1} von ${items.length}`, "hinweis"),
+          element("p", place(), "ort"),
+          element("p", t("cloze.cardProgress", { index: index + 1, total: items.length }), "hinweis"),
           cardBox,
           form,
           feedback,
@@ -347,34 +349,37 @@ export function showCloze(folder: Folder, cards: Card[], back: () => void): void
     const correct = rows.filter((row) => row.correct).length;
     const withoutHint = rows.filter((row) => row.correct && !row.usedHint).length;
     const percent = rows.length > 0 ? Math.round((correct / rows.length) * 100) : 0;
-    const again = button("Neue Runde", () => run(limit), "primaer");
+    const renderResult = () => {
+      const again = button(t("common.newRound"), () => run(limit), "primaer");
 
-    showPage([
-      pageTitle(place, `${correct} von ${rows.length} richtig`, `Trefferquote ${percent} %`),
-      element("section", [
-        element("div", [
-          statBox(`${correct} / ${rows.length}`, "Richtig"),
-          statBox(String(withoutHint), "Ohne Tipp"),
-          statBox(`${percent} %`, "Trefferquote"),
-        ], "werte"),
-      ], "bereich"),
-      element("div", [again, button("Andere Länge", showSetup)], "knoepfe"),
-      element("ol", rows.map((row) => {
-        const li = element("li", [
-          richText(row.item.prompt),
-          element("p", row.correct ? "✓ Richtig" : "✗ Falsch", row.correct ? "richtig" : "fehler"),
-        ]);
-        if (!row.correct) {
-          li.append(element("p", `Deine Antwort: ${row.given ?? "übersprungen"}`));
-        }
-        li.append(
-          element("p", `Gesuchtes Wort: ${row.item.missing}`),
-          richText(row.item.fullBack),
-        );
-        return li;
-      }), "auswertung"),
-    ], back);
-    again.focus({ preventScroll: true });
+      showPage([
+        pageTitle(place(), t("cloze.resultTitle", { correct, total: rows.length }), t("quiz.hitRate", { percent })),
+        element("section", [
+          element("div", [
+            statBox(`${correct} / ${rows.length}`, t("cloze.statCorrect")),
+            statBox(String(withoutHint), t("cloze.statNoTip")),
+            statBox(`${percent} %`, t("memory.statRate")),
+          ], "werte"),
+        ], "bereich"),
+        element("div", [again, button(t("common.otherLength"), showSetup)], "knoepfe"),
+        element("ol", rows.map((row) => {
+          const li = element("li", [
+            richText(row.item.prompt),
+            element("p", row.correct ? t("common.correctMark") : t("common.wrongMark"), row.correct ? "richtig" : "fehler"),
+          ]);
+          if (!row.correct) {
+            li.append(element("p", t("cloze.yourAnswerLine", { answer: row.given ?? t("common.skippedWord") })));
+          }
+          li.append(
+            element("p", t("cloze.targetWordLine", { word: row.item.missing })),
+            richText(row.item.fullBack),
+          );
+          return li;
+        }), "auswertung"),
+      ], back, undefined, { rerender: renderResult });
+      again.focus({ preventScroll: true });
+    };
+    renderResult();
   }
 
   showSetup();

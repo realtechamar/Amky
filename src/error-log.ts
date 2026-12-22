@@ -1,7 +1,8 @@
 // Lokales Fehlerprotokoll ohne Senden (Schritt 18):
 // Höchstens 200 Einträge in localStorage, ohne Lerninhalte, ohne Benutzernamen in Pfaden.
 // Kein Netzwerk, keine Telemetrie – Nutzer kopiert das Protokoll nur bei Bedarf selbst.
-import { button, element, plural } from "./dom.ts";
+import { button, element } from "./dom.ts";
+import { t, tPlural } from "./i18n.ts";
 import { isAndroidApp, isIosWeb, tauri } from "./platform.ts";
 
 export const MAX_ERROR_LOG_ENTRIES = 200;
@@ -37,7 +38,7 @@ export function sanitizeLogMessage(raw: string): string {
   if ([...cleaned].length > MAX_MESSAGE_CHARS) {
     return `${[...cleaned].slice(0, MAX_MESSAGE_CHARS).join("")}…`;
   }
-  return cleaned || "Unbekannter Fehler";
+  return cleaned || t("errorLog.unknown");
 }
 
 export function appendErrorLogEntry(
@@ -112,12 +113,12 @@ export function formatErrorReport(
 ): string {
   const header = [
     `Amky ${meta.version} · ${meta.platform}`,
-    `Erstellt: ${new Date().toISOString()}`,
-    `Einträge: ${entries.length} (ohne Lerninhalte, ohne Benutzernamen)`,
+    t("errorLog.reportCreated", { iso: new Date().toISOString() }),
+    t("errorLog.reportEntries", { count: entries.length }),
     "---",
   ];
   if (entries.length === 0) {
-    return [...header, "Keine Fehler protokolliert."].join("\n");
+    return [...header, t("errorLog.reportNone")].join("\n");
   }
   const lines = entries.map((e) => `[${e.time}] (${e.source}) ${e.message}`);
   return [...header, ...lines].join("\n");
@@ -147,16 +148,16 @@ export function errorLogSection(appVersion: string): HTMLElement {
   fallbackArea.readOnly = true;
   fallbackArea.rows = 6;
   fallbackArea.hidden = true;
-  fallbackArea.ariaLabel = "Fehlerprotokoll";
+  fallbackArea.ariaLabel = t("errorLog.title");
 
-  const clearBtn = button("Protokoll leeren", () => {
+  const clearBtn = button(t("errorLog.clearBtn"), () => {
     clearErrorLog();
     fallbackArea.hidden = true;
-    status.textContent = "Lokales Fehlerprotokoll geleert.";
+    status.textContent = t("errorLog.cleared");
     refresh();
   });
 
-  const reportBtn = button("Fehler melden", async () => {
+  const reportBtn = button(t("errorLog.reportBtn"), async () => {
     const entries = loadErrorLog();
     const report = formatErrorReport(entries, {
       version: appVersion,
@@ -167,16 +168,16 @@ export function errorLogSection(appVersion: string): HTMLElement {
       fallbackArea.hidden = true;
       status.textContent =
         entries.length > 0
-          ? `Fehlerprotokoll kopiert (${plural(entries.length, "Eintrag", "Einträge")}). Es wird nichts automatisch gesendet.`
-          : "Statusbericht kopiert (keine Fehler vorhanden). Es wird nichts automatisch gesendet.";
+          ? t("errorLog.copiedWithEntries", { count: tPlural(entries.length, "unit.entry.one", "unit.entry.many") })
+          : t("errorLog.copiedEmpty");
     } catch {
       fallbackArea.value = report;
       fallbackArea.hidden = false;
       fallbackArea.select();
       const ok = document.execCommand("copy");
       status.textContent = ok
-        ? "Fehlerprotokoll kopiert. Es wird nichts automatisch gesendet."
-        : "Kopieren nicht möglich – das Protokoll ist unten markiert, kopiere es von Hand.";
+        ? t("errorLog.copiedFallback")
+        : t("errorLog.copyManual");
     }
   });
 
@@ -184,20 +185,19 @@ export function errorLogSection(appVersion: string): HTMLElement {
     const count = loadErrorLog().length;
     countLine.textContent =
       count === 0
-        ? "Aktuell sind keine Fehler protokolliert."
-        : `Aktuell lokal gespeichert: ${plural(count, "Eintrag", "Einträge")} (höchstens ${MAX_ERROR_LOG_ENTRIES}).`;
+        ? t("errorLog.countEmpty")
+        : t("errorLog.countSome", {
+            count: tPlural(count, "unit.entry.one", "unit.entry.many"),
+            max: MAX_ERROR_LOG_ENTRIES,
+          });
     clearBtn.hidden = count === 0;
   }
 
   refresh();
 
   return element("section", [
-    element("h2", "Fehlerprotokoll"),
-    element(
-      "p",
-      "Technische Fehler werden nur lokal auf diesem Gerät gespeichert (höchstens 200 Einträge, ohne Lerninhalte und ohne Benutzernamen). Amky sendet nie Daten ins Internet.",
-      "hinweis",
-    ),
+    element("h2", t("errorLog.title")),
+    element("p", t("errorLog.desc"), "hinweis"),
     countLine,
     element("div", [reportBtn, clearBtn], "knoepfe"),
     status,

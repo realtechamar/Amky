@@ -1,5 +1,6 @@
 // Automatische Backups: Namensmuster, Tagesprüfung, Rotation (14 behalten) und ZIP-Packen/Entpacken
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
+import { t } from "./i18n.ts";
 import { formatLimitMb, IMPORT_LIMITS, inspectZipSafety, type ZipLimitOverrides } from "./limits.ts";
 
 export const BACKUP_KEEP_COUNT = 14;
@@ -97,12 +98,12 @@ export function readBackupZip(bytes: Uint8Array, limits: ZipLimitOverrides = {})
   for (const [path, data] of Object.entries(raw)) {
     totalBytes += data.byteLength;
     if (totalBytes > maxUncompressed) {
-      throw new Error(`Das Backup-Archiv ist entpackt zu gross (erlaubt sind höchstens ${formatLimitMb(maxUncompressed)}).`);
+      throw new Error(t("err.backupTooLarge", { max: formatLimitMb(maxUncompressed) }));
     }
     const clean = path.replaceAll("\\", "/");
     if (clean.endsWith("/")) continue; // Ordner-Einträge überspringen
     if (!isSafeBackupEntryPath(clean)) {
-      throw new Error(`Ungültiger Eintrag im Backup: ${path}`);
+      throw new Error(t("err.backupBadEntry", { path }));
     }
     result[clean] = strFromU8(data);
   }

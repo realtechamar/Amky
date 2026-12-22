@@ -1,7 +1,8 @@
 // Themen, Unterthemen und Kapitel verschieben, umbenennen und löschen. Kapitel ändert der Editor.
 // Beim Verschieben und Umbenennen bleiben die ids, also auch der Fortschritt.
-import { element, pageTitle, plural } from "./dom.ts";
+import { element, pageTitle } from "./dom.ts";
 import { createFolderPicker } from "./folder-picker.ts";
+import { t, tPlural } from "./i18n.ts";
 import {
   chaptersIn, CHAPTER_DEPTH, formatPath, foldersIn, sameName, samePlace, titles, unusedMedia, type Folder,
 } from "./library.ts";
@@ -29,7 +30,7 @@ async function relocate(place: Place, folder: Folder, newPath: string[]): Promis
   });
   for (const { to } of moves) {
     const taken = chapters.some((other) => !own.includes(other) && samePlace(other, to));
-    if (taken) throw `„${formatPath(titles(to))}“ gibt es schon.`;
+    if (taken) throw t("manage.alreadyExists", { path: formatPath(titles(to)) });
   }
   const done: typeof moves = [];
   const doneMaterials: typeof ownMaterials = [];
@@ -67,6 +68,7 @@ function showForm(
   save: () => Promise<string[]>,
   back: () => void,
   onSaved: (path: string[]) => void,
+  rerender?: () => void,
 ): void {
   const status = element("div", [], "fehler");
   status.role = "alert";
@@ -87,7 +89,7 @@ function showForm(
       submit.disabled = false;
     }
   });
-  showPage([title, form], back);
+  showPage([title, form], back, undefined, { rerender });
 }
 
 export function showMove(
@@ -99,24 +101,25 @@ export function showMove(
   const picker = createFolderPicker(isChapter(folder) ? 2 : 1);
   picker.update(place.library().chapters, [], place.library().materials);
   showForm(
-    pageTitle(formatPath(folder.path), "In welchen Ordner?", isChapter(folder)
-      ? "Das Kapitel kommt dorthin. Dein Fortschritt bleibt erhalten."
-      : `Das Unterthema mit ${plural(folder.chapters.length, "Kapitel", "Kapiteln")} kommt dorthin. Dein Fortschritt bleibt erhalten.`),
-    "Neuer Ort",
+    pageTitle(formatPath(folder.path), t("editor.whichFolder"), isChapter(folder)
+      ? t("manage.moveChapterHint")
+      : t("manage.moveSubHint", { count: tPlural(folder.chapters.length, "unit.chapterDat.one", "unit.chapterDat.many") })),
+    t("manage.newPlace"),
     picker.node,
-    "Verschieben",
+    t("common.move"),
     async () => {
       const target = picker.read();
-      if (target.some((name) => !name)) throw "Gib dem neuen Ordner einen Namen.";
+      if (target.some((name) => !name)) throw t("manage.errFolderName");
       const path = [...target, ...folder.path.slice(target.length)];
       if (formatPath(path) === formatPath(folder.path)) {
-        throw "Das ist schon der jetzige Ordner. Wähle einen anderen.";
+        throw t("manage.errSameFolder");
       }
       await relocate(place, folder, path);
       return path;
     },
     back,
     onMoved,
+    () => showMove(place, folder, back, onMoved),
   );
 }
 
@@ -134,24 +137,30 @@ export function showRename(
   input.value = folder.name;
   const parent = folder.path.slice(0, -1);
   showForm(
-    pageTitle(formatPath(folder.path), folder.path.length === 1 ? "Thema bearbeiten" : "Unterthema bearbeiten",
-      "Karten und Fragen bearbeitest du im Kapitel. Dein Fortschritt bleibt erhalten."),
-    "Name",
-    element("label", ["Name", input]),
-    "Speichern",
+    pageTitle(formatPath(folder.path), folder.path.length === 1 ? t("manage.editTopic") : t("manage.editSubtopic"),
+      t("manage.renameHint")),
+    t("manage.nameLabel"),
+    element("label", [t("manage.nameLabel"), input]),
+    t("common.save"),
     async () => {
       const name = input.value.trim();
-      if (!name) throw "Gib einen Namen ein.";
+      if (!name) throw t("manage.errName");
       const path = [...parent, name];
       if (name === folder.name) return path;
       const taken = foldersIn(place.library().chapters, parent, place.library().materials)
         .some((other) => other.name !== folder.name && sameName(other.name, name));
-      if (taken) throw `„${name}“ gibt es ${parent.length > 0 ? `in „${formatPath(parent)}“ ` : ""}schon. Wähle einen anderen Namen.`;
+      if (taken) {
+        throw t("manage.nameTaken", {
+          name,
+          inParent: parent.length > 0 ? t("manage.inParent", { parent: formatPath(parent) }) : "",
+        });
+      }
       await relocate(place, folder, path);
       return path;
     },
     back,
     onRenamed,
+    () => showRename(place, folder, back, onRenamed),
   );
   input.select();
 }
@@ -164,16 +173,15 @@ export function deleteControl(place: Place, folder: Folder, back: () => void): H
   const ownMaterials = isChapter(folder) ? [] : materialsUnder(materials, folder.path);
   const count = (key: "cards" | "quiz") => folder.chapters.reduce((sum, chapter) => sum + chapter[key].length, 0);
   const content = [
-    ...(isChapter(folder) ? [] : [plural(folder.chapters.length, "Kapitel", "Kapitel")]),
-    plural(count("cards"), "Karte", "Karten"),
-    plural(count("quiz"), "Quizfrage", "Quizfragen"),
-    ...(media.length > 0 ? [plural(media.length, "Audio oder Bild", "Audios und Bilder")] : []),
-    ...(ownMaterials.length > 0 ? [plural(ownMaterials.length, "Material", "Materialien")] : []),
+    ...(isChapter(folder) ? [] : [tPlural(folder.chapters.length, "unit.chapter.one", "unit.chapter.many")]),
+    tPlural(count("cards"), "unit.card.one", "unit.card.many"),
+    tPlural(count("quiz"), "unit.quiz.one", "unit.quiz.many"),
+    ...(media.length > 0 ? [tPlural(media.length, "unit.media.one", "unit.media.many")] : []),
+    ...(ownMaterials.length > 0 ? [tPlural(ownMaterials.length, "unit.material.one", "unit.material.many")] : []),
   ];
   return confirmControl(
-    "Löschen",
-    `„${formatPath(folder.path)}“ wird gelöscht: ${content.join(", ")}. Beim Synchronisieren verschwindet es auch ` +
-      "auf deinen anderen Geräten. Das lässt sich nicht rückgängig machen. Punkte und Statistik bleiben.",
+    t("common.delete"),
+    t("manage.deleteWarn", { path: formatPath(folder.path), content: content.join(", ") }),
     async () => {
       const { chapters, paths, materials } = place.library();
       const doomed = isChapter(folder) ? [] : materialsUnder(materials, folder.path);
@@ -192,6 +200,6 @@ export function deleteControl(place: Place, folder: Folder, back: () => void): H
       if (rest.length > 0 || hasParentMaterial) back();
       else place.home();
     },
-    { confirm: "Ja, löschen", done: "", failed: "Nicht vollständig gelöscht" },
+    { confirm: t("library.deleteConfirm"), done: "", failed: t("manage.deletePartialFail") },
   );
 }

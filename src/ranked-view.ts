@@ -1,7 +1,8 @@
 // Ansicht des Ranked-Modus: Einstellungen, Zeitdruck-Runde, Ränge und Bestwerte
 import { showCards } from "./cards-view.ts";
-import { button, element, pageTitle, plural } from "./dom.ts";
+import { button, element, pageTitle } from "./dom.ts";
 import type { ChoiceQuestion, QuizQuestion } from "./format.ts";
+import { t, tPlural, type TranslationKey } from "./i18n.ts";
 import { formatPath, type Folder } from "./library.ts";
 import {
   buildCardQuestions,
@@ -14,6 +15,7 @@ import {
   TIME_LIMIT_OPTIONS,
   type RankedQuestion,
   type RankedSource,
+  type RankId,
   type RankInfo,
 } from "./ranked.ts";
 import { getRankedRecord, saveRankedRun, scopeKeyFor } from "./ranked-store.ts";
@@ -32,8 +34,23 @@ interface RunRow {
   points: number;
 }
 
+const RANK_KEYS: Record<RankId, TranslationKey> = {
+  diamond: "rank.diamond",
+  gold: "rank.gold",
+  silver: "rank.silver",
+  bronze: "rank.bronze",
+  none: "rank.none",
+};
+
+const NEXT_RANK_KEYS: Record<string, TranslationKey> = {
+  Diamant: "rank.diamond",
+  Gold: "rank.gold",
+  Silber: "rank.silver",
+  Bronze: "rank.bronze",
+};
+
 export function showRanked(folder: Folder, back: () => void): void {
-  const place = `${formatPath(folder.path)} · Ranked-Modus`;
+  const place = () => t("ranked.place", { path: formatPath(folder.path) });
   const scopeKey = scopeKeyFor(folder.path);
   const cards = folder.chapters.flatMap((chapter) => chapter.cards);
   const quiz = folder.chapters.flatMap((chapter) => chapter.quiz);
@@ -45,23 +62,23 @@ export function showRanked(folder: Folder, back: () => void): void {
     const record = getRankedRecord(scopeKey);
     const activeCount = chosenSource === "cards" ? cards.length : quiz.length;
 
-    const recordPanel = element("section", [element("h2", "Dein Bestwert")], "bereich");
+    const recordPanel = element("section", [element("h2", t("ranked.bestTitle"))], "bereich");
     if (record) {
       const rank = rankById(record.bestRank);
       recordPanel.append(
         element("div", [
           rankBadge(rank),
-          element("span", `${record.bestScore} Punkte (${record.bestPercent} %)`, "ranked-bestwert"),
+          element("span", t("ranked.bestScoreLine", { score: record.bestScore, percent: record.bestPercent }), "ranked-bestwert"),
         ], "ranked-kopf"),
         element("div", [
-          statBox(String(record.bestScore), "Bestwert"),
-          statBox(String(record.bestStreak), "Beste Serie"),
-          statBox(String(record.runs), plural(record.runs, "Runde", "Runden").split(" ")[1]),
+          statBox(String(record.bestScore), t("ranked.statBest")),
+          statBox(String(record.bestStreak), t("ranked.statStreak")),
+          statBox(String(record.runs), t(record.runs === 1 ? "unit.round.one" : "unit.round.many")),
         ], "werte"),
       );
     } else {
       recordPanel.append(
-        element("p", "Noch kein Bestwert in diesem Bereich. Starte deine erste Runde gegen die Uhr.", "hinweis"),
+        element("p", t("ranked.noBest"), "hinweis"),
       );
     }
 
@@ -75,18 +92,18 @@ export function showRanked(folder: Folder, back: () => void): void {
     });
 
     const settingsPanel = element("section", [
-      element("h2", "Einstellungen"),
-      element("p", "Zeitlimit pro Frage", "hinweis"),
+      element("h2", t("nav.settings")),
+      element("p", t("ranked.timeLimit"), "hinweis"),
       element("div", limitButtons, "knoepfe"),
     ], "bereich");
 
     if (cards.length > 0 && quiz.length > 0) {
       const sourceButtons: [RankedSource, string][] = [
-        ["cards", `Lernkarten (${cards.length})`],
-        ["quiz", `Quizfragen (${quiz.length})`],
+        ["cards", t("ranked.sourceCards", { count: cards.length })],
+        ["quiz", t("ranked.sourceQuiz", { count: quiz.length })],
       ];
       settingsPanel.append(
-        element("p", "Inhalt", "hinweis"),
+        element("p", t("ranked.content"), "hinweis"),
         element("div", sourceButtons.map(([value, label]) => {
           const btn = button(label, () => {
             chosenSource = value;
@@ -98,14 +115,9 @@ export function showRanked(folder: Folder, back: () => void): void {
       );
     }
 
-    settingsPanel.append(
-      element("p",
-        "Antworten im Ranked-Modus ändern deinen FSRS-Wiederholungsplan nicht. " +
-        "Falsch beantwortete Karten werden für das normale Lernen vorgemerkt.",
-        "hinweis"),
-    );
+    settingsPanel.append(element("p", t("ranked.fsrsNote"), "hinweis"));
 
-    const start = button(`Runde starten (${plural(activeCount, "Frage", "Fragen")})`, () => {
+    const start = button(t("ranked.startBtn", { count: tPlural(activeCount, "unit.question.one", "unit.question.many") }), () => {
       const questions = chosenSource === "cards"
         ? buildCardQuestions(cards)
         : buildQuizQuestions(quiz);
@@ -114,10 +126,10 @@ export function showRanked(folder: Folder, back: () => void): void {
     start.disabled = activeCount === 0;
 
     showPage([
-      pageTitle(place, "Ranked-Modus", "Punkte für richtige Antworten, Bonus für Tempo und Serien."),
+      pageTitle(place(), t("ranked.title"), t("ranked.subtitle")),
       element("div", [recordPanel, settingsPanel], "bereiche"),
       element("div", [start], "knoepfe"),
-    ], back);
+    ], back, undefined, { rerender: showSetup });
     if (!start.disabled) start.focus();
   }
 
@@ -157,8 +169,8 @@ export function showRanked(folder: Folder, back: () => void): void {
       timeLabel.role = "timer";
 
       const hud = element("div", [
-        element("span", `Frage ${index + 1} von ${questions.length}`, "hinweis"),
-        element("span", `${score} Pkt.${streak >= 2 ? ` · Serie ${streak}×` : ""}`, "ranked-punkte"),
+        element("span", t("ranked.questionProgress", { index: index + 1, total: questions.length }), "hinweis"),
+        element("span", t("ranked.hudScore", { score }) + (streak >= 2 ? t("ranked.hudStreak", { streak }) : ""), "ranked-punkte"),
         timeLabel,
       ], "ranked-leiste");
 
@@ -198,17 +210,18 @@ export function showRanked(folder: Folder, back: () => void): void {
         streakTotal += breakdown.streakBonus;
         rows.push({ prompt, answerText, correct, timedOut, points: breakdown.total });
 
-        const parts = [`+${breakdown.total} Punkte`];
-        if (breakdown.speedBonus > 0) parts.push(`Tempo +${breakdown.speedBonus}`);
-        if (breakdown.streakBonus > 0) parts.push(`Serie +${breakdown.streakBonus}`);
+        const parts = [t("ranked.pointsAdded", { points: breakdown.total })];
+        if (breakdown.speedBonus > 0) parts.push(t("ranked.speedAdded", { points: breakdown.speedBonus }));
+        if (breakdown.streakBonus > 0) parts.push(t("ranked.streakAdded", { points: breakdown.streakBonus }));
 
+        const flagSuffix = cardId ? t("ranked.flaggedSuffix") : "";
         const message = correct
-          ? `✓ Richtig · ${parts.join(" · ")}`
+          ? t("ranked.correctMsg", { details: parts.join(" · ") })
           : timedOut
-            ? `✗ Zeit abgelaufen${cardId ? " · Karte zur Wiederholung vorgemerkt" : ""}`
-            : `✗ Falsch${cardId ? " · Karte zur Wiederholung vorgemerkt" : ""}`;
+            ? `${t("ranked.timeoutMsg")}${flagSuffix}`
+            : `${t("ranked.wrongMsg")}${flagSuffix}`;
 
-        const nextBtn = withKey(button("Weiter", advance, "primaer"), "Enter");
+        const nextBtn = withKey(button(t("common.next"), advance, "primaer"), "Enter");
         feedback.replaceChildren(
           element("p", message, correct ? "richtig" : "fehler"),
           element("div", [nextBtn], "knoepfe"),
@@ -256,15 +269,15 @@ export function showRanked(folder: Folder, back: () => void): void {
           if (resolved) return;
           answerBox.hidden = false;
           controls.replaceChildren(
-            withKey(button("Nicht gewusst", () => {
+            withKey(button(t("ranked.notKnown"), () => {
               finishQuestion(false, false, item.prompt, item.answer, item.cardId);
             }, "nicht-gewusst"), "1"),
-            withKey(button("Gewusst", () => {
+            withKey(button(t("ranked.known"), () => {
               finishQuestion(true, false, item.prompt, item.answer, item.cardId);
             }, "gewusst"), "2"),
           );
         };
-        controls.append(withKey(button("Antwort zeigen", reveal, "primaer"), " "));
+        controls.append(withKey(button(t("cards.showAnswer"), reveal, "primaer"), " "));
         onTimeout = () => {
           answerBox.hidden = false;
           controls.replaceChildren();
@@ -277,7 +290,7 @@ export function showRanked(folder: Folder, back: () => void): void {
           ? q.answer
           : q.correct.map((i) => q.options[i]).join(", ");
         const { fields, read, lock } = quizFields(q);
-        const submit = element("button", "Antworten", "primaer");
+        const submit = element("button", t("common.answer"), "primaer");
         submit.dataset.hint = "Enter";
         const form = element("form", [...fields, element("div", [submit], "knoepfe")]);
         form.addEventListener("submit", (event) => {
@@ -308,7 +321,7 @@ export function showRanked(folder: Folder, back: () => void): void {
 
       showPage([
         element("div", [
-          element("p", place, "ort"),
+          element("p", place(), "ort"),
           hud,
           timeBar,
           body,
@@ -338,67 +351,74 @@ export function showRanked(folder: Folder, back: () => void): void {
     const saved = saveRankedRun(scopeKey, score, maxScore, bestStreak, wrongCardIds);
     const percent = maxScore > 0 ? Math.round((score / maxScore) * 100) : 0;
 
-    const recordHint = saved.isNewBest && saved.previousBest > 0
-      ? `Neuer Bestwert! (+${score - saved.previousBest} Punkte über deinem bisherigen Rekord)`
-      : saved.isNewBest && score > 0
-        ? "Erster Bestwert gespeichert!"
-        : `Dein Bestwert liegt bei ${saved.record.bestScore} Punkten.`;
+    const renderResult = () => {
+      const rankLabel = t(RANK_KEYS[saved.rank.id]);
+      const recordHint = saved.isNewBest && saved.previousBest > 0
+        ? t("ranked.newBest", { diff: score - saved.previousBest })
+        : saved.isNewBest && score > 0
+          ? t("ranked.firstBest")
+          : t("ranked.keepBest", { score: saved.record.bestScore });
 
-    const nextRankNote = saved.rank.nextLabel && saved.rank.nextMinPercent !== null
-      ? `Nächster Rang: ${saved.rank.nextLabel} (ab ${Math.ceil((saved.rank.nextMinPercent / 100) * maxScore)} Punkten).`
-      : "Höchster Rang erreicht!";
+      const nextRankName = saved.rank.nextLabel
+        ? t(NEXT_RANK_KEYS[saved.rank.nextLabel] ?? "rank.bronze")
+        : null;
+      const nextRankNote = nextRankName && saved.rank.nextMinPercent !== null
+        ? t("ranked.nextRank", { rank: nextRankName, points: Math.ceil((saved.rank.nextMinPercent / 100) * maxScore) })
+        : t("ranked.topRank");
 
-    const summary = element("section", [
-      element("div", [
-        rankBadge(saved.rank),
-        element("span", `${score} Punkte (${percent} %)`, "ranked-bestwert"),
-      ], "ranked-kopf"),
-      element("p", recordHint, saved.isNewBest ? "richtig" : "hinweis"),
-      element("p", nextRankNote, "hinweis"),
-      element("div", [
-        statBox(`${correctCount} / ${rows.length}`, "Richtig"),
-        statBox(String(bestStreak), "Beste Serie"),
-        statBox(`+${speedTotal}`, "Tempo-Bonus"),
-        statBox(`+${streakTotal}`, "Serien-Bonus"),
-      ], "werte"),
-    ], "bereich");
+      const summary = element("section", [
+        element("div", [
+          rankBadge(saved.rank),
+          element("span", t("ranked.bestScoreLine", { score, percent }), "ranked-bestwert"),
+        ], "ranked-kopf"),
+        element("p", recordHint, saved.isNewBest ? "richtig" : "hinweis"),
+        element("p", nextRankNote, "hinweis"),
+        element("div", [
+          statBox(`${correctCount} / ${rows.length}`, t("cloze.statCorrect")),
+          statBox(String(bestStreak), t("ranked.statStreak")),
+          statBox(`+${speedTotal}`, t("ranked.statSpeed")),
+          statBox(`+${streakTotal}`, t("ranked.statStreakBonus")),
+        ], "werte"),
+      ], "bereich");
 
-    const flaggedBox = wrongCardIds.length > 0
-      ? [element("section", [
-          element("h2", "Zur Wiederholung vorgemerkt"),
-          element("p",
-            wrongCardIds.length === 1
-              ? "1 Karte wurde falsch beantwortet oder lief ab und erscheint jetzt beim normalen Lernen ganz vorne."
-              : `${wrongCardIds.length} Karten wurden falsch beantwortet oder liefen ab und erscheinen jetzt beim normalen Lernen ganz vorne.`,
-            "hinweis"),
-          element("div", [
-            button("Vorgemerkte Karten jetzt lernen", () => void showCards(folder, back), "primaer"),
-          ], "knoepfe"),
-        ], "bereich")]
-      : [];
+      const flaggedBox = wrongCardIds.length > 0
+        ? [element("section", [
+            element("h2", t("ranked.flaggedTitle")),
+            element("p",
+              wrongCardIds.length === 1
+                ? t("ranked.flaggedDescOne")
+                : t("ranked.flaggedDescMany", { count: wrongCardIds.length }),
+              "hinweis"),
+            element("div", [
+              button(t("ranked.learnFlagged"), () => void showCards(folder, back), "primaer"),
+            ], "knoepfe"),
+          ], "bereich")]
+        : [];
 
-    const again = button("Nochmal spielen", () => {
-      const questions = chosenSource === "cards"
-        ? buildCardQuestions(cards)
-        : buildQuizQuestions(quiz);
-      run(questions, chosenLimit);
-    }, "primaer");
+      const again = button(t("ranked.playAgain"), () => {
+        const questions = chosenSource === "cards"
+          ? buildCardQuestions(cards)
+          : buildQuizQuestions(quiz);
+        run(questions, chosenLimit);
+      }, "primaer");
 
-    showPage([
-      pageTitle(place, `${saved.rank.label} · ${score} Punkte`),
-      summary,
-      ...flaggedBox,
-      element("div", [again, button("Einstellungen", showSetup)], "knoepfe"),
-      element("ol", rows.map(resultRow), "auswertung"),
-    ], back);
-    again.focus({ preventScroll: true });
+      showPage([
+        pageTitle(place(), t("ranked.resultTitle", { rank: rankLabel, score })),
+        summary,
+        ...flaggedBox,
+        element("div", [again, button(t("nav.settings"), showSetup)], "knoepfe"),
+        element("ol", rows.map(resultRow), "auswertung"),
+      ], back, undefined, { rerender: renderResult });
+      again.focus({ preventScroll: true });
+    };
+    renderResult();
   }
 
   showSetup();
 }
 
 function rankBadge(rank: RankInfo): HTMLElement {
-  return element("span", rank.label, `rang-abzeichen rang-${rank.id}`);
+  return element("span", t(RANK_KEYS[rank.id]), `rang-abzeichen rang-${rank.id}`);
 }
 
 function statBox(value: string, label: string): HTMLElement {
@@ -407,14 +427,14 @@ function statBox(value: string, label: string): HTMLElement {
 
 function resultRow(row: RunRow): HTMLElement {
   const statusText = row.correct
-    ? `✓ Richtig (+${row.points} Pkt.)`
+    ? t("ranked.rowCorrect", { points: row.points })
     : row.timedOut
-      ? "✗ Zeit abgelaufen"
-      : "✗ Falsch";
+      ? t("ranked.timeoutMsg")
+      : t("ranked.wrongMsg");
   return element("li", [
     richText(row.prompt),
     element("p", statusText, row.correct ? "richtig" : "fehler"),
-    element("p", "Richtige Antwort:"),
+    element("p", t("common.correctAnswer")),
     richText(row.answerText),
   ]);
 }
@@ -427,7 +447,7 @@ function quizFields(question: QuizQuestion): {
   if (question.type === "typing") {
     const input = element("input", "", "antwort");
     input.type = "text";
-    input.ariaLabel = "Antwort";
+    input.ariaLabel = t("common.answerLabel");
     input.autocomplete = "off";
     input.spellcheck = false;
     input.setAttribute("autocapitalize", "off");
@@ -453,7 +473,7 @@ function choiceQuizFields(question: ChoiceQuestion): {
   });
   return {
     fields: [
-      element("p", "Eine oder mehrere Antworten sind richtig."),
+      element("p", t("quiz.choiceHint")),
       ...question.options.map((option, i) => element("label", [boxes[i], richText(option)], "option")),
     ],
     read: () => boxes.flatMap((box, i) => (box.checked ? [i] : [])),

@@ -15,7 +15,7 @@ export interface Preferences {
   examDates: Record<string, string>;
   /** FSRS-Ziel-Behaltensquote (empfohlen 85–90 %; Standard 90 %). */
   targetRetention: TargetRetention;
-  /** Active-Recall-Schreibmodus bei Karteikarten (Antwort vor dem Aufdecken eintippen). */
+  /** Active-Recall-Schreibmodus bei Lernkarten (Antwort vor dem Aufdecken eintippen). */
   activeRecallTyping: boolean;
   /** Gewähltes Pomodoro-Profil. */
   pomodoroPreset: PomodoroPresetId;

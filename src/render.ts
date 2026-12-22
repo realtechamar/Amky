@@ -1,6 +1,7 @@
 // Zeigt Kartentexte mit Code, Formeln und Bildern an.
 // highlight.js und katex werden erst geladen, wenn wirklich ein Codeblock oder eine Formel vorkommt (spart RAM & Startzeit).
 import { element } from "./dom.ts";
+import { t } from "./i18n.ts";
 import { readMedia } from "./storage.ts";
 import { tokenize, type Token } from "./text.ts";
 
@@ -72,7 +73,7 @@ function image(path: string, alt: string): HTMLElement {
       node.src = url;
       frame.append(node);
     },
-    () => frame.append(element("span", `Bild fehlt: ${path}`, "fehler")),
+    () => frame.append(element("span", t("err.imageMissing", { path }), "fehler")),
   );
   return frame;
 }

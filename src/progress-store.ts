@@ -1,4 +1,5 @@
 // Fortschritt lesen und ändern, für alle Lernmethoden gemeinsam
+import { t } from "./i18n.ts";
 import {
   applyResets,
   emptyProgress,
@@ -19,12 +20,12 @@ async function load(): Promise<{ own: Progress; others: Progress[]; warnings: st
   const [json, files] = await loadProgress();
   const own = json === null ? emptyProgress() : parseProgress(json);
   // Nicht überschreiben: Vielleicht lässt sich die Datei noch retten.
-  if (!own) throw "Die Fortschrittsdatei dieses Geräts ist beschädigt (Ordner „fortschritt“).";
+  if (!own) throw t("err.progressCorrupt");
   const others: Progress[] = [];
   const warnings: string[] = [];
   for (const [path, text] of files) {
     const other = text === null ? null : parseProgress(text);
-    if (!other) warnings.push(`Fortschritt nicht lesbar: ${path}`);
+    if (!other) warnings.push(t("err.progressUnreadable", { path }));
     // Konfliktkopien von Syncthing enthalten dieselben Tage noch einmal.
     else others.push(path.includes(".sync-conflict-") ? { ...other, days: {} } : other);
   }

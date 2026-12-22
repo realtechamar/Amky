@@ -1,8 +1,9 @@
 // Export-Ansicht: lernapp-v1-ZIP (optional mit Audio) und Anki-CSV (Semikolon, UTF-8)
 import { strToU8 } from "fflate";
-import { button, element, pageTitle, plural } from "./dom.ts";
+import { button, element, pageTitle } from "./dom.ts";
 import { buildExportZip, exportAnkiCsv, exportFilename, markExportDone } from "./export.ts";
 import type { Chapter } from "./format.ts";
+import { t, tPlural } from "./i18n.ts";
 import { mediaPaths } from "./library.ts";
 import { showPage } from "./shell.ts";
 import { readMedia, saveExportFile } from "./storage.ts";
@@ -24,9 +25,9 @@ export function showExport(chapters: Chapter[], scopeLabel: string, back: () => 
   includeAudio.type = "checkbox";
   includeAudio.disabled = audioPaths.length === 0;
 
-  const zipBtn = button("Als Amky-ZIP exportieren", async () => {
+  const zipBtn = button(t("export.zipBtn"), async () => {
     zipBtn.disabled = csvBtn.disabled = true;
-    showStatus("ZIP wird erstellt …");
+    showStatus(t("export.zipCreating"));
     try {
       const media: Record<string, Uint8Array> = {};
       const missing: string[] = [];
@@ -42,10 +43,12 @@ export function showExport(chapters: Chapter[], scopeLabel: string, back: () => 
       const fileName = exportFilename(scopeLabel, "zip");
       const saved = await saveExportFile(fileName, zip, "application/zip");
       markExportDone();
-      const note = missing.length > 0 ? ` (${plural(missing.length, "Mediendatei", "Mediendateien")} fehlten)` : "";
-      showStatus(saved ? `Gespeichert: ${saved}${note}` : `Export bereitgestellt (${fileName})${note}.`);
+      const note = missing.length > 0
+        ? t("export.missingMedia", { count: tPlural(missing.length, "unit.mediaFile.one", "unit.mediaFile.many") })
+        : "";
+      showStatus(saved ? t("export.saved", { path: saved, note }) : t("export.ready", { file: fileName, note }));
     } catch (error) {
-      showStatus(`Export fehlgeschlagen: ${error}`, true);
+      showStatus(t("export.failed", { error: String(error) }), true);
     } finally {
       zipBtn.disabled = chapters.length === 0;
       csvBtn.disabled = cardCount === 0;
@@ -53,17 +56,17 @@ export function showExport(chapters: Chapter[], scopeLabel: string, back: () => 
   }, "primaer");
   zipBtn.disabled = chapters.length === 0;
 
-  const csvBtn = button("Als Anki-CSV exportieren", async () => {
+  const csvBtn = button(t("export.csvBtn"), async () => {
     zipBtn.disabled = csvBtn.disabled = true;
-    showStatus("CSV wird erstellt …");
+    showStatus(t("export.csvCreating"));
     try {
       const csv = exportAnkiCsv(chapters);
       const fileName = exportFilename(scopeLabel, "csv");
       const saved = await saveExportFile(fileName, strToU8(csv), "text/csv;charset=utf-8");
       markExportDone();
-      showStatus(saved ? `Gespeichert: ${saved}` : `Export bereitgestellt (${fileName}).`);
+      showStatus(saved ? t("export.saved", { path: saved, note: "" }) : t("export.ready", { file: fileName, note: "" }));
     } catch (error) {
-      showStatus(`Export fehlgeschlagen: ${error}`, true);
+      showStatus(t("export.failed", { error: String(error) }), true);
     } finally {
       zipBtn.disabled = chapters.length === 0;
       csvBtn.disabled = cardCount === 0;
@@ -72,37 +75,33 @@ export function showExport(chapters: Chapter[], scopeLabel: string, back: () => 
   csvBtn.disabled = cardCount === 0;
 
   const summary = [
-    plural(chapters.length, "Kapitel", "Kapitel"),
-    plural(cardCount, "Karte", "Karten"),
-    plural(quizCount, "Quizfrage", "Quizfragen"),
-    ...(audioPaths.length > 0 ? [plural(audioPaths.length, "Audio", "Audios")] : []),
+    tPlural(chapters.length, "unit.chapter.one", "unit.chapter.many"),
+    tPlural(cardCount, "unit.card.one", "unit.card.many"),
+    tPlural(quizCount, "unit.quiz.one", "unit.quiz.many"),
+    ...(audioPaths.length > 0 ? [tPlural(audioPaths.length, "unit.audio.one", "unit.audio.many")] : []),
   ].join(" · ");
 
   showPage([
-    pageTitle(`Export · ${scopeLabel}`, "Lerninhalte exportieren", summary),
+    pageTitle(t("export.place", { scope: scopeLabel }), t("export.title"), summary),
     element("div", [
       element("section", [
-        element("h2", "Amky-ZIP (lernapp-v1)"),
-        element("p",
-          "Enthält alle gewählten Kapitel als JSON-Dateien (und verknüpfte Bilder). Lässt sich direkt wieder in Amky importieren.",
-          "hinweis"),
+        element("h2", t("export.zipHeading")),
+        element("p", t("export.zipDesc"), "hinweis"),
         element("label", [
           includeAudio,
           audioPaths.length > 0
-            ? `Audio-Dateien einschliessen (${plural(audioPaths.length, "Datei", "Dateien")})`
-            : "Keine Audio-Dateien vorhanden",
+            ? t("export.includeAudio", { count: tPlural(audioPaths.length, "unit.file.one", "unit.file.many") })
+            : t("export.noAudio"),
         ], "option"),
         element("div", [zipBtn], "knoepfe"),
       ], "bereich"),
       element("section", [
-        element("h2", "Anki-CSV"),
-        element("p",
-          "Alle Lernkarten als UTF-8-CSV (Vorderseite;Rückseite, Semikolon-getrennt). Direkt in Anki importierbar.",
-          "hinweis"),
+        element("h2", t("export.csvHeading")),
+        element("p", t("export.csvDesc"), "hinweis"),
         element("div", [csvBtn], "knoepfe"),
       ], "bereich"),
     ], "bereiche"),
     status,
-  ], back);
+  ], back, undefined, { rerender: () => showExport(chapters, scopeLabel, back) });
   if (!zipBtn.disabled) zipBtn.focus();
 }
