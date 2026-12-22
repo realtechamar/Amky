@@ -9,6 +9,7 @@
     deb: BASE + "Amky-Linux-Debian-Ubuntu.deb",
     arch: BASE + "Amky-Linux-Arch.pkg.tar.zst",
     appimage: BASE + "Amky-Linux.AppImage",
+    ios: "./app/",
   };
 
   var COMMANDS = {
@@ -31,8 +32,11 @@
       dlWindows: "Amky für Windows herunterladen",
       dlAndroid: "Amky für Android herunterladen (APK)",
       dlLinuxHint: "Wähle das passende Paket für dein Linux-System:",
-      iosComing: "iPhone / iPad: Folgt bald",
-      iosNote: "Die iPhone-Version erscheint bald direkt für Safari und den Home-Bildschirm.",
+      dlIos: "Amky auf dem iPhone öffnen",
+      iosStep1: "1. In Safari öffnen.",
+      iosStep2: "2. Auf Teilen tippen.",
+      iosStep3: "3. «Zum Home-Bildschirm» wählen.",
+      iosNote: "Hinweis: Öffne Amky danach immer über das Symbol auf dem Home-Bildschirm – der Speicher im Safari-Tab ist davon getrennt.",
       winHint: "Windows warnt: Weitere Informationen > Trotzdem ausführen",
       androidHint: "Installation aus dieser Quelle erlauben",
       qrLabel: "QR-Code für Android-APK scannen",
@@ -51,7 +55,7 @@
       copyBtn: "Kopieren",
       copiedBtn: "Kopiert",
       iosTitle: "iPhone / iPad",
-      iosSoonBadge: "Folgt bald",
+      iosDesc: "Läuft direkt in Safari als Offline-Web-App auf dem Home-Bildschirm.",
       feat1Title: "Lernkarten, Quiz & mehr",
       feat1Body: "FSRS-6-Wiederholung, Active Recall, Prüfungsmodus, Tippen, Memory, Lückentext, Pomodoro und Audio.",
       feat2Title: "Deutsch & Englisch",
@@ -75,8 +79,11 @@
       dlWindows: "Download Amky for Windows",
       dlAndroid: "Download Amky for Android (APK)",
       dlLinuxHint: "Pick the right package for your Linux distribution:",
-      iosComing: "iPhone / iPad: Coming soon",
-      iosNote: "The iPhone version is coming soon directly for Safari and the Home Screen.",
+      dlIos: "Open Amky on iPhone",
+      iosStep1: "1. Open in Safari.",
+      iosStep2: "2. Tap Share.",
+      iosStep3: "3. Choose “Add to Home Screen”.",
+      iosNote: "Note: Always open Amky from the Home Screen icon afterwards – storage in a Safari tab is separate.",
       winHint: "Windows warning: More info > Run anyway",
       androidHint: "Allow installation from this source",
       qrLabel: "Scan QR code for Android APK",
@@ -95,7 +102,7 @@
       copyBtn: "Copy",
       copiedBtn: "Copied",
       iosTitle: "iPhone / iPad",
-      iosSoonBadge: "Coming soon",
+      iosDesc: "Runs offline directly from Safari and your Home Screen.",
       feat1Title: "Flashcards, quizzes & more",
       feat1Body: "FSRS-6 spaced repetition, Active Recall, exam mode, typing, Memory, cloze, Pomodoro, and audio.",
       feat2Title: "German & English",
@@ -137,6 +144,57 @@
     if (className) node.className = className;
     if (text !== undefined) node.textContent = text;
     return node;
+  }
+
+  function svgEl(tag, attrs) {
+    var node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    Object.keys(attrs).forEach(function (k) { node.setAttribute(k, attrs[k]); });
+    return node;
+  }
+
+  function iosStepIcon(kind) {
+    var svg = svgEl("svg", {
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "2",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      "aria-hidden": "true",
+      class: "ios-symbol",
+    });
+    if (kind === "safari") {
+      svg.appendChild(svgEl("circle", { cx: "12", cy: "12", r: "9" }));
+      svg.appendChild(svgEl("polygon", { points: "15.5,8.5 13.4,13.4 8.5,15.5 10.6,10.6", fill: "currentColor", stroke: "none" }));
+    } else if (kind === "share") {
+      svg.appendChild(svgEl("path", { d: "M12 3v12" }));
+      svg.appendChild(svgEl("path", { d: "M8 7l4-4 4 4" }));
+      svg.appendChild(svgEl("path", { d: "M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" }));
+    } else {
+      svg.appendChild(svgEl("rect", { x: "3", y: "3", width: "18", height: "18", rx: "4" }));
+      svg.appendChild(svgEl("path", { d: "M12 8v8" }));
+      svg.appendChild(svgEl("path", { d: "M8 12h8" }));
+    }
+    return svg;
+  }
+
+  function buildIosGuide(dict) {
+    var frag = document.createDocumentFragment();
+    var list = el("ol", "ios-schritte");
+    var steps = [
+      { icon: "safari", text: dict.iosStep1 },
+      { icon: "share", text: dict.iosStep2 },
+      { icon: "home", text: dict.iosStep3 },
+    ];
+    steps.forEach(function (step) {
+      var li = el("li", "ios-schritt");
+      li.appendChild(iosStepIcon(step.icon));
+      li.appendChild(el("span", "", step.text));
+      list.appendChild(li);
+    });
+    frag.appendChild(list);
+    frag.appendChild(el("div", "hinweis-kasten", dict.iosNote));
+    return frag;
   }
 
   function buildLinuxList(dict) {
@@ -216,9 +274,10 @@
         primary.appendChild(el("p", "system-hinweis", dict.dlLinuxHint));
         primary.appendChild(buildLinuxList(dict));
       } else if (os === "ios") {
-        var iosBtn = el("span", "haupt-download bald", dict.iosComing);
+        var iosBtn = el("a", "haupt-download", dict.dlIos);
+        iosBtn.href = FILES.ios;
         primary.appendChild(iosBtn);
-        primary.appendChild(el("div", "hinweis-kasten", dict.iosNote));
+        primary.appendChild(buildIosGuide(dict));
       } else {
         var fallback = el("a", "haupt-download", dict.otherSystems);
         fallback.href = "#andere-systeme";
@@ -269,12 +328,15 @@
       }
 
       if (os !== "ios") {
-        var iCard = el("article", "system-karte");
+        var iCard = el("article", "system-karte voll");
         iCard.appendChild(el("h3", "", dict.iosTitle));
-        iCard.appendChild(el("p", "system-hinweis", dict.iosNote));
+        iCard.appendChild(el("p", "system-hinweis", dict.iosDesc));
         var iAct = el("div", "system-aktionen");
-        iAct.appendChild(el("span", "bald-chip", dict.iosSoonBadge));
+        var iLink = el("a", "knopf-sekundaer", dict.dlIos);
+        iLink.href = FILES.ios;
+        iAct.appendChild(iLink);
         iCard.appendChild(iAct);
+        iCard.appendChild(buildIosGuide(dict));
         otherGrid.appendChild(iCard);
       }
 

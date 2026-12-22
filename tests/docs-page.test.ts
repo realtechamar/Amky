@@ -81,7 +81,7 @@ test("lokaler QR-Generator erzeugt gültigen ISO-18004-QR-Code mit fehlerfreien 
   }
 });
 
-test("Download-Seite in docs/ hat strenge CSP, keine externen Skripte, feste Release-Links und kein /app-Link", () => {
+test("Download-Seite in docs/ hat strenge CSP, keine externen Skripte, feste Release-Links, iPhone-Link auf ./app/ und Meta-CSP in docs/app", () => {
   const html = readFileSync("docs/index.html", "utf8");
   const js = readFileSync("docs/app.js", "utf8");
   const css = readFileSync("docs/styles.css", "utf8");
@@ -90,7 +90,7 @@ test("Download-Seite in docs/ hat strenge CSP, keine externen Skripte, feste Rel
   assert.match(html, /http-equiv="Content-Security-Policy"/);
   assert.match(html, /default-src 'self'; script-src 'self'; style-src 'self'/);
   assert.doesNotMatch(html, /unsafe-inline|unsafe-eval|https?:\/\/[^"'\s]*(cdn|google|fonts|qrserver|chart\.googleapis)/i);
-  assert.doesNotMatch(js, /https?:\/\/(?!github\.com\/realtechamar\/Amky)/i);
+  assert.doesNotMatch(js, /https?:\/\/(?!github\.com\/realtechamar\/Amky|www\.w3\.org\/2000\/svg)/i);
   assert.doesNotMatch(css, /https?:\/\//i);
 
   // Alle 5 festen Release-Dateinamen verlinkt auf releases/latest/download/
@@ -99,23 +99,45 @@ test("Download-Seite in docs/ hat strenge CSP, keine externen Skripte, feste Rel
     assert.ok(js.includes(name), `JS-Link fehlt: ${name}`);
   }
 
-  // Deutsch + Englisch Umschalter, Hinweise, Lizenz GPL-3.0, kein Link auf /app, kein Eszett, kein Karteikarten
+  // Deutsch + Englisch Umschalter, Hinweise, Lizenz GPL-3.0, iPhone-Link auf ./app/ mit 3 Schritten, kein Eszett, kein Karteikarten
   assert.match(html, /id="lang-de"/);
   assert.match(html, /id="lang-en"/);
   assert.match(html, /GPL-3\.0/);
   assert.match(html, /https:\/\/github\.com\/realtechamar\/Amky/);
   assert.match(html, /Weitere Informationen &gt; Trotzdem ausführen/);
   assert.match(html, /Installation aus dieser Quelle erlauben/);
-  assert.match(html, /Folgt bald/);
-  assert.doesNotMatch(html, /href="[^"]*\/app\b|href="\.\/app\b/i);
-  assert.doesNotMatch(js, /["'`]\.?\/app\b/i);
-  assert.doesNotMatch(html + js, /ß|Karteikart/i);
+  assert.match(html, /href="\.\/app\/"/);
+  assert.match(html, /Amky auf dem iPhone öffnen/);
+  assert.match(html, /1\. In Safari öffnen\./);
+  assert.match(html, /2\. Auf Teilen tippen\./);
+  assert.match(html, /3\. «Zum Home-Bildschirm» wählen\./);
+  assert.match(html, /Safari-Tab ist davon getrennt/);
+  assert.match(js, /ios:\s*"\.\/app\/"/);
+  assert.match(js, /Amky auf dem iPhone öffnen/);
+  assert.match(js, /Open Amky on iPhone/);
+  assert.match(js, /1\. Open in Safari\./);
+  assert.match(js, /2\. Tap Share\./);
+  assert.match(js, /Choose “Add to Home Screen”\./);
+  assert.doesNotMatch(html + js, /Folgt bald|Coming soon|ß|Karteikart/i);
 
-  // Vorbereitete PWA unter docs/app/ existiert (noch nicht verlinkt)
+  // GitHub-Pages-PWA unter docs/app/ existiert und hat PWA_CSP als meta-Tag ohne frame-ancestors
   assert.equal(existsSync("docs/.nojekyll"), true);
   assert.equal(existsSync("docs/app/index.html"), true);
   assert.equal(existsSync("docs/app/sw.js"), true);
   assert.equal(existsSync("docs/app/manifest.webmanifest"), true);
+
+  const appHtml = readFileSync("docs/app/index.html", "utf8");
+  const cspMatch = appHtml.match(/<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"\s*\/?>/i);
+  assert.ok(cspMatch, "docs/app/index.html fehlt Content-Security-Policy meta-Tag");
+  const appCsp = cspMatch[1];
+  assert.match(appCsp, /default-src 'self'/);
+  assert.match(appCsp, /script-src 'self'/);
+  assert.match(appCsp, /style-src 'self' 'unsafe-inline'/);
+  assert.match(appCsp, /img-src 'self' blob:/);
+  assert.match(appCsp, /media-src 'self' blob:/);
+  assert.match(appCsp, /font-src 'self'/);
+  assert.match(appCsp, /frame-src 'self' blob:/);
+  assert.doesNotMatch(appCsp, /frame-ancestors/i);
 });
 
 test("release.yml verwendet die fünf festen Dateinamen ohne Versionsnummer und nur Lernkarten", () => {

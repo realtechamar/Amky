@@ -389,6 +389,35 @@ button:focus-visible {
   border: 1px solid var(--linie);
 }
 
+/* iPhone-Anleitung (3 Schritte mit lokalen SVG-Symbolen) */
+.ios-schritte {
+  list-style: none;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.ios-schritt {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.7rem;
+  background: var(--flaeche);
+  border: 1px solid var(--linie);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.ios-symbol {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex-shrink: 0;
+  color: var(--ring);
+}
+
 /* Kurz-Merkmale */
 .vorteile {
   margin-top: 2.25rem;

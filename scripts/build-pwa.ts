@@ -22,6 +22,24 @@ export const PWA_CSP = [
   "frame-ancestors 'none'",
 ].join("; ");
 
+/** PWA-CSP für ein HTML-meta-Tag (ohne frame-ancestors, das dort laut Spezifikation nicht gilt). */
+export function buildMetaCsp(csp = PWA_CSP): string {
+  return csp
+    .split(";")
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0 && !/^frame-ancestors\b/i.test(part))
+    .join("; ");
+}
+
+/** Setzt die PWA-CSP als meta-Tag direkt nach dem charset-Tag in eine HTML-Datei ein. */
+export function injectMetaCsp(html: string, csp = buildMetaCsp()): string {
+  const metaTag = `<meta http-equiv="Content-Security-Policy" content="${csp}" />`;
+  if (/<meta\s+http-equiv=["']Content-Security-Policy["'][^>]*>/i.test(html)) {
+    return html.replace(/<meta\s+http-equiv=["']Content-Security-Policy["'][^>]*>/i, metaTag);
+  }
+  return html.replace(/(<meta\s+charset=["']UTF-8["']\s*\/?>)/i, `$1\n    ${metaTag}`);
+}
+
 export function buildCloudflareHeaders(): string {
   return [
     "/*",

@@ -13,7 +13,7 @@ Kostenlose Offline-Lern-App für Lernkarten (FSRS-6 & Active Recall), Quiz, Prü
 - **Linux (Ubuntu / Debian):** `sudo apt install ./Amky-Linux-Debian-Ubuntu.deb`
 - **Linux (Arch / CachyOS):** `sudo pacman -U ./Amky-Linux-Arch.pkg.tar.zst`
 - **Linux (alle Systeme):** `chmod +x Amky-Linux.AppImage && ./Amky-Linux.AppImage`
-- **iPhone / iPad:** folgt später.
+- **iPhone / iPad:** Direkt in Safari öffnen unter **[realtechamar.github.io/Amky/app/](https://realtechamar.github.io/Amky/app/)** → **Teilen** → **«Zum Home-Bildschirm»** (Amky danach immer über das Symbol auf dem Home-Bildschirm öffnen, weil der Speicher im Safari-Tab getrennt ist).
 
 ## Kurzüberblick
 
@@ -32,6 +32,7 @@ npm run tauri dev              # Desktop-App im Entwicklungsmodus starten
 npm test                       # Frontend- und Logik-Tests
 cd src-tauri && cargo test     # Rust-Tests
 npm run build                  # Web-Build nach dist/
+npm run build:docs-app         # GitHub-Pages-PWA nach docs/app/ bauen (inkl. Meta-CSP)
 ```
 
 ## Lizenz

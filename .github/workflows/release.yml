@@ -385,7 +385,7 @@ jobs:
           - **Arch / CachyOS:** \`sudo pacman -U ./Amky-Linux-Arch.pkg.tar.zst\`
           - **Alle Linux-Systeme (AppImage):** \`chmod +x Amky-Linux.AppImage && ./Amky-Linux.AppImage\`
           - **Android:** \`Amky-Android.apk\` installieren.
-          - **iPhone / iPad:** Folgt bald.
+          - **iPhone / iPad:** In Safari unter https://realtechamar.github.io/Amky/app/ öffnen → Teilen → «Zum Home-Bildschirm» (danach immer über das Symbol öffnen, weil der Speicher im Safari-Tab getrennt ist).
 
           ### Bekanntes
           - **Windows SmartScreen:** Bei Warnung «Weitere Informationen → Trotzdem ausführen» wählen.
