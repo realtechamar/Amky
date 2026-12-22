@@ -19,19 +19,16 @@ test("buildCloudflareHeaders enthält passende PWA-CSP und alle Pflicht-Sicherhe
   assert.match(headers, /\/sw\.js[\s\S]*Cache-Control:\s*no-cache/);
 });
 
-test("findPrivateLessonFiles erlaubt öffentliche Beispielthemen und meldet private Dateien in lerninhalte/", () => {
+test("findPrivateLessonFiles erlaubt nur Anleitung/Systemdateien und meldet private Dateien in lerninhalte/", () => {
   assert.deepEqual(
     findPrivateLessonFiles([
       "ANLEITUNG.md",
       ".gitkeep",
-      "codesys-guide.json",
-      "algebra-regeln.json",
-      "linux-bash-guide.json",
     ]),
     [],
   );
   assert.deepEqual(
-    findPrivateLessonFiles(["ANLEITUNG.md", "codesys-guide.json", "privat/mathe.json", "privat/ton.mp3"]),
+    findPrivateLessonFiles(["ANLEITUNG.md", "privat/mathe.json", "privat/ton.mp3"]),
     ["privat/mathe.json", "privat/ton.mp3"],
   );
 });

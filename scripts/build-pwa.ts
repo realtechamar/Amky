@@ -37,12 +37,8 @@ export function buildCloudflareHeaders(): string {
   ].join("\n");
 }
 
-/** Öffentliche, selbst geschriebene Beispielthemen, die auch in der PWA mitgeliefert werden dürfen. */
-export const PUBLIC_EXAMPLE_LESSONS = new Set([
-  "codesys-guide.json",
-  "algebra-regeln.json",
-  "linux-bash-guide.json",
-]);
+/** Öffentliche Dateien in lerninhalte/ (keine nötig, da vorinstallierte Themen in src/vorinstalliert/ liegen). */
+export const PUBLIC_EXAMPLE_LESSONS = new Set<string>();
 
 /** Findet Dateien in lerninhalte/, die keine Anleitung, kein öffentliches Beispiel und keine Systemdatei sind. */
 export function findPrivateLessonFiles(relativePaths: readonly string[]): string[] {

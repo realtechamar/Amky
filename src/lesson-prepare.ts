@@ -87,4 +87,46 @@ export function prepareLessons(files: Record<string, string>, mediaFiles: string
   return { lessons, errors, warnings };
 }
 
+export const PREINSTALLED_FOLDER = "Vorinstalliert";
+
+/** Ordnet ein vorinstalliertes Kapitel für den Import in den Ordner „Vorinstalliert“ ein. */
+export function placePreinstalledChapter(chapter: Chapter): Chapter {
+  if (chapter.topic === PREINSTALLED_FOLDER) return chapter;
+  return {
+    ...chapter,
+    topic: PREINSTALLED_FOLDER,
+    subtopic: `${chapter.topic} – ${chapter.subtopic}`,
+  };
+}
+
+/** Prüft die unveränderten Dateien in src/vorinstalliert/ gegen lernapp-v1 und bereitet den Import vor. */
+export function preparePreinstalled(files: Record<string, string>): { lessons: Lesson[]; errors: string[] } {
+  const lessons: Lesson[] = [];
+  const errors: string[] = [];
+
+  for (const [path, text] of Object.entries(files).sort(([a], [b]) => a.localeCompare(b))) {
+    const result = parseChapter(text);
+    if (!result.ok) {
+      errors.push(...result.errors.map((error) => `${path}: ${error}`));
+      continue;
+    }
+    const placed = placePreinstalledChapter(result.chapter);
+    const others = lessons.map((lesson) => lesson.chapter);
+    const same = others.some((other) => samePlace(other, placed));
+    const clash = same ? `Das Kapitel „${formatPath(titles(placed))}“ gibt es doppelt.` : findIdClash(placed, others);
+    if (clash) {
+      errors.push(`${path}: ${clash}`);
+      continue;
+    }
+    lessons.push({
+      path,
+      chapter: placed,
+      json: JSON.stringify(placed, null, 2),
+      media: [],
+    });
+  }
+
+  return { lessons, errors };
+}
+
 export const lessonIdsOf = (lessons: Lesson[]) => new Set(lessons.flatMap(({ chapter }) => allIds(chapter)));

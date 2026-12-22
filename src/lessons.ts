@@ -1,11 +1,60 @@
-// Richtet die mitgelieferten Lerninhalte (Ordner lerninhalte/) im Datenordner ein
+// Richtet vorinstallierte Themen (src/vorinstalliert/) beim ersten Start und optionale Lerninhalte (lerninhalte/) ein
+import type { Chapter } from "./format.ts";
 import { t } from "./i18n.ts";
-import { prepareLessons, lessonIdsOf, type Lesson } from "./lesson-prepare.ts";
+import { prepareLessons, preparePreinstalled, lessonIdsOf, type Lesson } from "./lesson-prepare.ts";
 import { buildLibrary, findIdClash, mediaPaths, titles } from "./library.ts";
 import { getDataDir, listChapters, loadChapter, readMedia, saveChapter, saveMedia } from "./storage.ts";
 
 /** Alle `id`s der mitgelieferten Lerninhalte. Daran erkennt die Startseite „Vorinstalliert“. */
 export let lessonIds: ReadonlySet<string> = new Set();
+
+export interface PreinstalledStore {
+  hasMarker: () => boolean;
+  setMarker: () => void;
+  existingChapters: () => Promise<Chapter[]>;
+  loadChapter: (chapter: Chapter) => Promise<string | null>;
+  saveChapter: (chapter: Chapter, json: string, replace: boolean) => Promise<unknown>;
+}
+
+/**
+ * Importiert die Dateien aus src/vorinstalliert/ beim ersten Start in den Ordner „Vorinstalliert“,
+ * aber nur wenn noch nichts importiert wurde. Überschreibt nie vorhandene Daten und setzt einen Merker,
+ * damit gelöschte Themen nicht wieder auftauchen.
+ */
+export async function importPreinstalledOnce(
+  files: Record<string, string>,
+  store: PreinstalledStore,
+): Promise<{ imported: number; errors: string[]; ids: ReadonlySet<string> }> {
+  const { lessons, errors } = preparePreinstalled(files);
+  const ids = lessonIdsOf(lessons);
+  if (lessons.length === 0 || store.hasMarker()) {
+    return { imported: 0, errors, ids };
+  }
+
+  const existing = await store.existingChapters();
+  if (existing.length > 0) {
+    // Nutzer hat bereits eigene oder importierte Themen: nichts hinzufügen und Merker setzen.
+    store.setMarker();
+    return { imported: 0, errors, ids };
+  }
+
+  let imported = 0;
+  const knownChapters: Chapter[] = [...existing];
+  for (const lesson of lessons) {
+    try {
+      if (findIdClash(lesson.chapter, knownChapters)) continue;
+      const alreadyThere = await store.loadChapter(lesson.chapter);
+      if (alreadyThere !== null) continue;
+      await store.saveChapter(lesson.chapter, lesson.json, false);
+      knownChapters.push(lesson.chapter);
+      imported++;
+    } catch (error) {
+      errors.push(t("err.lessonInstall", { name: lesson.chapter.chapter, error: String(error) }));
+    }
+  }
+  store.setMarker();
+  return { imported, errors, ids };
+}
 
 /**
  * Was mit einer Lerndatei geschieht. `known` ist die Fassung, die dieses Gerät zuletzt kopiert hat:
@@ -25,13 +74,25 @@ export function lessonAction(
  * `onCopy` läuft vor dem Kopieren von Audios und Bildern, das kann dauern.
  */
 export async function installLessons(onCopy: () => void): Promise<string[]> {
-  const { lessonFiles, lessonMedia } = await import("./lesson-files.ts");
-  const { lessons, errors: problems } = prepareLessons(lessonFiles, Object.keys(lessonMedia));
-  lessonIds = lessonIdsOf(lessons);
+  const { preinstalledFiles, lessonFiles, lessonMedia } = await import("./lesson-files.ts");
+  const dataDir = await getDataDir();
+  const markerKey = `amky-vorinstalliert-v1:${dataDir}`;
+
+  const pre = await importPreinstalledOnce(preinstalledFiles, {
+    hasMarker: () => localStorage.getItem(markerKey) === "1",
+    setMarker: () => localStorage.setItem(markerKey, "1"),
+    existingChapters: async () => buildLibrary(await listChapters()).chapters,
+    loadChapter,
+    saveChapter,
+  });
+
+  const { lessons, errors: lessonProblems } = prepareLessons(lessonFiles, Object.keys(lessonMedia));
+  const problems = [...pre.errors, ...lessonProblems];
+  lessonIds = new Set([...pre.ids, ...lessonIdsOf(lessons)]);
   if (lessons.length === 0) return problems;
 
   // Gilt pro Gerät und Datenordner
-  const key = `amky-lektionen:${await getDataDir()}`;
+  const key = `amky-lektionen:${dataDir}`;
   const known: Record<string, string> = JSON.parse(localStorage.getItem(key) ?? "{}");
   const { chapters } = buildLibrary(await listChapters());
 

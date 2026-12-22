@@ -1,4 +1,11 @@
-// Inhalt des Ordners lerninhalte/. Eigenes Modul, damit er nur beim Start geladen wird.
+// Inhalt von src/vorinstalliert/ (Standardthemen beim ersten Start) und lerninhalte/ (optional).
+// Eigenes Modul, damit diese Daten nur beim Start geladen werden.
+export const preinstalledFiles: Record<string, string> = import.meta.glob("/src/vorinstalliert/*.{json,JSON}", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+
 export const lessonFiles: Record<string, string> = import.meta.glob("/lerninhalte/**/*.{json,JSON}", {
   query: "?raw",
   import: "default",

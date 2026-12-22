@@ -3,9 +3,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import katex from "katex";
 import { parseChapter } from "../src/format.ts";
-import { findIdClash } from "../src/library.ts";
-import { prepareLessons } from "../src/lesson-prepare.ts";
-import { lessonAction } from "../src/lessons.ts";
+import { findIdClash, titles } from "../src/library.ts";
+import { PREINSTALLED_FOLDER, prepareLessons, preparePreinstalled } from "../src/lesson-prepare.ts";
+import { importPreinstalledOnce, lessonAction } from "../src/lessons.ts";
 import { tokenize } from "../src/text.ts";
 
 const lesson = (subtopic: string, chapter: string, extra: object = {}) => JSON.stringify({
@@ -60,20 +60,29 @@ test("Lerndateien werden kopiert und korrigiert, aber nie über Änderungen des 
   assert.equal(lessonAction("neu", "fremd", undefined), "keep");
 });
 
-test("vorinstallierte Beispielthemen in lerninhalte/ sind gültig, konfliktfrei und haben gültiges KaTeX", () => {
-  const NOTICE =
-    "Dieses Thema ist als Beispiel vorinstalliert. Du kannst es löschen, wenn du willst. / This is preinstalled as an example, you can delete it if you want.";
-  const files = Object.fromEntries(
-    readdirSync("lerninhalte")
-      .filter((name) => name.endsWith(".json"))
-      .map((name) => [`lerninhalte/${name}`, readFileSync(`lerninhalte/${name}`, "utf8")]),
-  );
-  const { lessons, errors, warnings } = prepareLessons(files, []);
-  assert.deepEqual(errors, []);
-  assert.deepEqual(warnings, []);
+test("vorinstallierte Themen in src/vorinstalliert/ sind gültiges UTF-8 (ohne BOM), gültiges lernapp-v1, konfliktfrei und haben gültiges KaTeX", () => {
+  const dir = "src/vorinstalliert";
+  const names = readdirSync(dir).filter((name) => name.endsWith(".json")).sort();
+  assert.deepEqual(names, [
+    "codesys-grundlagen-einstieg.json",
+    "digitaltechnik-grundlagen-einstieg.json",
+    "mathematik-algebra-regeln.json",
+  ]);
 
-  const topics = lessons.map((l) => l.chapter.topic).sort();
-  assert.deepEqual(topics, ["Algebra-Regeln", "CODESYS-Guide", "Linux-Bash-Guide"]);
+  const files: Record<string, string> = {};
+  for (const name of names) {
+    const buf = readFileSync(`${dir}/${name}`);
+    // UTF-8 ohne BOM
+    assert.ok(!(buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf), `${name} darf kein UTF-8-BOM enthalten`);
+    const text = buf.toString("utf8");
+    const parsed = parseChapter(text);
+    assert.equal(parsed.ok, true, `${name} fehlgeschlagen: ${parsed.ok ? "" : parsed.errors.join("; ")}`);
+    files[`${dir}/${name}`] = text;
+  }
+
+  const { lessons, errors } = preparePreinstalled(files);
+  assert.deepEqual(errors, []);
+  assert.equal(lessons.length, 3);
 
   // Keine ID-Kollision mit testdaten/
   const sampleChapters = readdirSync("testdaten")
@@ -81,60 +90,83 @@ test("vorinstallierte Beispielthemen in lerninhalte/ sind gültig, konfliktfrei 
     .map((name) => parseChapter(readFileSync(`testdaten/${name}`, "utf8")))
     .flatMap((res) => (res.ok ? [res.chapter] : []));
 
-  for (const { chapter } of lessons) {
-    assert.ok(chapter.cards.length >= 15, `${chapter.topic}: erwartet >= 15 Karten`);
-    assert.equal(chapter.quiz.length, 8, `${chapter.topic}: erwartet 8 Quizfragen`);
-    assert.ok((chapter.typing?.length ?? 0) >= 8, `${chapter.topic}: erwartet Tippen-Liste`);
-    assert.equal(chapter.cards[0].back, NOTICE, `${chapter.topic}: Hinweis auf erster Karte fehlt`);
-    assert.equal(findIdClash(chapter, sampleChapters), null, `${chapter.topic}: ID-Konflikt mit testdaten/`);
-  }
-
-  // Alle KaTeX-Formeln in Algebra-Regeln ohne Fehler kompilierbar
-  const algebra = lessons.find((l) => l.chapter.topic === "Algebra-Regeln")!.chapter;
-  const algebraTexts = [
-    ...algebra.cards.flatMap((c) => [c.front, c.back]),
-    ...algebra.quiz.flatMap((q) => (q.type === "choice" ? [q.question, ...q.options] : [q.question])),
-  ];
   let formulaCount = 0;
-  for (const text of algebraTexts) {
-    for (const token of tokenize(text)) {
-      if (token.type === "formula") {
-        formulaCount++;
-        const html = katex.renderToString(token.text, { throwOnError: true });
-        assert.ok(html.length > 0);
+  for (const { chapter } of lessons) {
+    assert.equal(chapter.topic, PREINSTALLED_FOLDER);
+    assert.equal(chapter.cards.length, 15, `${chapter.subtopic}: erwartet 15 Karten`);
+    assert.equal(chapter.quiz.length, 10, `${chapter.subtopic}: erwartet 10 Quizfragen`);
+    assert.equal(findIdClash(chapter, sampleChapters), null, `${chapter.subtopic}: ID-Konflikt mit testdaten/`);
+
+    const texts = [
+      ...chapter.cards.flatMap((c) => [c.front, c.back]),
+      ...chapter.quiz.flatMap((q) => (q.type === "choice" ? [q.question, ...q.options] : [q.question])),
+    ];
+    for (const text of texts) {
+      for (const token of tokenize(text)) {
+        if (token.type === "formula") {
+          formulaCount++;
+          const html = katex.renderToString(token.text, { throwOnError: true });
+          assert.ok(html.length > 0);
+        }
       }
     }
   }
-  assert.ok(formulaCount >= 20, `Erwartet >= 20 KaTeX-Formeln in Algebra-Regeln, gefunden: ${formulaCount}`);
+  assert.ok(formulaCount >= 20, `Erwartet >= 20 KaTeX-Formeln insgesamt, gefunden: ${formulaCount}`);
 });
 
-test("ein gelöschtes Beispielthema taucht beim nächsten Start nicht wieder auf", () => {
+test("vorinstallierte Themen: erster Start importiert in Ordner Vorinstalliert, gelöschte kommen nicht zurück, bestehende Daten werden nie überschrieben", async () => {
+  const dir = "src/vorinstalliert";
   const files = Object.fromEntries(
-    readdirSync("lerninhalte")
+    readdirSync(dir)
       .filter((name) => name.endsWith(".json"))
-      .map((name) => [`lerninhalte/${name}`, readFileSync(`lerninhalte/${name}`, "utf8")]),
+      .map((name) => [`${dir}/${name}`, readFileSync(`${dir}/${name}`, "utf8")]),
   );
-  const { lessons } = prepareLessons(files, []);
 
-  // Erster Start: Alle 3 Beispielthemen werden neu angelegt und in known gemerkt.
-  const known: Record<string, string> = {};
-  const disk = new Map<string, string>();
-  for (const lesson of lessons) {
-    assert.equal(lessonAction(lesson.json, disk.get(lesson.path) ?? null, known[lesson.path]), "create");
-    disk.set(lesson.path, lesson.json);
-    known[lesson.path] = lesson.json;
+  // 1. Erster Start (leer, kein Merker): alle 3 in Ordner „Vorinstalliert“ importiert + Merker gesetzt.
+  let marker = false;
+  const saved = new Map<string, string>();
+  const keyOf = (c: { topic: string; subtopic: string; chapter: string }) => titles(c).join("/");
+  const makeStore = () => ({
+    hasMarker: () => marker,
+    setMarker: () => { marker = true; },
+    existingChapters: async () => [...saved.values()].map((j) => {
+      const r = parseChapter(j);
+      assert.equal(r.ok, true);
+      return r.chapter;
+    }),
+    loadChapter: async (c: { topic: string; subtopic: string; chapter: string }) => saved.get(keyOf(c)) ?? null,
+    saveChapter: async (c: { topic: string; subtopic: string; chapter: string }, json: string, replace: boolean) => {
+      assert.equal(replace, false, "Darf nie überschreiben");
+      saved.set(keyOf(c), json);
+    },
+  });
+
+  const first = await importPreinstalledOnce(files, makeStore());
+  assert.deepEqual(first.errors, []);
+  assert.equal(first.imported, 3);
+  assert.equal(marker, true);
+  assert.equal(saved.size, 3);
+  for (const key of saved.keys()) {
+    assert.ok(key.startsWith(`${PREINSTALLED_FOLDER}/`), `Erwartet Ordner Vorinstalliert, bekam: ${key}`);
   }
-  assert.equal(disk.size, 3);
 
-  // Nutzer löscht CODESYS-Guide
-  const deleted = lessons.find((l) => l.chapter.topic === "CODESYS-Guide")!;
-  disk.delete(deleted.path);
+  // 2. Nutzer löscht alle vorinstallierten Themen -> nächster Start legt sie NICHT neu an.
+  saved.clear();
+  const second = await importPreinstalledOnce(files, makeStore());
+  assert.equal(second.imported, 0);
+  assert.equal(saved.size, 0);
 
-  // Nächster Start: Gelöschtes Beispielthema bleibt weg ("keep"), übrige bleiben unverändert.
-  for (const lesson of lessons) {
-    const saved = disk.get(lesson.path) ?? null;
-    assert.equal(lessonAction(lesson.json, saved, known[lesson.path]), "keep");
-  }
-  assert.equal(disk.has(deleted.path), false);
-  assert.equal(disk.size, 2);
+  // 3. Nutzer hat bereits eigene Themen (kein Merker gesetzt) -> nichts importiert, nichts überschrieben, Merker gesetzt.
+  marker = false;
+  saved.clear();
+  const ownJson = lesson("Eigenes", "Kapitel");
+  const own = parseChapter(ownJson);
+  assert.equal(own.ok, true);
+  saved.set(keyOf(own.chapter), ownJson);
+
+  const third = await importPreinstalledOnce(files, makeStore());
+  assert.equal(third.imported, 0);
+  assert.equal(marker, true);
+  assert.equal(saved.size, 1);
+  assert.equal(saved.get(keyOf(own.chapter)), ownJson);
 });

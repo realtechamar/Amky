@@ -1,0 +1,32 @@
+{
+"format":"lernapp-v1","topic":"Mathematik","subtopic":"Algebra","chapter":"Regeln",
+"cards":[
+{"id": "mathematik-algebra-regeln-001", "front": "Welche Reihenfolge gilt beim Rechnen?", "back": "Klammern zuerst, dann Punkt vor Strich"},
+{"id": "mathematik-algebra-regeln-002", "front": "Was ergibt Minus mal Minus?", "back": "Plus"},
+{"id": "mathematik-algebra-regeln-003", "front": "Kommutativgesetz der Addition", "back": "$a+b=b+a$"},
+{"id": "mathematik-algebra-regeln-004", "front": "Assoziativgesetz der Addition", "back": "$(a+b)+c=a+(b+c)$"},
+{"id": "mathematik-algebra-regeln-005", "front": "Distributivgesetz", "back": "$a(b+c)=ab+ac$"},
+{"id": "mathematik-algebra-regeln-006", "front": "Erste binomische Formel: $(a+b)^2$", "back": "$a^2+2ab+b^2$"},
+{"id": "mathematik-algebra-regeln-007", "front": "Zweite binomische Formel: $(a-b)^2$", "back": "$a^2-2ab+b^2$"},
+{"id": "mathematik-algebra-regeln-008", "front": "Dritte binomische Formel: $(a+b)(a-b)$", "back": "$a^2-b^2$"},
+{"id": "mathematik-algebra-regeln-009", "front": "Potenzen mit gleicher Basis multiplizieren: $a^m\\cdot a^n$", "back": "$a^{m+n}$"},
+{"id": "mathematik-algebra-regeln-010", "front": "Potenzen mit gleicher Basis dividieren: $a^m : a^n$", "back": "$a^{m-n}$"},
+{"id": "mathematik-algebra-regeln-011", "front": "Potenz einer Potenz: $(a^m)^n$", "back": "$a^{m\\cdot n}$"},
+{"id": "mathematik-algebra-regeln-012", "front": "Was ist $a^0$ (mit $a\\neq 0$)?", "back": "1"},
+{"id": "mathematik-algebra-regeln-013", "front": "Was ist $a^{-n}$?", "back": "$\\dfrac{1}{a^n}$"},
+{"id": "mathematik-algebra-regeln-014", "front": "Was gilt bei Äquivalenzumformungen von Gleichungen?", "back": "Auf beiden Seiten dasselbe tun (z. B. addieren oder durch dieselbe Zahl ungleich 0 teilen)"},
+{"id": "mathematik-algebra-regeln-015", "front": "Was heisst Ausklammern?", "back": "Gemeinsamen Faktor vor die Klammer ziehen: $ab+ac=a(b+c)$"}
+],
+"quiz":[
+{"id": "mathematik-algebra-regeln-q001", "type": "typing", "question": "Wie heisst die Regel $a(b+c)=ab+ac$? (ein Wort)", "answer": "Distributivgesetz"},
+{"id": "mathematik-algebra-regeln-q002", "type": "typing", "question": "Was ist $a^0$ für $a\\neq 0$?", "answer": "1"},
+{"id": "mathematik-algebra-regeln-q003", "type": "typing", "question": "Was ergibt Minus mal Minus: Plus oder Minus?", "answer": "Plus"},
+{"id": "mathematik-algebra-regeln-q004", "type": "typing", "question": "Wie heisst die Regel $a+b=b+a$? (ein Wort)", "answer": "Kommutativgesetz"},
+{"id": "mathematik-algebra-regeln-q005", "type": "choice", "question": "Was ist $(a+b)^2$?", "options": ["$a^2+b^2$", "$a^2+2ab+b^2$", "$a^2-2ab+b^2$", "$2a+2b$"], "correct": [1]},
+{"id": "mathematik-algebra-regeln-q006", "type": "choice", "question": "Was ist $(a+b)(a-b)$?", "options": ["$a^2-b^2$", "$a^2+b^2$", "$a^2+2ab+b^2$", "$a^2-2ab-b^2$"], "correct": [0]},
+{"id": "mathematik-algebra-regeln-q007", "type": "choice", "question": "Was ist $a^m\\cdot a^n$?", "options": ["$a^{m+n}$", "$a^{m\\cdot n}$", "$a^{m-n}$", "$(2a)^{m+n}$"], "correct": [0]},
+{"id": "mathematik-algebra-regeln-q008", "type": "choice", "question": "Was ist $a^{-n}$?", "options": ["$\\dfrac{1}{a^n}$", "$-a^n$", "0", "$\\dfrac{n}{a}$"], "correct": [0]},
+{"id": "mathematik-algebra-regeln-q009", "type": "choice", "question": "Welche Umformungen einer Gleichung sind erlaubt?", "options": ["Auf beiden Seiten dasselbe addieren", "Nur auf der linken Seite subtrahieren", "Beide Seiten durch dieselbe Zahl ungleich 0 teilen", "Beide Seiten durch 0 teilen"], "correct": [0, 2]},
+{"id": "mathematik-algebra-regeln-q010", "type": "choice", "question": "Welche Terme sind gleich $a^6$?", "options": ["$(a^2)^3$", "$a^2\\cdot a^3$", "$a^3\\cdot a^3$", "$a^{12}:a^2$"], "correct": [0, 2]}
+]
+}

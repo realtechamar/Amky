@@ -1,14 +1,20 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
-import { prepareLessons } from "./src/lesson-prepare.ts";
+import { prepareLessons, preparePreinstalled } from "./src/lesson-prepare.ts";
 
-/** Prüft den Ordner lerninhalte/, damit keine fehlerhafte Datei ausgeliefert wird. */
+/** Prüft src/vorinstalliert/ und lerninhalte/, damit keine fehlerhafte Datei ausgeliefert wird. */
 function lessonCheck(): Plugin {
   return {
     name: "amky-lerninhalte",
     apply: "build",
     buildStart() {
+      const preFiles = readdirSync("src/vorinstalliert", { withFileTypes: true })
+        .filter((entry) => entry.isFile() && /\.json$/i.test(entry.name))
+        .map((entry) => [`src/vorinstalliert/${entry.name}`, readFileSync(`src/vorinstalliert/${entry.name}`, "utf8")]);
+      const pre = preparePreinstalled(Object.fromEntries(preFiles));
+      if (pre.errors.length > 0) this.error(`Fehler im Ordner src/vorinstalliert:\n${pre.errors.join("\n")}`);
+
       const files = readdirSync("lerninhalte", { recursive: true, withFileTypes: true })
         .filter((entry) => entry.isFile())
         .map((entry) => `${entry.parentPath}/${entry.name}`.replaceAll("\\", "/"))
@@ -22,7 +28,7 @@ function lessonCheck(): Plugin {
       }
       for (const warning of warnings) this.warn(warning);
       if (errors.length > 0) this.error(`Fehler im Ordner lerninhalte:\n${errors.join("\n")}`);
-      this.info(`Mitgelieferte Kapitel: ${lessons.length}`);
+      this.info(`Vorinstallierte Kapitel: ${pre.lessons.length}, optionale Kapitel: ${lessons.length}`);
     },
   };
 }

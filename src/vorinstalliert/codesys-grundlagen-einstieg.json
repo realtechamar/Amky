@@ -1,0 +1,32 @@
+{
+"format":"lernapp-v1","topic":"CODESYS","subtopic":"Grundlagen","chapter":"Einstieg",
+"cards":[
+{"id": "codesys-grundlagen-einstieg-001", "front": "Was ist CODESYS?", "back": "Entwicklungsumgebung zum Programmieren von SPS nach IEC 61131-3"},
+{"id": "codesys-grundlagen-einstieg-002", "front": "Wofür steht SPS?", "back": "Speicherprogrammierbare Steuerung (englisch: PLC)"},
+{"id": "codesys-grundlagen-einstieg-003", "front": "Wie arbeitet eine SPS?", "back": "Zyklisch: Eingänge lesen, Programm abarbeiten, Ausgänge schreiben"},
+{"id": "codesys-grundlagen-einstieg-004", "front": "Welche Sprachen gehören zur IEC 61131-3?", "back": "ST, FUP (FBD), KOP (LD), AWL (IL), AS (SFC)"},
+{"id": "codesys-grundlagen-einstieg-005", "front": "Was ist ST?", "back": "Structured Text: textbasierte Sprache, ähnlich wie Pascal"},
+{"id": "codesys-grundlagen-einstieg-006", "front": "Was ist FUP?", "back": "Funktionsplan: grafisch, Bausteine mit Ein- und Ausgängen werden verbunden"},
+{"id": "codesys-grundlagen-einstieg-007", "front": "Was ist KOP?", "back": "Kontaktplan: grafisch, mit Kontakten und Spulen wie ein Stromlaufplan"},
+{"id": "codesys-grundlagen-einstieg-008", "front": "Was ist eine POU?", "back": "Programmorganisationseinheit: Programm, Funktionsbaustein oder Funktion"},
+{"id": "codesys-grundlagen-einstieg-009", "front": "Wie heisst das Hauptprogramm in einem neuen CODESYS-Projekt?", "back": "PLC_PRG"},
+{"id": "codesys-grundlagen-einstieg-010", "front": "Wie beginnt und endet der Variablenbereich in ST?", "back": "`VAR` und `END_VAR`"},
+{"id": "codesys-grundlagen-einstieg-011", "front": "Was ist der Datentyp BOOL?", "back": "Wahrheitswert: `TRUE` oder `FALSE`"},
+{"id": "codesys-grundlagen-einstieg-012", "front": "Was ist der Datentyp INT?", "back": "Ganzzahl mit 16 Bit (-32768 bis 32767)"},
+{"id": "codesys-grundlagen-einstieg-013", "front": "Wie schreibt man eine Zuweisung in ST?", "back": "`:=`"},
+{"id": "codesys-grundlagen-einstieg-014", "front": "Wofür stehen `%IX0.0` und `%QX0.0`?", "back": "Eingang (I) und Ausgang (Q), Byte 0, Bit 0"},
+{"id": "codesys-grundlagen-einstieg-015", "front": "Was macht der Baustein TON?", "back": "Einschaltverzögerung: Ausgang Q wird nach der Zeit PT TRUE"}
+],
+"quiz":[
+{"id": "codesys-grundlagen-einstieg-q001", "type": "typing", "question": "Wie heisst der Zuweisungsoperator in ST?", "answer": ":="},
+{"id": "codesys-grundlagen-einstieg-q002", "type": "typing", "question": "Wie heisst der Datentyp für Ja/Nein (TRUE/FALSE)? Grossbuchstaben.", "answer": "BOOL"},
+{"id": "codesys-grundlagen-einstieg-q003", "type": "typing", "question": "Wie heisst der Standardbaustein für eine Einschaltverzögerung? Grossbuchstaben.", "answer": "TON"},
+{"id": "codesys-grundlagen-einstieg-q004", "type": "typing", "question": "Wie heisst das Hauptprogramm in einem neuen Projekt?", "answer": "PLC_PRG"},
+{"id": "codesys-grundlagen-einstieg-q005", "type": "typing", "question": "Womit endet eine IF-Anweisung in ST? Grossbuchstaben.", "answer": "END_IF"},
+{"id": "codesys-grundlagen-einstieg-q006", "type": "choice", "question": "Welche Sprachen gehören zur IEC 61131-3?", "options": ["ST", "Python", "KOP", "Java"], "correct": [0, 2]},
+{"id": "codesys-grundlagen-einstieg-q007", "type": "choice", "question": "Was macht eine SPS im Zyklus zuerst?", "options": ["Eingänge lesen", "Ausgänge schreiben", "Programm abarbeiten", "Neu starten"], "correct": [0]},
+{"id": "codesys-grundlagen-einstieg-q008", "type": "choice", "question": "Womit beginnt ein Variablenbereich in ST?", "options": ["VAR", "BEGIN", "DEFINE", "DIM"], "correct": [0]},
+{"id": "codesys-grundlagen-einstieg-q009", "type": "choice", "question": "Welcher Operator bedeutet «ungleich» in ST?", "options": ["<>", "!=", "=/=", "><"], "correct": [0]},
+{"id": "codesys-grundlagen-einstieg-q010", "type": "choice", "question": "Was kann ein Funktionsbaustein, eine Funktion aber nicht?", "options": ["Werte speichern (hat ein Gedächtnis)", "Einen Wert zurückgeben", "Variablen haben", "Aufgerufen werden"], "correct": [0]}
+]
+}
