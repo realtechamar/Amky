@@ -2,7 +2,8 @@
 // 1. Thema oder Lernstoff eingeben -> ChatGPT, Claude, Gemini oder eigenen KI-Link öffnen (Prompt wird kopiert).
 // 2. KI-Antwort ins grosse Feld einfügen -> automatische JSON-Erkennung & Prüfung über format.ts -> Direkt-Import.
 // Enthält zusätzlich den sokratischen KI-Tutor-Prompt zum Verstehen ohne Abschreiben.
-import guide from "./ki-anleitung.md?raw";
+import guideDe from "./ki-anleitung.md?raw";
+import guideEn from "./ki-anleitung-en.md?raw";
 import {
   AI_PROVIDERS,
   buildAiLaunch,
@@ -12,13 +13,16 @@ import {
 } from "./ai-workflow.ts";
 import { button, element } from "./dom.ts";
 import type { Chapter } from "./format.ts";
-import { t, tPlural } from "./i18n.ts";
+import { getLanguage, t, tPlural } from "./i18n.ts";
 import { isSafeUrl } from "./material.ts";
 import { loadPreferences } from "./preferences.ts";
 import { openExternalUrl } from "./storage.ts";
 
 /** Der Codeblock der Anleitung, auch mit Windows-Zeilenenden */
-const PROMPT = guide.replaceAll("\r\n", "\n").split(/^```\n/m)[1].trim();
+const extractCodeBlock = (raw: string) => raw.replaceAll("\r\n", "\n").split(/^```\n/m)[1].trim();
+const PROMPT_DE = extractCodeBlock(guideDe);
+const PROMPT_EN = extractCodeBlock(guideEn);
+const currentPrompt = () => (getLanguage() === "en" ? PROMPT_EN : PROMPT_DE);
 
 /** Sokratischer Tutor-Prompt: gibt Denkimpulse statt fertiger Lösungen (Scaffolding + Active Recall). */
 export const SOCRATIC_TUTOR_PROMPT = `Du bist mein sokratischer Lerncoach. Hilf mir, das folgende Thema wirklich selbst zu verstehen – ohne mir einfach fertige Lösungen vorzukauen.
@@ -57,7 +61,7 @@ export function aiGuide(optionsOrImport?: AiGuideOptions | (() => void)): HTMLEl
   const status = element("p", "", "hinweis");
   status.role = "status";
 
-  const previewText = element("textarea", PROMPT, "feld");
+  const previewText = element("textarea", currentPrompt(), "feld");
   previewText.readOnly = true;
   previewText.rows = 11;
   previewText.ariaLabel = t("ai.previewAria");
@@ -69,7 +73,7 @@ export function aiGuide(optionsOrImport?: AiGuideOptions | (() => void)): HTMLEl
   const updatePreview = (kind: "json" | "tutor") => {
     shownPrompt = kind;
     previewText.value = kind === "json"
-      ? buildPromptWithTopic(PROMPT, topicInput.value)
+      ? buildPromptWithTopic(currentPrompt(), topicInput.value)
       : `${t("ai.tutorPrompt")}${topicInput.value.trim()}`;
     previewLabel.textContent = kind === "json"
       ? t("ai.previewJson")
@@ -111,7 +115,7 @@ export function aiGuide(optionsOrImport?: AiGuideOptions | (() => void)): HTMLEl
   async function launchAi(providerId: AiProviderId, useCustom = false): Promise<void> {
     const plan = buildAiLaunch(
       providerId,
-      PROMPT,
+      currentPrompt(),
       topicInput.value,
       useCustom ? customLink : "",
     );

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   buildAiLaunch,
@@ -90,4 +91,22 @@ test("parseAiResponse prüft immer über format.ts (Vertrauensgrenze)", () => {
 
   const empty = parseAiResponse("Hallo Welt");
   assert.equal(empty.ok, false);
+});
+
+test("KI-Prompts DE und EN enthalten Denkschritt, typing/script, Platzhalter und keine Merkhilfen in der Rückseite", () => {
+  const de = readFileSync("src/ki-anleitung.md", "utf8");
+  const en = readFileSync("src/ki-anleitung-en.md", "utf8");
+  const dePrompt = de.replaceAll("\r\n", "\n").split(/^```\n/m)[1].trim();
+  const enPrompt = en.replaceAll("\r\n", "\n").split(/^```\n/m)[1].trim();
+
+  assert.doesNotMatch(dePrompt, /ß|Karteikart/i);
+  assert.match(dePrompt, /KEINE Merkhilfen.*Rückseite/i);
+  assert.match(dePrompt, /"typing"/);
+  assert.match(dePrompt, /"script"/);
+  assert.ok(buildPromptWithTopic(dePrompt, "Netzwerke").includes("THEMA / LERNSTOFF: Netzwerke"));
+
+  assert.match(enPrompt, /NO mnemonics.*card backs/i);
+  assert.match(enPrompt, /"typing"/);
+  assert.match(enPrompt, /"script"/);
+  assert.ok(buildPromptWithTopic(enPrompt, "Networking").includes("TOPIC / MATERIAL: Networking"));
 });

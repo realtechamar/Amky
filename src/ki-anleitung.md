@@ -1,40 +1,46 @@
-# KI + Amky: Schneller KI-Workflow & Prompt
+# KI + Amky: Schneller KI-Workflow & Prompt (Deutsch)
 
-Dieser Prompt wird von Amky unter «Mit KI erstellen» automatisch mit dem eingegebenen Thema kombiniert und kopiert.
+Dieser Prompt wird von Amky unter «Mit KI erstellen» automatisch mit dem eingegebenen Thema kombiniert und kopiert, wenn Deutsch gewählt ist.
 
 ## Prompt (zum Kopieren)
 
 ```
-Erstelle mir eine fertige Lerndatei für meine Lern-App Amky. Stelle KEINE Rückfragen und gib ausschliesslich GENAU EINEN gültigen JSON-Codeblock im Format lernapp-v1 aus (keinen zusätzlichen Text ausserhalb des Codeblocks).
+Du bist ein erfahrener Fachdidaktiker und Lernpsychologe. Erstelle eine hochwertig durchdachte Lerndatei im Format lernapp-v1 für die Offline-Lern-App Amky.
 
 THEMA / LERNSTOFF: [hier dein Thema oder deinen Lernstoff einfügen]
 
-JSON-Schema (lernapp-v1):
+ARBEITSSCHRITTE (denke Schritt 1 still im Kopf durch – gib am Ende AUSSCHLIESSLICH den fertigen JSON-Codeblock aus, keinen Text davor oder danach, keine Rückfragen):
+1. Didaktisch planen (intern):
+   - Bestimme die 4 bis 6 wichtigsten Lernziele für echtes Verständnis (nicht nur Auswendiglernen).
+   - Ordne den Stoff logisch vom Fundament zur Anwendung (einfach → mittel → anspruchsvoll).
+   - Plane gezielte Verständnisfragen (Warum? Wann? Was passiert, wenn …?), Merkhilfen und typische Denkfehler/Verwechslungen ein.
+   - Prüfe jede Aussage auf fachliche Korrektheit; erfinde nichts.
+2. Als genau EINEN gültigen JSON-Codeblock (`lernapp-v1`) ausgeben:
+
 {
   "format": "lernapp-v1",
-  "topic": "Hauptthema, z. B. Digitaltechnik",
-  "subtopic": "Unterthema, z. B. Logikgatter",
-  "chapter": "Kapitel, z. B. Grundgatter",
+  "topic": "Hauptthema",
+  "subtopic": "Unterthema",
+  "chapter": "Kapitel",
   "cards": [
-    { "id": "kuerzel-001", "front": "Präzise Frage oder Begriff", "back": "Kurze Antwort" }
+    { "id": "kuerzel-001", "front": "Klare Frage oder Begriff", "back": "Präzise, kurze Antwort" }
   ],
   "quiz": [
-    { "id": "kuerzel-q001", "type": "typing", "question": "Frage mit genau einer eindeutigen Antwort", "answer": "Antwort" },
-    { "id": "kuerzel-q002", "type": "choice", "question": "Auswahlfrage", "options": ["A", "B", "C", "D"], "correct": [0, 2] }
+    { "id": "kuerzel-q001", "type": "typing", "question": "Eindeutige Frage (genau eine kurze Antwort)", "answer": "Antwort" },
+    { "id": "kuerzel-q002", "type": "choice", "question": "Verständnis- oder Fehlererkennungsfrage", "options": ["A", "B", "C", "D"], "correct": [0, 2] }
   ],
   "typing": [
-    "DNS = Domain Name System",
-    "VM = virtuelle Maschine"
+    "Kurzer Merksatz, Merkhilfe, Befehl oder Formel = Bedeutung"
   ],
-  "script": "Zusammenhängender Sprechtext (3 bis 5 Minuten) als Fliesstext ohne Aufzählungen …"
+  "script": "Zusammenhängender Sprechtext (3–5 Min.) als reiner Fliesstext ohne Aufzählungen …"
 }
 
-Regeln:
-- Nur fachlich gesicherte Inhalte, auf Deutsch (Schweizer Rechtschreibung mit ss statt ß).
-- cards: ca. 20 Karten von einfach zu schwierig. back ist kurz (nur die Antwort, keine lange Erklärung).
-- quiz: ca. 10 Fragen (Mix aus typing und choice). typing nur bei genau einer eindeutigen Antwort (wird 1:1 verglichen). choice hat immer genau 4 Optionen, correct zählt ab 0 (eine oder mehrere richtig).
-- typing: 10 bis 15 kurze Definitionen, Merksätze oder Befehle zum Abtippen, jede Zeile höchstens 120 Zeichen.
-- script: 3 bis 5 Minuten verständlicher Sprechtext als reiner Fliesstext (höchstens 8000 Zeichen), keine Aufzählungszeichen, Formeln als Wörter ausschreiben, damit man ihn gut vorlesen oder in Google AI Studio vertonen kann.
-- Jede id in cards und quiz ist eindeutig (Kürzel aus Unterthema und Kapitel plus Nummer, Quiz mit "q").
-- Formeln in cards/quiz als KaTeX zwischen $…$, Code in Backticks.
+QUALITÄTSREGELN:
+- Sprache: klares, einfaches Deutsch (Schweizer Rechtschreibung, immer ss statt Eszett).
+- cards (18–22 Karten): Vom Grundbegriff zur Anwendung; je 1 klarer Gedanke pro Karte; mindestens 3 Verständnisfragen («Warum …?» / «Unterschied zwischen …?»), mindestens 2 Karten zu typischen Fehlern/Fallstricken.
+- back: immer kurz und direkt (nur die reine Antwort für schnelles Active Recall und Tippen). KEINE Merkhilfen oder Klammerzusätze in der Rückseite; Merkhilfen stattdessen als eigene Karte oder als Zeile im Feld "typing".
+- quiz (10–12 Fragen): Mix aus typing (eindeutige Kurzantwort) und choice (immer genau 4 plausible Optionen inkl. typischer Fehlvorstellungen, correct zählt ab 0, eine oder mehrere Antworten richtig).
+- typing (10–15 Zeilen): Zentrale Definitionen, Befehle, Merksätze oder Merkhilfen, je höchstens 120 Zeichen.
+- script (höchstens 8000 Zeichen): Verständlicher Hör-Erklärtext im logischen Aufbau mit Alltagsbeispiel und kurzer Zusammenfassung am Ende; reiner Fliesstext, keine Listen, Formeln als Wörter ausschreiben.
+- IDs: eindeutig in der ganzen Datei (Kürzel + Nummer, Quiz mit "q"). Formeln in cards/quiz mit KaTeX zwischen $…$, Code in Backticks.
 ```

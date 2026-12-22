@@ -20,7 +20,10 @@ export const AI_PROVIDERS: readonly AiProvider[] = [
   { id: "gemini", name: "Gemini", url: "https://gemini.google.com/app" },
 ];
 
-const PLACEHOLDER = "[hier dein Thema oder deinen Lernstoff einfügen]";
+const PLACEHOLDERS = [
+  "[hier dein Thema oder deinen Lernstoff einfügen]",
+  "[insert your topic or study notes here]",
+] as const;
 /** Maximale Länge des URL-codierten ?q=-Parameters für ChatGPT (sicher unter Windows/Browser-Limits). */
 const MAX_CHATGPT_QUERY_LEN = 1800;
 
@@ -32,12 +35,14 @@ export interface AiLaunchPlan {
   prefilledQuery: boolean;
 }
 
-/** Setzt das eingegebene Thema oder den Lernstoff in den Prompt-Platzhalter ein. */
+/** Setzt das eingegebene Thema oder den Lernstoff in den Prompt-Platzhalter (DE oder EN) ein. */
 export function buildPromptWithTopic(template: string, topicOrNotes: string): string {
   const clean = topicOrNotes.trim();
   if (!clean) return template;
-  if (template.includes(PLACEHOLDER)) {
-    return template.replace(PLACEHOLDER, clean);
+  for (const placeholder of PLACEHOLDERS) {
+    if (template.includes(placeholder)) {
+      return template.replace(placeholder, clean);
+    }
   }
   return `${template.trimEnd()}\n\nTHEMA: ${clean}`;
 }
