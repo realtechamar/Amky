@@ -2,7 +2,7 @@
 // 1. Thema oder Lernstoff eingeben -> ChatGPT, Claude, Gemini oder eigenen KI-Link öffnen (Prompt wird kopiert).
 // 2. KI-Antwort ins grosse Feld einfügen -> automatische JSON-Erkennung & Prüfung über format.ts -> Direkt-Import.
 // Enthält zusätzlich den sokratischen KI-Tutor-Prompt zum Verstehen ohne Abschreiben.
-import guide from "../design/ki-anleitung.md?raw";
+import guide from "./ki-anleitung.md?raw";
 import {
   AI_PROVIDERS,
   buildAiLaunch,

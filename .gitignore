@@ -28,3 +28,11 @@ dist-ssr
 gemini-export/
 
 pwa-dist
+
+# Private Arbeitsnotizen, Aufträge, Entwürfe & Agent-Regeln (bleiben lokal)
+Recherche/
+.agents/
+AGENTS.md
+FORTSCHRITT.md
+design/*
+!design/pwa-veroeffentlichen.md

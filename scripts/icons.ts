@@ -1,4 +1,4 @@
-// Erzeugt alle App-Icons aus design/logo-auf-burgunderrot.svg: Windows, Linux, Android und iPhone-PWA.
+// Erzeugt alle App-Icons aus src/logo-auf-burgunderrot.svg: Windows, Linux, Android und iPhone-PWA.
 // Aufruf: npm run icons. Ist das Android-Projekt schon angelegt, kommen seine Icons direkt dorthin.
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -8,7 +8,7 @@ const LIGHT = "#f4e6ea";
 const work = "src-tauri/target/icons";
 mkdirSync(work, { recursive: true });
 
-const logo = readFileSync("design/logo-auf-burgunderrot.svg", "utf8")
+const logo = readFileSync("src/logo-auf-burgunderrot.svg", "utf8")
   .replace(/^.*?<svg[^>]*>/s, "")
   .replace(/<metadata>.*<\/metadata>/s, "")
   .replace("</svg>", "");
