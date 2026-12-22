@@ -4,20 +4,31 @@ import { dueCards, review } from "../src/cards.ts";
 import type { Card } from "../src/format.ts";
 import {
   buildCardQuestions,
+  checkRankedTypingAnswer,
   clearFlaggedCards,
+  DEFAULT_TIME_LIMIT,
   emptyRankedState,
+  isShortTypeableBack,
   maxScoreFor,
   parseRankedState,
   rankFor,
   recordRankedRun,
   scoreAnswer,
+  TIME_LIMIT_OPTIONS,
 } from "../src/ranked.ts";
 
-const cards: Card[] = [
+const shortCards: Card[] = [
   { id: "c1", front: "Dateien auflisten?", back: "`ls`" },
   { id: "c2", front: "Aktuelles Verzeichnis?", back: "`pwd`" },
   { id: "c3", front: "Verzeichnis wechseln?", back: "`cd`" },
   { id: "c4", front: "Ordner erstellen?", back: "`mkdir`" },
+];
+
+const longCards: Card[] = [
+  { id: "l1", front: "Was ist CODESYS?", back: "Entwicklungsumgebung zum Programmieren von SPS nach IEC 61131-3" },
+  { id: "l2", front: "Wie arbeitet eine SPS?", back: "Zyklisch: Eingänge lesen, Programm abarbeiten, Ausgänge schreiben" },
+  { id: "l3", front: "Was ist FUP?", back: "Funktionsplan: grafisch, Bausteine mit Ein- und Ausgängen verbinden" },
+  { id: "l4", front: "Was ist KOP?", back: "Kontaktplan: grafisch, mit Kontakten und Spulen wie Stromlaufplan" },
 ];
 
 test("scoreAnswer gibt Basis-, Tempo- und Serien-Bonus für richtige Antworten", () => {
@@ -32,6 +43,12 @@ test("scoreAnswer gibt Basis-, Tempo- und Serien-Bonus für richtige Antworten",
 
   const wrong = scoreAnswer(false, 8_000, 10_000, 0);
   assert.deepEqual(wrong, { base: 0, speedBonus: 0, streakBonus: 0, total: 0 });
+
+  // 1 Tippfehler -> 80 % Punkte
+  const typo = scoreAnswer("typo", 10_000, 10_000, 1);
+  assert.deepEqual(typo, { base: 80, speedBonus: 80, streakBonus: 0, total: 160 });
+  assert.equal(DEFAULT_TIME_LIMIT, 20);
+  assert.deepEqual([...TIME_LIMIT_OPTIONS], [10, 15, 20, 30, 45]);
 });
 
 test("rankFor ordnet Bronze, Silber, Gold und Diamant nach Prozent des Maximums zu", () => {
@@ -44,21 +61,36 @@ test("rankFor ordnet Bronze, Silber, Gold und Diamant nach Prozent des Maximums 
   assert.equal(rankFor(Math.ceil(max * 0.9), max).id, "diamond");
 });
 
-test("buildCardQuestions erstellt Auswahlfragen mit eindeutiger richtiger Antwort", () => {
-  const questions = buildCardQuestions(cards, () => 0.25);
+test("buildCardQuestions tippt kurze Rückseiten und nutzt Auswahl/Aufdecken bei längeren Rückseiten", () => {
+  assert.equal(isShortTypeableBack("`ls`"), true);
+  assert.equal(isShortTypeableBack("PLC_PRG"), true);
+  assert.equal(isShortTypeableBack("$2^8=256$ (0 bis 255)"), true);
+  assert.equal(isShortTypeableBack("$\\dfrac{1}{a^n}$"), false);
+  assert.equal(isShortTypeableBack(longCards[0].back), false);
+
+  const typed = buildCardQuestions(shortCards, () => 0.25);
+  assert.equal(typed.length, 4);
+  for (const q of typed) {
+    assert.equal(q.kind, "card-typing");
+  }
+  assert.equal(checkRankedTypingAnswer("Ordner erstellen?", "`mkdir`", "mkdir"), "exact");
+  assert.equal(checkRankedTypingAnswer("Ordner erstellen?", "`mkdir`", "MKDIR"), "wrong");
+  assert.equal(checkRankedTypingAnswer("Regel?", "Distributivgesetz (Rechnen)", "distributivgesets"), "typo");
+
+  const questions = buildCardQuestions(longCards, () => 0.25);
   assert.equal(questions.length, 4);
   for (const q of questions) {
     assert.equal(q.kind, "card-choice");
     if (q.kind === "card-choice") {
       assert.equal(q.options.length, 4);
       assert.equal(new Set(q.options).size, 4);
-      const original = cards.find((c) => c.id === q.cardId)!;
+      const original = longCards.find((c) => c.id === q.cardId)!;
       assert.equal(q.options[q.correctIndex], original.back);
     }
   }
 
-  // Bei nur einer Karte gibt es keine falschen Optionen: Karte wird zum Aufdecken gezeigt.
-  const single = buildCardQuestions([cards[0]]);
+  // Bei nur einer langen Karte gibt es keine falschen Optionen: Karte wird zum Aufdecken gezeigt.
+  const single = buildCardQuestions([longCards[0]]);
   assert.equal(single.length, 1);
   assert.equal(single[0].kind, "card-flip");
 });
@@ -103,11 +135,11 @@ test("vorgemerkte Ranked-Karten erscheinen in dueCards ganz vorne, ohne FSRS zu 
   const now = new Date("2026-12-13T10:00:00.000Z");
   // Alle Karten waren heute schon gewusst (FSRS plant sie für zukünftige Tage)
   const progress = Object.fromEntries(
-    cards.map((card) => [card.id, { front: review(undefined, true, now) }]),
+    shortCards.map((card) => [card.id, { front: review(undefined, true, now) }]),
   );
-  assert.equal(dueCards(cards, progress, "front", now).length, 0);
+  assert.equal(dueCards(shortCards, progress, "front", now).length, 0);
 
   const flagged = new Set(["c3", "c1"]);
-  const due = dueCards(cards, progress, "front", now, flagged);
+  const due = dueCards(shortCards, progress, "front", now, flagged);
   assert.deepEqual(due.map((c) => c.id), ["c1", "c3"]);
 });

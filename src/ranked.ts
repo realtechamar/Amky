@@ -1,9 +1,20 @@
 // Ranked-Modus: Zeitdruck, Punkte mit Tempo- und Serien-Bonus, Ränge und vorgemerkte Karten
 import type { Card, QuizQuestion } from "./format.ts";
-import { isCorrect, type Answer } from "./quiz.ts";
+import {
+  evaluateTypingAnswer,
+  isCorrect,
+  stripParentheticals,
+  unwrapInlineMarkup,
+  type Answer,
+  type TypingMatch,
+} from "./quiz.ts";
+import { tokenize } from "./text.ts";
 
-export const DEFAULT_TIME_LIMIT = 10;
-export const TIME_LIMIT_OPTIONS = [5, 10, 15, 20, 30] as const;
+export const DEFAULT_TIME_LIMIT = 20;
+export const TIME_LIMIT_OPTIONS = [10, 15, 20, 30, 45] as const;
+export const TYPO_SCORE_FACTOR = 0.8;
+export const MAX_TYPED_CARD_CHARS = 30;
+export const MAX_TYPED_CARD_WORDS = 4;
 
 export type RankId = "none" | "bronze" | "silver" | "gold" | "diamond";
 
@@ -26,6 +37,12 @@ export const RANKS: readonly RankInfo[] = [
 export type RankedSource = "cards" | "quiz";
 
 export type RankedQuestion =
+  | {
+      kind: "card-typing";
+      cardId: string;
+      prompt: string;
+      answer: string;
+    }
   | {
       kind: "card-choice";
       cardId: string;
@@ -73,25 +90,28 @@ export const MAX_STREAK_BONUS = 150;
 
 export const emptyRankedState = (): RankedState => ({ records: {}, flaggedCards: [] });
 
-/** Berechnet Punkte für eine einzelne Antwort inkl. Tempo- und Serien-Bonus. */
+/** Berechnet Punkte für eine einzelne Antwort inkl. Tempo- und Serien-Bonus (80 % bei 1 Tippfehler). */
 export function scoreAnswer(
-  correct: boolean,
+  outcome: boolean | TypingMatch,
   remainingMs: number,
   limitMs: number,
   nextStreak: number,
 ): ScoreBreakdown {
-  if (!correct || limitMs <= 0) {
+  const match: TypingMatch = outcome === true ? "exact" : outcome === false ? "wrong" : outcome;
+  if (match === "wrong" || limitMs <= 0) {
     return { base: 0, speedBonus: 0, streakBonus: 0, total: 0 };
   }
+  const factor = match === "typo" ? TYPO_SCORE_FACTOR : 1;
   const ratio = Math.min(Math.max(remainingMs / limitMs, 0), 1);
-  const speedBonus = Math.round(ratio * MAX_SPEED_BONUS);
-  const streakBonus =
-    nextStreak >= 2 ? Math.min((nextStreak - 1) * STREAK_STEP_BONUS, MAX_STREAK_BONUS) : 0;
+  const base = Math.round(BASE_POINTS * factor);
+  const speedBonus = Math.round(ratio * MAX_SPEED_BONUS * factor);
+  const rawStreak = nextStreak >= 2 ? Math.min((nextStreak - 1) * STREAK_STEP_BONUS, MAX_STREAK_BONUS) : 0;
+  const streakBonus = Math.round(rawStreak * factor);
   return {
-    base: BASE_POINTS,
+    base,
     speedBonus,
     streakBonus,
-    total: BASE_POINTS + speedBonus + streakBonus,
+    total: base + speedBonus + streakBonus,
   };
 }
 
@@ -125,10 +145,29 @@ export function shuffle<T>(items: readonly T[], random: () => number = Math.rand
   return list;
 }
 
+const COMPLEX_LATEX_RE = /\\[a-zA-Z]+|[{}]/;
+
 /**
- * Erzeugt Ranked-Fragen aus Lernkarten.
- * Gibt es mindestens 2 verschiedene Rückseiten, entsteht eine schnelle Auswahl (bis zu 4 Optionen).
- * Sonst wird die Karte zum schnellen Aufdecken und Bewerten unter Zeitdruck gezeigt.
+ * Prüft, ob sich eine Karten-Rückseite im Ranked-Modus zum direkten Tippen eignet:
+ * kurz (höchstens 4 Wörter und höchstens 30 Zeichen nach Entfernen von Klammerzusätzen),
+ * einzeilig, ohne Bilder, Codeblöcke oder komplexe LaTeX-Befehle.
+ */
+export function isShortTypeableBack(back: string): boolean {
+  if (/[\r\n]/.test(back)) return false;
+  const tokens = tokenize(back);
+  if (tokens.some((token) => token.type === "image" || token.type === "block")) return false;
+  if (tokens.some((token) => token.type === "formula" && COMPLEX_LATEX_RE.test(token.text))) return false;
+  const core = unwrapInlineMarkup(stripParentheticals(back)).trim();
+  if (!core) return false;
+  if ([...core].length > MAX_TYPED_CARD_CHARS) return false;
+  const words = core.split(/\s+/).filter(Boolean);
+  return words.length <= MAX_TYPED_CARD_WORDS;
+}
+
+/**
+ * Erzeugt Ranked-Fragen aus Lernkarten:
+ * - Kurze Rückseiten (bis 4 Wörter / 30 Zeichen) werden direkt getippt (`card-typing`).
+ * - Längere Rückseiten laufen wie bisher als Auswahl (bis zu 4 Optionen) oder Aufdecken.
  */
 export function buildCardQuestions(
   cards: readonly Card[],
@@ -136,6 +175,9 @@ export function buildCardQuestions(
 ): RankedQuestion[] {
   const uniqueBacks = [...new Set(cards.map((card) => card.back))];
   return shuffle(cards, random).map((card) => {
+    if (isShortTypeableBack(card.back)) {
+      return { kind: "card-typing", cardId: card.id, prompt: card.front, answer: card.back };
+    }
     const distractors = uniqueBacks.filter((back) => back !== card.back);
     if (distractors.length === 0) {
       return { kind: "card-flip", cardId: card.id, prompt: card.front, answer: card.back };
@@ -160,8 +202,25 @@ export function buildQuizQuestions(
   return shuffle(quiz, random).map((question) => ({ kind: "quiz", question }));
 }
 
-export function checkQuizRankedAnswer(question: QuizQuestion, answer: Answer): boolean {
-  return isCorrect(question, answer);
+/** Vergleicht eine getippte Ranked-Antwort über die gemeinsame Logik aus quiz.ts. */
+export function checkRankedTypingAnswer(
+  prompt: string,
+  expectedAnswer: string,
+  given: string,
+): TypingMatch {
+  return evaluateTypingAnswer(
+    { id: "ranked", type: "typing", question: prompt, answer: expectedAnswer },
+    given,
+    { allowTypo: true, ignoreParentheticals: true },
+  );
+}
+
+export function checkQuizRankedAnswer(question: QuizQuestion, answer: Answer): TypingMatch {
+  if (question.type === "typing") {
+    if (typeof answer !== "string") return "wrong";
+    return checkRankedTypingAnswer(question.question, question.answer, answer);
+  }
+  return isCorrect(question, answer) ? "exact" : "wrong";
 }
 
 const VALID_RANKS = new Set<string>(RANKS.map((rank) => rank.id));

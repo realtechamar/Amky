@@ -4,10 +4,12 @@ import { button, element, pageTitle } from "./dom.ts";
 import type { ChoiceQuestion, QuizQuestion } from "./format.ts";
 import { t, tPlural, type TranslationKey } from "./i18n.ts";
 import { formatPath, type Folder } from "./library.ts";
+import type { TypingMatch } from "./quiz.ts";
 import {
   buildCardQuestions,
   buildQuizQuestions,
   checkQuizRankedAnswer,
+  checkRankedTypingAnswer,
   DEFAULT_TIME_LIMIT,
   maxScoreFor,
   rankById,
@@ -29,7 +31,7 @@ let chosenSource: RankedSource = "cards";
 interface RunRow {
   prompt: string;
   answerText: string;
-  correct: boolean;
+  match: TypingMatch;
   timedOut: boolean;
   points: number;
 }
@@ -184,16 +186,19 @@ export function showRanked(folder: Folder, back: () => void): void {
       };
 
       const finishQuestion = (
-        correct: boolean,
+        outcome: boolean | TypingMatch,
         timedOut: boolean,
         prompt: string,
         answerText: string,
         cardId?: string,
+        showExpectedOnFeedback = false,
       ) => {
         if (resolved) return;
         resolved = true;
         clearInterval(ticker);
 
+        const match: TypingMatch = outcome === true ? "exact" : outcome === false ? "wrong" : outcome;
+        const correct = match !== "wrong";
         const remainingMs = timedOut ? 0 : Math.max(deadline - Date.now(), 0);
         if (correct) {
           streak++;
@@ -204,36 +209,68 @@ export function showRanked(folder: Folder, back: () => void): void {
           if (cardId) wrongCardIds.add(cardId);
         }
 
-        const breakdown = scoreAnswer(correct, remainingMs, limitMs, streak);
+        const breakdown = scoreAnswer(match, remainingMs, limitMs, streak);
         score += breakdown.total;
         speedTotal += breakdown.speedBonus;
         streakTotal += breakdown.streakBonus;
-        rows.push({ prompt, answerText, correct, timedOut, points: breakdown.total });
+        rows.push({ prompt, answerText, match, timedOut, points: breakdown.total });
 
         const parts = [t("ranked.pointsAdded", { points: breakdown.total })];
         if (breakdown.speedBonus > 0) parts.push(t("ranked.speedAdded", { points: breakdown.speedBonus }));
         if (breakdown.streakBonus > 0) parts.push(t("ranked.streakAdded", { points: breakdown.streakBonus }));
 
         const flagSuffix = cardId ? t("ranked.flaggedSuffix") : "";
-        const message = correct
+        const message = match === "exact"
           ? t("ranked.correctMsg", { details: parts.join(" · ") })
-          : timedOut
-            ? `${t("ranked.timeoutMsg")}${flagSuffix}`
-            : `${t("ranked.wrongMsg")}${flagSuffix}`;
+          : match === "typo"
+            ? t("ranked.typoMsg", { details: parts.join(" · ") })
+            : timedOut
+              ? `${t("ranked.timeoutMsg")}${flagSuffix}`
+              : `${t("ranked.wrongMsg")}${flagSuffix}`;
 
         const nextBtn = withKey(button(t("common.next"), advance, "primaer"), "Enter");
-        feedback.replaceChildren(
-          element("p", message, correct ? "richtig" : "fehler"),
-          element("div", [nextBtn], "knoepfe"),
-        );
+        const nodes: Node[] = [element("p", message, correct ? "richtig" : "fehler")];
+        if (match === "typo" || (!correct && showExpectedOnFeedback)) {
+          nodes.push(element("div", [element("span", `${t("common.correctAnswer")} `, "hinweis"), richText(answerText)], "hinweis"));
+        }
+        nodes.push(element("div", [nextBtn], "knoepfe"));
+        feedback.replaceChildren(...nodes);
         nextBtn.focus({ preventScroll: true });
-        nextTimer = window.setTimeout(advance, correct ? 850 : 1400);
+        nextTimer = window.setTimeout(advance, match === "exact" ? 850 : 1500);
       };
 
       const body = element("div", [], "ranked-inhalt");
       let onTimeout = () => {};
 
-      if (item.kind === "card-choice") {
+      if (item.kind === "card-typing") {
+        const input = element("input", "", "antwort");
+        input.type = "text";
+        input.ariaLabel = t("common.answerLabel");
+        input.placeholder = t("ranked.typePlaceholder");
+        input.autocomplete = "off";
+        input.spellcheck = false;
+        input.setAttribute("autocapitalize", "off");
+        input.setAttribute("autocorrect", "off");
+        const submit = element("button", t("common.answer"), "primaer");
+        submit.dataset.hint = "Enter";
+        const form = element("form", [input, element("div", [submit], "knoepfe")]);
+        form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          if (resolved) return;
+          const given = input.value.trim();
+          if (!given) return;
+          input.disabled = true;
+          submit.disabled = true;
+          const match = checkRankedTypingAnswer(item.prompt, item.answer, given);
+          finishQuestion(match, false, item.prompt, item.answer, item.cardId, true);
+        });
+        onTimeout = () => {
+          input.disabled = true;
+          submit.disabled = true;
+          finishQuestion("wrong", true, item.prompt, item.answer, item.cardId, true);
+        };
+        body.append(element("div", [richText(item.prompt)], "karte"), form);
+      } else if (item.kind === "card-choice") {
         const optionButtons: HTMLButtonElement[] = [];
         const pick = (chosenIndex: number) => {
           if (resolved) return;
@@ -300,12 +337,12 @@ export function showRanked(folder: Folder, back: () => void): void {
           if (answer.length === 0) return;
           lock();
           submit.disabled = true;
-          finishQuestion(checkQuizRankedAnswer(q, answer), false, q.question, answerText);
+          finishQuestion(checkQuizRankedAnswer(q, answer), false, q.question, answerText, undefined, q.type === "typing");
         });
         onTimeout = () => {
           lock();
           submit.disabled = true;
-          finishQuestion(false, true, q.question, answerText);
+          finishQuestion("wrong", true, q.question, answerText, undefined, q.type === "typing");
         };
         body.append(element("div", [richText(q.question)], "karte"), form);
       }
@@ -426,14 +463,17 @@ function statBox(value: string, label: string): HTMLElement {
 }
 
 function resultRow(row: RunRow): HTMLElement {
-  const statusText = row.correct
+  const correct = row.match !== "wrong";
+  const statusText = row.match === "exact"
     ? t("ranked.rowCorrect", { points: row.points })
-    : row.timedOut
-      ? t("ranked.timeoutMsg")
-      : t("ranked.wrongMsg");
+    : row.match === "typo"
+      ? t("ranked.rowTypo", { points: row.points })
+      : row.timedOut
+        ? t("ranked.timeoutMsg")
+        : t("ranked.wrongMsg");
   return element("li", [
     richText(row.prompt),
-    element("p", statusText, row.correct ? "richtig" : "fehler"),
+    element("p", statusText, correct ? "richtig" : "fehler"),
     element("p", t("common.correctAnswer")),
     richText(row.answerText),
   ]);
