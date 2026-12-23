@@ -371,27 +371,26 @@ jobs:
           cat <<EOF > release-notes.md
           ## Amky ${VERSION}
 
-          Offline-Lern-App ohne Konto, ohne Werbung und ohne Cloud – alle Daten bleiben lokal.
+          ### Deutsch
+          - **Handy-Layout:** Einzeiliger Kopfbereich (Logo, Fokus, Suche, Einstellungen), Themen direkt ohne Scrollen sichtbar, Sprache und Hell/Dunkel in den Einstellungen, mindestens 44 px Tippflächen.
+          - **Lernfortschritt im ZIP-Export:** FSRS-Lernstände werden im Amky-ZIP mitexportiert und beim Import zusammengeführt, ohne neuere Stände zu überschreiben. Export-Hinweis erscheint erst bei eigenen Inhalten oder Lernstand.
+          - **Import & KI-Bereich:** Vereinfachter Chat-Workflow (Prompt kopieren, im aktuellen Chat nutzen, einfügen); doppelte IDs neuer KI-Dateien werden automatisch angepasst, Duplikate derselben Datei im anderen Ordner und belegte Zielorte fragen nach.
+          - **Englisch & Vorlesen:** Vorinstallierte Themen auch auf Englisch mit identischen IDs (zerstörungsfreier Sprachwechsel); Vorlesen erkennt die Sprache am Sprechtext und bietet eine gespeicherte Stimmenwahl (bevorzugt Natural/Neural/Enhanced/Google).
 
-          ### Funktionen
-          - **Lernmodi:** Lernkarten (FSRS-6 & Active Recall), Quiz, Prüfungsmodus, Mix, Tippen, Memory, Lückentext, Ranked, Pomodoro-Timer sowie Audio (inkl. Upload, Vorlesen & Studio-Audio).
-          - **Sprachen:** Deutsch und Englisch (Umschalter direkt oben rechts).
-          - **Eigene Inhalte & KI:** Themen im Editor anlegen, \`.json\`/\`.zip\` importieren oder per KI-Workflow ohne API-Schlüssel erstellen; drei vorinstallierte Themen (CODESYS-Grundlagen, Algebra-Regeln, Digitaltechnik) sind beim ersten Start verfügbar und löschbar.
-          - **Bibliothek, Fortschritt & Sicherheit:** Ordner-Bibliothek, 12-Wochen-Kalender, Tagesziel, Prüfungsplan, tägliche Backups, Amky-ZIP/Anki-CSV-Export und lokales Fehlerprotokoll ohne Senden.
+          **Installation:** Windows (\`Amky-Windows-Setup.exe\`), Ubuntu/Debian (\`sudo apt install ./Amky-Linux-Debian-Ubuntu.deb\`), Arch/CachyOS (\`sudo pacman -U ./Amky-Linux-Arch.pkg.tar.zst\`), Linux AppImage (\`Amky-Linux.AppImage\`), Android (\`Amky-Android.apk\`), iPhone/iPad (Safari: https://realtechamar.github.io/Amky/app/ → Teilen → «Zum Home-Bildschirm»).
 
-          ### Installation
-          - **Windows:** \`Amky-Windows-Setup.exe\` ausführen (kein Admin nötig).
-          - **Ubuntu / Debian / Xubuntu:** \`sudo apt install ./Amky-Linux-Debian-Ubuntu.deb\`
-          - **Arch / CachyOS:** \`sudo pacman -U ./Amky-Linux-Arch.pkg.tar.zst\`
-          - **Alle Linux-Systeme (AppImage):** \`chmod +x Amky-Linux.AppImage && ./Amky-Linux.AppImage\`
-          - **Android:** \`Amky-Android.apk\` installieren.
-          - **iPhone / iPad:** In Safari unter https://realtechamar.github.io/Amky/app/ öffnen → Teilen → «Zum Home-Bildschirm» (danach immer über das Symbol öffnen, weil der Speicher im Safari-Tab getrennt ist).
+          ---
 
-          ### Bekanntes
-          - **Windows SmartScreen:** Bei Warnung «Weitere Informationen → Trotzdem ausführen» wählen.
-          - **Android:** Bei der Installation «Installation aus dieser Quelle erlauben» aktivieren.
+          ### English
+          - **Mobile layout:** Single-row header (logo, focus, search, settings), topics visible immediately without scrolling, language and light/dark moved to settings, 44 px minimum tap targets.
+          - **Progress in ZIP export:** FSRS learning progress is included in Amky ZIP exports and merged on import without overwriting newer review states. Export reminder only appears once you have own content or progress.
+          - **Import & AI workflow:** Streamlined chat workflow (copy prompt, paste into your study chat, paste JSON back); cross-chapter ID collisions are renamed automatically, while duplicate files in another folder and occupied targets ask before overwriting.
+          - **English & Read aloud:** Preinstalled topics now ship in English with identical IDs (non-destructive switching); text-to-speech detects language from the script text and adds a saved voice picker (preferring Natural/Neural/Enhanced/Google voices).
 
-          Lizenz: GNU GPL v3 (\`GPL-3.0-only\`) – Copyright (C) 2026 realtechamar.
+          **Install:** Windows (\`Amky-Windows-Setup.exe\`), Ubuntu/Debian (\`sudo apt install ./Amky-Linux-Debian-Ubuntu.deb\`), Arch/CachyOS (\`sudo pacman -U ./Amky-Linux-Arch.pkg.tar.zst\`), Linux AppImage (\`Amky-Linux.AppImage\`), Android (\`Amky-Android.apk\`), iPhone/iPad (Safari: https://realtechamar.github.io/Amky/app/ → Share → “Add to Home Screen”).
+
+          ---
+          Lizenz / License: GNU GPL v3 (\`GPL-3.0-only\`) – Copyright (C) 2026 realtechamar.
           EOF
 
           gh release create "${TAG}" \

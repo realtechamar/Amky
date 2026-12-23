@@ -1,6 +1,6 @@
 [package]
 name = "amky"
-version = "1.1.0"
+version = "1.2.0"
 description = "Offline-Lern-App mit Karten und Quiz"
 authors = ["realtechamar"]
 license = "GPL-3.0-only"
