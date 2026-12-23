@@ -97,6 +97,40 @@ export function createImportPanel(
     }
   }
 
+  async function saveOrAskConflict(
+    chapter: Chapter,
+    json: string,
+    existing: ReturnType<typeof parseChapter> | null,
+    extraNotes: HTMLElement[],
+  ): Promise<Report> {
+    if (existing === null) return save(chapter, json, false, extraNotes);
+
+    // Ist die gespeicherte Datei beschädigt, entscheidet immer der Nutzer.
+    const decision: ConflictDecision = existing.ok
+      ? resolveConflict(existing.chapter, chapter)
+      : "ask";
+    const kept = () =>
+      chapterReport(chapter, false, element("p", t("import.keptUnchanged")));
+    if (decision === "replace") return save(chapter, json, true, extraNotes);
+    if (decision === "keep") return kept();
+
+    const question = chapterReport(
+      chapter,
+      false,
+      element("p", t("import.conflictAsk")),
+      ...extraNotes,
+      element("div", [
+        button(t("import.replace"), async () => answer(await save(chapter, json, true, extraNotes))),
+        button(t("import.keep"), () => void answer(kept())),
+      ], "knoepfe"),
+    );
+    const answer = ({ node, saved }: Report) => {
+      reports = reports.map((report) => (report === question.node ? node : report));
+      return show(saved);
+    };
+    return question;
+  }
+
   async function importChapter(
     { chapter: rawChapter, json: rawJson }: Incoming,
     combinedIdMap?: Map<string, string>,
@@ -125,15 +159,23 @@ export function createImportPanel(
         element("p", t("import.duplicateAsk", { place: formatPath(titles(duplicate)) })),
         element("div", [
           button(t("import.duplicateCopy"), async () => {
+            const currentSaved = await loadChapter(rawChapter);
+            const currentExisting = currentSaved === null ? null : parseChapter(currentSaved);
+            const currentReplaced = [
+              rawChapter,
+              ...(currentExisting?.ok ? [currentExisting.chapter] : []),
+            ].map((c) => JSON.stringify(titles(c)));
             const currentOthers = buildLibrary(await listChapters()).chapters.filter(
-              (other) => !replaced.includes(JSON.stringify(titles(other))),
+              (other) => !currentReplaced.includes(JSON.stringify(titles(other))),
             );
             const resolvedCopy = resolveIdCollisions(rawChapter, currentOthers);
             const copyJson = JSON.stringify(resolvedCopy.chapter, null, 2);
             const copyNotes: HTMLElement[] = resolvedCopy.renamedCount > 0
               ? [element("p", tPlural(resolvedCopy.renamedCount, "import.idsRenamed.one", "import.idsRenamed.many"), "hinweis")]
               : [];
-            await answer(await save(resolvedCopy.chapter, copyJson, existing !== null, copyNotes));
+            await answer(
+              await saveOrAskConflict(resolvedCopy.chapter, copyJson, currentExisting, copyNotes),
+            );
           }),
           button(t("import.duplicateSkip"), () => void answer(skipped())),
         ], "knoepfe"),
@@ -157,32 +199,7 @@ export function createImportPanel(
       ? [element("p", tPlural(resolved.renamedCount, "import.idsRenamed.one", "import.idsRenamed.many"), "hinweis")]
       : [];
 
-    if (existing === null) return save(chapter, json, false, extraNotes);
-
-    // Ist die gespeicherte Datei beschädigt, entscheidet immer der Nutzer.
-    const decision: ConflictDecision = existing.ok
-      ? resolveConflict(existing.chapter, chapter)
-      : "ask";
-    const kept = () =>
-      chapterReport(chapter, false, element("p", t("import.keptUnchanged")));
-    if (decision === "replace") return save(chapter, json, true, extraNotes);
-    if (decision === "keep") return kept();
-
-    const question = chapterReport(
-      chapter,
-      false,
-      element("p", t("import.conflictAsk")),
-      ...extraNotes,
-      element("div", [
-        button(t("import.replace"), async () => answer(await save(chapter, json, true, extraNotes))),
-        button(t("import.keep"), () => void answer(kept())),
-      ], "knoepfe"),
-    );
-    const answer = ({ node, saved }: Report) => {
-      reports = reports.map((report) => (report === question.node ? node : report));
-      return show(saved);
-    };
-    return question;
+    return saveOrAskConflict(chapter, json, existing, extraNotes);
   }
 
   /** Audios und Bilder kommen dorthin, wo ein Kapitel sie erwartet. */
