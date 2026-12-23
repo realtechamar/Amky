@@ -4,13 +4,18 @@ import { showCreate } from "./editor-view.ts";
 import { deviceForm } from "./device.ts";
 import { button, element, pageTitle } from "./dom.ts";
 import { installErrorLogHandlers, logError } from "./error-log.ts";
-import { getLastExportDate, isExportReminderDue, formatLastExport } from "./export.ts";
+import {
+  formatLastExport,
+  getLastExportDate,
+  hasUserContentToExport,
+  shouldShowExportReminder,
+} from "./export.ts";
 import { showExport } from "./export-view.ts";
 import { homeView } from "./home.ts";
 import { getLanguage, onLanguageChange, setLanguage, t, tPlural } from "./i18n.ts";
 import { createImportPanel } from "./import.ts";
 import { showInfo } from "./info-view.ts";
-import { installLessons } from "./lessons.ts";
+import { installLessons, lessonIds } from "./lessons.ts";
 import { preinstalledEnFiles, preinstalledFiles } from "./lesson-files.ts";
 import { buildLibrary, type Library, type StoredFile } from "./library.ts";
 import { showLibraryView } from "./library-view.ts";
@@ -18,7 +23,7 @@ import { createPreinstalledLocalizer } from "./preinstalled-i18n.ts";
 import { isIosWeb, needsInstall, requestStoragePersist, tauri } from "./platform.ts";
 import { showFocusTimer } from "./pomodoro-view.ts";
 import { loadPreferences } from "./preferences.ts";
-import { afterUpdates } from "./progress-store.ts";
+import { afterUpdates, readProgress } from "./progress-store.ts";
 import { searchResultsView } from "./search-view.ts";
 import { showSettings } from "./settings.ts";
 import {
@@ -208,36 +213,58 @@ function installHint(): HTMLElement[] {
   ], "bereich hinweis-box")];
 }
 
-/** iOS-Hinweis und 7-Tage-Export-Erinnerung in der PWA (nur Hinweis, kein Push). */
+/** iOS-Hinweis und 7-Tage-Export-Erinnerung in der PWA (erst wenn eigene Inhalte oder Lernstand existieren). */
 function exportHint(): HTMLElement[] {
   if (tauri()) return [];
-  const ios = isIosWeb();
-  const hasChapters = library.chapters.length > 0;
-  const due = hasChapters && !exportReminderDismissed && isExportReminderDue(getLastExportDate());
-  if (!ios && !due) return [];
+  const chapters = library.chapters;
+  if (chapters.length === 0) return [];
+  const slot = element("div");
+  slot.hidden = true;
 
-  const exportNow = button(
-    t("home.exportNow"),
-    () => showExport(library.chapters, t("home.allTopics"), showHome),
-    "primaer",
-  );
-  exportNow.disabled = !hasChapters;
-  const actions: HTMLElement[] = [exportNow];
-  if (!ios && due) {
-    actions.push(button(t("home.remindLater"), () => {
-      exportReminderDismissed = true;
-      showHome();
-    }));
-  }
+  void readProgress()
+    .then(({ progress }) => {
+      if (!slot.isConnected) return;
+      if (!hasUserContentToExport(chapters, lessonIds, progress)) return;
+      const ios = isIosWeb();
+      const due = shouldShowExportReminder({
+        chapters,
+        lessonIds,
+        progress,
+        lastExportIso: getLastExportDate(),
+        dismissed: exportReminderDismissed,
+      });
+      if (!ios && !due) return;
 
-  const text = ios
-    ? t("home.iosExportBody") + (due ? t("home.iosExportOverdue") : "")
-    : t("home.exportOverdueBody");
+      const exportNow = button(
+        t("home.exportNow"),
+        () => showExport(library.chapters, t("home.allTopics"), showHome),
+        "primaer",
+      );
+      const actions: HTMLElement[] = [exportNow];
+      if (!ios && due) {
+        actions.push(button(t("home.remindLater"), () => {
+          exportReminderDismissed = true;
+          showHome();
+        }));
+      }
 
-  return [element("section", [
-    element("span", text, "hinweis-schmal-text"),
-    element("div", actions, "warmup-aktionen"),
-  ], "bereich hinweis-box hinweis-schmal")];
+      const text = ios
+        ? t("home.iosExportBody") + (due ? t("home.iosExportOverdue") : "")
+        : t("home.exportOverdueBody");
+
+      slot.replaceChildren(
+        element("section", [
+          element("span", text, "hinweis-schmal-text"),
+          element("div", actions, "warmup-aktionen"),
+        ], "bereich hinweis-box hinweis-schmal"),
+      );
+      slot.hidden = false;
+    })
+    .catch(() => {
+      // Fortschritt unlesbar -> Startseite nicht blockieren.
+    });
+
+  return [slot];
 }
 
 /** Nach dem Start und nach einem Wechsel des Datenordners */

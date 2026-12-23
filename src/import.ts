@@ -6,7 +6,14 @@ import { extractImportZip } from "./export.ts";
 import { createFolderPicker } from "./folder-picker.ts";
 import { parseChapter, type Chapter } from "./format.ts";
 import { t, tPlural } from "./i18n.ts";
-import { buildLibrary, formatPath, mediaPathsFor, resolveIdCollisions, titles } from "./library.ts";
+import {
+  buildLibrary,
+  findDuplicateChapter,
+  formatPath,
+  mediaPathsFor,
+  resolveIdCollisions,
+  titles,
+} from "./library.ts";
 import {
   checkAudioFileLimit,
   checkChapterJsonLimit,
@@ -106,6 +113,38 @@ export function createImportPanel(
     const others = buildLibrary(await listChapters()).chapters.filter(
       (other) => !replaced.includes(JSON.stringify(titles(other))),
     );
+
+    // Dieselbe Datei in einen anderen Ordner? Nachfragen statt still zu duplizieren.
+    const duplicate = findDuplicateChapter(rawChapter, others);
+    if (duplicate) {
+      const skipped = () =>
+        chapterReport(rawChapter, false, element("p", t("import.duplicateSkipped")));
+      const question = chapterReport(
+        rawChapter,
+        false,
+        element("p", t("import.duplicateAsk", { place: formatPath(titles(duplicate)) })),
+        element("div", [
+          button(t("import.duplicateCopy"), async () => {
+            const currentOthers = buildLibrary(await listChapters()).chapters.filter(
+              (other) => !replaced.includes(JSON.stringify(titles(other))),
+            );
+            const resolvedCopy = resolveIdCollisions(rawChapter, currentOthers);
+            const copyJson = JSON.stringify(resolvedCopy.chapter, null, 2);
+            const copyNotes: HTMLElement[] = resolvedCopy.renamedCount > 0
+              ? [element("p", tPlural(resolvedCopy.renamedCount, "import.idsRenamed.one", "import.idsRenamed.many"), "hinweis")]
+              : [];
+            await answer(await save(resolvedCopy.chapter, copyJson, existing !== null, copyNotes));
+          }),
+          button(t("import.duplicateSkip"), () => void answer(skipped())),
+        ], "knoepfe"),
+      );
+      const answer = ({ node, saved }: Report) => {
+        reports = reports.map((report) => (report === question.node ? node : report));
+        return show(saved);
+      };
+      return question;
+    }
+
     const resolved = resolveIdCollisions(rawChapter, others);
     const chapter = resolved.chapter;
     const json = resolved.renamedCount > 0 ? JSON.stringify(chapter, null, 2) : rawJson;

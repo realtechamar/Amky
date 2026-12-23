@@ -2,6 +2,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import type { Chapter } from "./format.ts";
 import { t } from "./i18n.ts";
+import { allIds } from "./library.ts";
 import {
   checkAudioFileLimit,
   checkChapterJsonLimit,
@@ -185,6 +186,35 @@ export function isExportReminderDue(lastExportIso: string | null, now = new Date
   if (Number.isNaN(parsed)) return true;
   const ageMs = now.getTime() - parsed;
   return ageMs > EXPORT_REMINDER_DAYS * 24 * 60 * 60 * 1000;
+}
+
+/**
+ * true, wenn es eigene (erstellte oder importierte) Inhalte gibt oder bereits Karten gelernt wurden.
+ * Solange nur unberührte vorinstallierte Beispielthemen vorhanden sind, ist kein Export nötig.
+ */
+export function hasUserContentToExport(
+  chapters: readonly Chapter[],
+  lessonIds: ReadonlySet<string>,
+  progress: Progress,
+): boolean {
+  if (Object.keys(progress.cards).length > 0 || Object.keys(progress.days).length > 0) {
+    return true;
+  }
+  return chapters.some((chapter) => allIds(chapter).some((id) => !lessonIds.has(id)));
+}
+
+/** Entscheidet, ob der Export-Hinweis auf der Startseite angezeigt werden soll. */
+export function shouldShowExportReminder(options: {
+  chapters: readonly Chapter[];
+  lessonIds: ReadonlySet<string>;
+  progress: Progress;
+  lastExportIso: string | null;
+  dismissed?: boolean;
+  now?: Date;
+}): boolean {
+  if (options.dismissed || options.chapters.length === 0) return false;
+  if (!hasUserContentToExport(options.chapters, options.lessonIds, options.progress)) return false;
+  return isExportReminderDue(options.lastExportIso, options.now);
 }
 
 /** Formatiert das Datum des letzten Exports lesbar. */

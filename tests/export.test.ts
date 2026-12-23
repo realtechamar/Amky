@@ -8,7 +8,9 @@ import {
   exportFilename,
   extractImportZip,
   formatLastExport,
+  hasUserContentToExport,
   isExportReminderDue,
+  shouldShowExportReminder,
 } from "../src/export.ts";
 import {
   emptyProgress,
@@ -174,4 +176,85 @@ test("remapProgressIds überträgt umbenannte Karten-IDs sauber auf den importie
   assert.equal(remapped.cards["net-001"], undefined);
   assert.ok(remapped.cards["net-001-2"]);
   assert.equal(remapped.resets.cards["net-001-2"], "2026-12-20T10:00:00.000Z");
+});
+
+test("Export-Hinweis erscheint erst, wenn eigene Themen importiert/erstellt oder Karten gelernt wurden", () => {
+  const preinstalledIds = new Set(["bash-001", "bash-002", "bash-q001"]);
+  const now = new Date("2026-12-23T12:00:00.000Z");
+
+  // Nur unberührte vorinstallierte Themen, kein Lernstand -> kein Hinweis
+  assert.equal(hasUserContentToExport(sampleChapters, preinstalledIds, emptyProgress()), false);
+  assert.equal(
+    shouldShowExportReminder({
+      chapters: sampleChapters,
+      lessonIds: preinstalledIds,
+      progress: emptyProgress(),
+      lastExportIso: null,
+      now,
+    }),
+    false,
+  );
+
+  // Sobald 1 Karte gelernt wurde -> Hinweis erscheint
+  const learned: Progress = {
+    cards: {
+      "bash-001": { front: { dueAt: "2026-12-24T12:00:00.000Z", lastReviewAt: "2026-12-23T12:00:00.000Z" } },
+    },
+    days: {},
+    resets: { cards: {} },
+  };
+  assert.equal(hasUserContentToExport(sampleChapters, preinstalledIds, learned), true);
+  assert.equal(
+    shouldShowExportReminder({
+      chapters: sampleChapters,
+      lessonIds: preinstalledIds,
+      progress: learned,
+      lastExportIso: null,
+      now,
+    }),
+    true,
+  );
+
+  // Sobald ein eigenes/importiertes Thema existiert (ID nicht in lessonIds) -> Hinweis erscheint
+  const ownChapter: Chapter = {
+    format: "lernapp-v1",
+    topic: "Eigenes Thema",
+    subtopic: "Basis",
+    chapter: "Kapitel 1",
+    cards: [{ id: "eigen-001", front: "Frage", back: "Antwort" }],
+    quiz: [],
+  };
+  assert.equal(
+    shouldShowExportReminder({
+      chapters: [...sampleChapters, ownChapter],
+      lessonIds: preinstalledIds,
+      progress: emptyProgress(),
+      lastExportIso: null,
+      now,
+    }),
+    true,
+  );
+
+  // Nach frischem Export oder «Später erinnern» -> ausgeblendet
+  assert.equal(
+    shouldShowExportReminder({
+      chapters: [...sampleChapters, ownChapter],
+      lessonIds: preinstalledIds,
+      progress: learned,
+      lastExportIso: "2026-12-22T12:00:00.000Z",
+      now,
+    }),
+    false,
+  );
+  assert.equal(
+    shouldShowExportReminder({
+      chapters: [...sampleChapters, ownChapter],
+      lessonIds: preinstalledIds,
+      progress: learned,
+      lastExportIso: null,
+      dismissed: true,
+      now,
+    }),
+    false,
+  );
 });

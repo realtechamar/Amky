@@ -110,6 +110,23 @@ export function findIdClash(chapter: Chapter, others: Chapter[]): string | null 
   return null;
 }
 
+/**
+ * Findet ein *anderes* Kapitel, das bereits alle IDs von `chapter` enthält
+ * (z. B. wenn dieselbe Datei in einen anderen Ordner importiert wird).
+ */
+export function findDuplicateChapter(
+  chapter: Chapter,
+  others: readonly Chapter[],
+): Chapter | null {
+  const ids = allIds(chapter);
+  if (ids.length === 0) return null;
+  for (const other of others) {
+    const otherIds = new Set(allIds(other));
+    if (ids.every((id) => otherIds.has(id))) return other;
+  }
+  return null;
+}
+
 export interface IdResolution {
   chapter: Chapter;
   /** Anzahl neu vergebener IDs (0 = keine Kollision mit anderen Kapiteln). */

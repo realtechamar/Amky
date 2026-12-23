@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Chapter } from "../src/format.ts";
-import { buildLibrary, chaptersIn, countContent, findIdClash, folderAt, foldersIn, isExampleFolder, mediaPathsFor, resolveIdCollisions, topicOrigin, type StoredFile } from "../src/library.ts";
+import { buildLibrary, chaptersIn, countContent, findDuplicateChapter, findIdClash, folderAt, foldersIn, isExampleFolder, mediaPathsFor, resolveIdCollisions, topicOrigin, type StoredFile } from "../src/library.ts";
 
 function chapter(topic: string, subtopic: string, name: string): Chapter {
   return {
@@ -138,4 +138,55 @@ test("resolveIdCollisions vergibt bei KI-ID-Kollisionen mit anderen Kapiteln neu
   const clean = resolveIdCollisions(resolved.chapter, [existing]);
   assert.equal(clean.renamedCount, 0);
   assert.equal(clean.chapter, resolved.chapter);
+});
+
+test("findDuplicateChapter erkennt dieselbe Datei in einem anderen Ordner, aber nicht partielle ID-Kollisionen", () => {
+  const original: Chapter = {
+    format: "lernapp-v1",
+    topic: "CODESYS",
+    subtopic: "Grundlagen",
+    chapter: "Einstieg",
+    cards: [
+      { id: "c-001", front: "F1", back: "A1" },
+      { id: "c-002", front: "F2", back: "A2" },
+    ],
+    quiz: [{ id: "c-q001", type: "typing", question: "Q1", answer: "1" }],
+  };
+
+  // Dieselbe Datei in einem anderen Ordner: alle IDs sind schon in `original`
+  const sameInOtherFolder: Chapter = { ...original, topic: "Schule", subtopic: "SPS" };
+  assert.equal(findDuplicateChapter(sameInOtherFolder, [original]), original);
+
+  // Neue KI-Datei mit nur teilweise kollidierenden IDs -> kein Duplikat (wird automatisch umbenannt)
+  const partialOverlap: Chapter = {
+    ...sameInOtherFolder,
+    cards: [
+      { id: "c-001", front: "Neu 1", back: "A1" },
+      { id: "c-999", front: "Neu 2", back: "A2" },
+    ],
+    quiz: [],
+  };
+  assert.equal(findDuplicateChapter(partialOverlap, [original]), null);
+
+  // Kollisionen aus zwei *verschiedenen* Kapiteln -> kein Duplikat eines einzelnen Kapitels
+  const otherChapter: Chapter = {
+    format: "lernapp-v1",
+    topic: "Digitaltechnik",
+    subtopic: "Basis",
+    chapter: "Einstieg",
+    cards: [{ id: "d-001", front: "Bit?", back: "0/1" }],
+    quiz: [],
+  };
+  const mixedFromTwo: Chapter = {
+    format: "lernapp-v1",
+    topic: "Mix",
+    subtopic: "Mix",
+    chapter: "Neu",
+    cards: [
+      { id: "c-001", front: "Aus 1", back: "A" },
+      { id: "d-001", front: "Aus 2", back: "B" },
+    ],
+    quiz: [],
+  };
+  assert.equal(findDuplicateChapter(mixedFromTwo, [original, otherChapter]), null);
 });
