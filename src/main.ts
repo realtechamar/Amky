@@ -7,12 +7,14 @@ import { installErrorLogHandlers, logError } from "./error-log.ts";
 import { getLastExportDate, isExportReminderDue, formatLastExport } from "./export.ts";
 import { showExport } from "./export-view.ts";
 import { homeView } from "./home.ts";
-import { setupLanguageSwitch, t, tPlural } from "./i18n.ts";
+import { getLanguage, onLanguageChange, setLanguage, t, tPlural } from "./i18n.ts";
 import { createImportPanel } from "./import.ts";
 import { showInfo } from "./info-view.ts";
 import { installLessons } from "./lessons.ts";
-import { buildLibrary, type Library } from "./library.ts";
+import { preinstalledEnFiles, preinstalledFiles } from "./lesson-files.ts";
+import { buildLibrary, type Library, type StoredFile } from "./library.ts";
 import { showLibraryView } from "./library-view.ts";
+import { createPreinstalledLocalizer } from "./preinstalled-i18n.ts";
 import { isIosWeb, needsInstall, requestStoragePersist, tauri } from "./platform.ts";
 import { showFocusTimer } from "./pomodoro-view.ts";
 import { loadPreferences } from "./preferences.ts";
@@ -30,11 +32,14 @@ import {
 import { setupShortcuts } from "./shortcuts.ts";
 import { showStats } from "./stats-view.ts";
 import { createBackup, getDataDir, getDevice, listBackups, listChapters, listMaterials } from "./storage.ts";
-import { setupTheme } from "./theme.ts";
+import { getActiveTheme, initTheme, setTheme } from "./theme.ts";
 import { showFolder, type Place } from "./topic.ts";
 import { isWarmupDoneToday, markWarmupDoneToday } from "./warmup.ts";
 import { showWarmup } from "./warmup-view.ts";
 
+const preinstalledLocalizer = createPreinstalledLocalizer(preinstalledFiles, preinstalledEnFiles);
+let rawChapters: StoredFile[] = [];
+let rawMaterials: StoredFile[] = [];
 let library: Library = buildLibrary([]);
 /** null, solange das Gerät noch keinen Namen hat */
 let device: string | null = null;
@@ -47,13 +52,29 @@ const place: Place = { library: () => library, reload: loadLibrary, home: showHo
 let importer = createImportPanel(place, () => showCreate(place, (chapter) =>
   showFolder(place, [chapter.topic, chapter.subtopic]), showCreateHub), showCreateHub);
 
+function rebuildLibrary(): void {
+  const base = buildLibrary(rawChapters, rawMaterials);
+  const lang = getLanguage();
+  const chapters = base.chapters.map((chapter) => preinstalledLocalizer.localizeChapter(chapter, lang));
+  const paths = new Map<import("./format.ts").Chapter, string>();
+  base.chapters.forEach((orig, idx) => {
+    const filePath = base.paths.get(orig);
+    if (filePath !== undefined) paths.set(chapters[idx], filePath);
+  });
+  library = { ...base, chapters, paths };
+}
+
 async function loadLibrary(): Promise<void> {
   try {
     await getDataDir(); // legt den Ordner an, falls er fehlt
     const [chapters, materials] = await Promise.all([listChapters(), listMaterials()]);
-    library = buildLibrary(chapters, materials);
+    rawChapters = chapters;
+    rawMaterials = materials;
+    rebuildLibrary();
   } catch (error) {
     logError("loadLibrary", error);
+    rawChapters = [];
+    rawMaterials = [];
     library = { ...buildLibrary([]), problems: [String(error)] };
   }
 }
@@ -93,27 +114,23 @@ function showHome(): void {
   currentSection = "start";
   setShellDevice(device);
   showPage([
-    ...installHint(),
-    ...exportHint(),
-    ...warmupHint(),
     ...homeView(library, {
       openTopic: (folder) => showFolder(place, folder.path),
       openCreate: () => navigateTo("erstellen"),
-      importChapter: (chapter, json) => importer.importParsedChapter(chapter, json),
     }),
+    ...installHint(),
+    ...exportHint(),
+    ...warmupHint(),
   ], null, undefined, { nav: "start", rerender: showHome });
 }
 
-/** B2: Dezenter, überspringbarer Warm-up-Hinweis (in Einstellungen abschaltbar). */
+/** B2: Dezentes, überspringbares Warm-up als schmale Zeile (in Einstellungen abschaltbar). */
 function warmupHint(): HTMLElement[] {
   const allCards = library.chapters.flatMap((ch) => ch.cards);
   if (allCards.length === 0 || !loadPreferences().warmupEnabled || isWarmupDoneToday()) return [];
   return [
     element("section", [
-      element("div", [
-        element("strong", t("home.warmupTitle")),
-        element("span", t("home.warmupDesc"), "kachel-info"),
-      ], "warmup-text"),
+      element("span", t("home.warmupTitle"), "hinweis-schmal-text"),
       element("div", [
         button(t("home.warmupStart"), () => void showWarmup(allCards, showHome), "primaer pill-knopf"),
         button(t("home.warmupSkipToday"), () => {
@@ -121,7 +138,7 @@ function warmupHint(): HTMLElement[] {
           showHome();
         }, "filter-knopf"),
       ], "warmup-aktionen"),
-    ], "bereich warmup-leiste"),
+    ], "bereich hinweis-schmal warmup-leiste"),
   ];
 }
 
@@ -219,10 +236,9 @@ function exportHint(): HTMLElement[] {
     : t("home.exportOverdueBody");
 
   return [element("section", [
-    element("h2", ios ? t("home.iosExportTitle") : t("home.exportReminderTitle")),
-    element("p", text),
-    element("div", actions, "knoepfe"),
-  ], "bereich hinweis-box")];
+    element("span", text, "hinweis-schmal-text"),
+    element("div", actions, "warmup-aktionen"),
+  ], "bereich hinweis-box hinweis-schmal")];
 }
 
 /** Nach dem Start und nach einem Wechsel des Datenordners */
@@ -235,9 +251,35 @@ async function openFolder(): Promise<void> {
   library.problems.push(...problems.filter((problem) => !library.problems.includes(problem)));
 }
 
-/** Beim ersten Start zuerst nach dem Gerätenamen fragen, sonst kann nichts gespeichert werden. */
+/** Beim ersten Start zuerst nach dem Gerätenamen fragen (inkl. Sprach- und Hell/Dunkel-Wahl). */
 function askDeviceName(): void {
   setShellDevice(null);
+  const lang = getLanguage();
+  const theme = getActiveTheme();
+
+  const langGroup = element("div", [
+    Object.assign(button("DE", () => setLanguage("de", true)), { ariaPressed: String(lang === "de") }),
+    element("span", "|", "sprache-trenner"),
+    Object.assign(button("EN", () => setLanguage("en", true)), { ariaPressed: String(lang === "en") }),
+  ], "umschalter-zeile");
+  langGroup.role = "group";
+  langGroup.ariaLabel = t("nav.langGroup");
+
+  const themeGroup = element("div", [
+    Object.assign(button(t("nav.light"), () => {
+      setTheme("light");
+      askDeviceName();
+    }), { ariaPressed: String(theme === "light") }),
+    Object.assign(button(t("nav.dark"), () => {
+      setTheme("dark");
+      askDeviceName();
+    }), { ariaPressed: String(theme === "dark") }),
+  ], "umschalter-zeile");
+  themeGroup.role = "group";
+  themeGroup.ariaLabel = t("nav.themeGroup");
+
+  const prefsRow = element("div", [langGroup, themeGroup], "einrichtung-optionen");
+
   const form = deviceForm(suggestion, t("common.next"), (name) => {
     device = name;
     setShellDevice(name);
@@ -247,7 +289,7 @@ function askDeviceName(): void {
   showPage([
     ...installHint(),
     pageTitle(t("setup.welcome"), t("setup.askDevice")),
-    element("section", [form], "bereich"),
+    element("section", [prefsRow, form], "bereich"),
   ], null, undefined, { nav: null, rerender: askDeviceName });
   form.querySelector("input")!.select();
 }
@@ -284,14 +326,7 @@ async function runDailyBackup(): Promise<void> {
 }
 
 installErrorLogHandlers();
-setupLanguageSwitch({
-  de: document.querySelector<HTMLButtonElement>("#lang-de")!,
-  en: document.querySelector<HTMLButtonElement>("#lang-en")!,
-});
-setupTheme({
-  light: document.querySelector<HTMLButtonElement>("#hell")!,
-  dark: document.querySelector<HTMLButtonElement>("#dunkel")!,
-});
+initTheme();
 setupShell({
   navigate: navigateTo,
   search: handleSearch,
@@ -305,6 +340,10 @@ setupShell({
   },
 });
 setupShortcuts(focusGlobalSearch);
+onLanguageChange(() => {
+  rebuildLibrary();
+  if (device !== null) navigateTo(currentSection);
+});
 void boot();
 
 if (import.meta.env.PROD && !tauri()) navigator.serviceWorker?.register("./sw.js").catch(console.error);

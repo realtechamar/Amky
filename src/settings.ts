@@ -9,8 +9,7 @@ import { errorLogSection } from "./error-log.ts";
 import { formatLastExport, getLastExportDate } from "./export.ts";
 import { showExport } from "./export-view.ts";
 import type { Chapter } from "./format.ts";
-import { t, tPlural, type TranslationKey } from "./i18n.ts";
-import { isSafeUrl } from "./material.ts";
+import { setupLanguageSwitch, t, tPlural, type TranslationKey } from "./i18n.ts";
 import { getStorageEstimate, hasDataFolder, requestStoragePersist, tauri } from "./platform.ts";
 import { POMODORO_PRESET_LIST, type PomodoroPresetId } from "./pomodoro.ts";
 import { syncPomodoroPreferences } from "./pomodoro-view.ts";
@@ -20,6 +19,7 @@ import { clearFlagged } from "./ranked-store.ts";
 import { confirmControl, resetControl } from "./reset.ts";
 import { showPage } from "./shell.ts";
 import { createBackup, getDataDir, getDevice, listBackups, restoreBackup, setDataDir } from "./storage.ts";
+import { setupTheme } from "./theme.ts";
 import { clearTypingHistory } from "./typing-store.ts";
 
 interface Changes {
@@ -98,11 +98,36 @@ export function showSettings(device: string, changes: Changes, back: () => void)
       t("nav.settings"),
     ),
     element("div", [
+      appearanceSection(),
       dataSection,
       learningOptionsSection(),
       pomodoroOptionsSection(),
     ], "einstellungen-spalte"),
   ], back, undefined, { nav: "einstellungen", rerender: here });
+}
+
+function appearanceSection(): HTMLElement {
+  const deBtn = button("DE", () => {});
+  const enBtn = button("EN", () => {});
+  setupLanguageSwitch({ de: deBtn, en: enBtn });
+  const langGroup = element("div", [deBtn, element("span", "|", "sprache-trenner"), enBtn], "umschalter-zeile");
+  langGroup.role = "group";
+  langGroup.ariaLabel = t("nav.langGroup");
+
+  const lightBtn = button(t("nav.light"), () => {});
+  const darkBtn = button(t("nav.dark"), () => {});
+  setupTheme({ light: lightBtn, dark: darkBtn });
+  const themeGroup = element("div", [lightBtn, darkBtn], "umschalter-zeile");
+  themeGroup.role = "group";
+  themeGroup.ariaLabel = t("nav.themeGroup");
+
+  return element("section", [
+    element("h2", t("settings.secAppearance")),
+    element("div", [
+      element("div", [element("span", t("nav.langGroup"), "hinweis"), langGroup], "einstellung-zeile"),
+      element("div", [element("span", t("nav.themeGroup"), "hinweis"), themeGroup], "einstellung-zeile"),
+    ], "einrichtung-optionen"),
+  ], "bereich");
 }
 
 function learningOptionsSection(): HTMLElement {
@@ -167,33 +192,6 @@ function learningOptionsSection(): HTMLElement {
     goalStatus.textContent = t("settings.dailyGoalSaved", { value: val });
   });
 
-  const aiLinkInput = element("input", "", "feld");
-  aiLinkInput.type = "url";
-  aiLinkInput.placeholder = t("settings.aiLinkPlaceholder");
-  aiLinkInput.value = prefs.customAiUrl;
-  aiLinkInput.ariaLabel = t("settings.aiLinkLabel");
-  aiLinkInput.autocomplete = "off";
-  aiLinkInput.spellcheck = false;
-  const aiLinkStatus = element("p", "", "hinweis");
-  aiLinkStatus.role = "status";
-  aiLinkInput.addEventListener("change", () => {
-    const val = aiLinkInput.value.trim();
-    if (!val) {
-      savePreferences({ customAiUrl: "" });
-      aiLinkStatus.className = "hinweis";
-      aiLinkStatus.textContent = t("settings.aiLinkRemoved");
-      return;
-    }
-    if (!isSafeUrl(val)) {
-      aiLinkStatus.className = "fehler";
-      aiLinkStatus.textContent = t("settings.aiLinkInvalid");
-      return;
-    }
-    savePreferences({ customAiUrl: val });
-    aiLinkStatus.className = "hinweis";
-    aiLinkStatus.textContent = t("settings.aiLinkSaved");
-  });
-
   return element("section", [
     element("h2", t("settings.secLearning")),
     element("div", [
@@ -208,9 +206,6 @@ function learningOptionsSection(): HTMLElement {
     element("div", [
       element("label", [t("settings.dailyGoalLabel"), goalInput]),
       goalStatus,
-      element("label", [t("settings.aiLinkLabel"), aiLinkInput]),
-      element("p", t("settings.aiLinkHint"), "hinweis"),
-      aiLinkStatus,
     ], "einstellungen-unterblock"),
   ], "bereich");
 }

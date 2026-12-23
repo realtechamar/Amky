@@ -1,40 +1,19 @@
 // Bereich „Mit KI erstellen“ (schneller Workflow ohne API-Schlüssel):
-// 1. Thema oder Lernstoff eingeben -> ChatGPT, Claude, Gemini oder eigenen KI-Link öffnen (Prompt wird kopiert).
-// 2. KI-Antwort ins grosse Feld einfügen -> automatische JSON-Erkennung & Prüfung über format.ts -> Direkt-Import.
+// 1. Prompt kopieren und in den Chat einfügen, in dem der Stoff gelernt wurde.
+// 2. KI-Antwort ins Feld einfügen -> automatische JSON-Erkennung & Prüfung über format.ts -> Direkt-Import.
 // Enthält zusätzlich den sokratischen KI-Tutor-Prompt zum Verstehen ohne Abschreiben.
 import guideDe from "./ki-anleitung.md?raw";
 import guideEn from "./ki-anleitung-en.md?raw";
-import {
-  AI_PROVIDERS,
-  buildAiLaunch,
-  buildPromptWithTopic,
-  parseAiResponse,
-  type AiProviderId,
-} from "./ai-workflow.ts";
+import { parseAiResponse } from "./ai-workflow.ts";
 import { button, element } from "./dom.ts";
 import type { Chapter } from "./format.ts";
 import { getLanguage, t, tPlural } from "./i18n.ts";
-import { isSafeUrl } from "./material.ts";
-import { loadPreferences } from "./preferences.ts";
-import { openExternalUrl } from "./storage.ts";
 
 /** Der Codeblock der Anleitung, auch mit Windows-Zeilenenden */
 const extractCodeBlock = (raw: string) => raw.replaceAll("\r\n", "\n").split(/^```\n/m)[1].trim();
 const PROMPT_DE = extractCodeBlock(guideDe);
 const PROMPT_EN = extractCodeBlock(guideEn);
 const currentPrompt = () => (getLanguage() === "en" ? PROMPT_EN : PROMPT_DE);
-
-/** Sokratischer Tutor-Prompt: gibt Denkimpulse statt fertiger Lösungen (Scaffolding + Active Recall). */
-export const SOCRATIC_TUTOR_PROMPT = `Du bist mein sokratischer Lerncoach. Hilf mir, das folgende Thema wirklich selbst zu verstehen – ohne mir einfach fertige Lösungen vorzukauen.
-
-Regeln:
-1. Gib NIE sofort die vollständige Lösung oder Endantwort.
-2. Stelle immer nur EINE kurze, gezielte Leitfrage pro Nachricht und warte auf meinen eigenen Versuch.
-3. Wenn ich feststecke, gib zuerst einen kleinen Denkanstoss (Scaffolding), erst nach 2 Versuchen einen klareren Hinweis.
-4. Wenn meine Antwort stimmt, frag kurz nach dem «Warum?» oder nach einem Gegenbeispiel, um echtes Verständnis (Active Recall) zu prüfen.
-5. Nutze einfache, präzise Sprache auf Deutsch (Schweizer Rechtschreibung, immer ss).
-
-Mein Thema / meine Frage lautet: `;
 
 export interface AiGuideOptions {
   onImportChapter?: (chapter: Chapter, json: string) => void;
@@ -48,15 +27,6 @@ export function aiGuide(optionsOrImport?: AiGuideOptions | (() => void)): HTMLEl
 
   let shownPrompt: "json" | "tutor" = "json";
   let recognized: { chapter: Chapter; json: string } | null = null;
-
-  const customLink = loadPreferences().customAiUrl.trim();
-  const hasCustomLink = Boolean(customLink && isSafeUrl(customLink));
-
-  // --- Schritt 1: Thema / Lernstoff eingeben & KI starten ---
-  const topicInput = element("textarea", "", "feld ki-thema");
-  topicInput.rows = 2;
-  topicInput.placeholder = t("ai.topicPlaceholder");
-  topicInput.ariaLabel = t("ai.topicAria");
 
   const status = element("p", "", "hinweis");
   status.role = "status";
@@ -72,17 +42,11 @@ export function aiGuide(optionsOrImport?: AiGuideOptions | (() => void)): HTMLEl
 
   const updatePreview = (kind: "json" | "tutor") => {
     shownPrompt = kind;
-    previewText.value = kind === "json"
-      ? buildPromptWithTopic(currentPrompt(), topicInput.value)
-      : `${t("ai.tutorPrompt")}${topicInput.value.trim()}`;
+    previewText.value = kind === "json" ? currentPrompt() : t("ai.tutorPrompt");
     previewLabel.textContent = kind === "json"
       ? t("ai.previewJson")
       : t("ai.previewTutor");
   };
-
-  topicInput.addEventListener("input", () => {
-    if (!previewBox.hidden) updatePreview(shownPrompt);
-  });
 
   const toggleBtn = button(t("ai.showPrompt"), () => {
     updatePreview(shownPrompt);
@@ -112,41 +76,6 @@ export function aiGuide(optionsOrImport?: AiGuideOptions | (() => void)): HTMLEl
     }
   }
 
-  async function launchAi(providerId: AiProviderId, useCustom = false): Promise<void> {
-    const plan = buildAiLaunch(
-      providerId,
-      currentPrompt(),
-      topicInput.value,
-      useCustom ? customLink : "",
-    );
-    const copied = await copyText(plan.clipboardText);
-    const providerName = useCustom
-      ? t("ai.customProvider")
-      : (AI_PROVIDERS.find((p) => p.id === providerId)?.name ?? t("ai.providerGeneric"));
-
-    let openNote = "";
-    try {
-      await openExternalUrl(plan.url);
-    } catch (error) {
-      openNote = ` ${error}`;
-    }
-
-    if (useCustom) {
-      status.className = "hinweis";
-      status.textContent = copied
-        ? t("ai.customOpenedCopied", { note: openNote })
-        : t("ai.customOpenedManual", { note: openNote });
-    } else if (plan.prefilledQuery) {
-      status.className = "hinweis";
-      status.textContent = t("ai.prefilledOpened", { provider: providerName, note: openNote });
-    } else {
-      status.className = "hinweis";
-      status.textContent = copied
-        ? t("ai.providerOpenedCopied", { provider: providerName, note: openNote })
-        : t("ai.providerOpenedManual", { provider: providerName, note: openNote });
-    }
-  }
-
   async function copyPrompt(kind: "json" | "tutor"): Promise<void> {
     updatePreview(kind);
     const ok = await copyText(previewText.value);
@@ -159,22 +88,6 @@ export function aiGuide(optionsOrImport?: AiGuideOptions | (() => void)): HTMLEl
       ? t("ai.copiedJson")
       : t("ai.copiedTutor");
   }
-
-  const providerButtons: HTMLElement[] = [];
-  if (hasCustomLink) {
-    providerButtons.push(
-      button(t("ai.openCustomBtn"), () => void launchAi("chatgpt", true), "primaer"),
-    );
-  }
-  AI_PROVIDERS.forEach((provider, idx) => {
-    providerButtons.push(
-      button(
-        t("ai.openProviderBtn", { name: provider.name }),
-        () => void launchAi(provider.id, false),
-        !hasCustomLink && idx === 0 ? "primaer" : "",
-      ),
-    );
-  });
 
   // --- Schritt 2: KI-Antwort hier einfügen -> automatische JSON-Erkennung & Import ---
   const pasteBox = element("textarea", "", "feld ki-antwort");
@@ -242,8 +155,8 @@ export function aiGuide(optionsOrImport?: AiGuideOptions | (() => void)): HTMLEl
 
   pasteBox.addEventListener("input", evaluatePaste);
 
-  const secondaryRow = element("div", [
-    button(t("ai.copyPromptBtn"), () => void copyPrompt("json"), "filter-knopf"),
+  const actionRow = element("div", [
+    button(t("ai.copyPromptBtn"), () => void copyPrompt("json"), "primaer"),
     button(t("ai.copyTutorBtn"), () => void copyPrompt("tutor"), "filter-knopf"),
     toggleBtn,
     ...(options.onImportFile ? [button(t("ai.importFileBtn"), options.onImportFile, "filter-knopf")] : []),
@@ -253,10 +166,10 @@ export function aiGuide(optionsOrImport?: AiGuideOptions | (() => void)): HTMLEl
     element("h2", t("ai.heading"), "abschnitt-titel"),
     element("div", [
       element("div", [
-        element("label", [t("ai.step1Label"), topicInput]),
-        element("div", providerButtons, "knoepfe ki-anbieter"),
+        element("p", t("ai.step1Label"), "ki-schritt-titel"),
+        element("p", t("ai.hint"), "hinweis"),
+        actionRow,
         status,
-        secondaryRow,
         previewBox,
       ], "ki-schritt"),
       element("div", [

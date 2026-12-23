@@ -1,0 +1,35 @@
+{
+  "format": "lernapp-v1",
+  "topic": "Mathematics",
+  "subtopic": "Algebra",
+  "chapter": "Rules",
+  "cards": [
+    { "id": "mathematik-algebra-regeln-001", "front": "What order of operations applies?", "back": "Parentheses first, then multiplication/division before addition/subtraction" },
+    { "id": "mathematik-algebra-regeln-002", "front": "What is negative times negative?", "back": "Positive" },
+    { "id": "mathematik-algebra-regeln-003", "front": "Commutative law of addition", "back": "$a+b=b+a$" },
+    { "id": "mathematik-algebra-regeln-004", "front": "Associative law of addition", "back": "$(a+b)+c=a+(b+c)$" },
+    { "id": "mathematik-algebra-regeln-005", "front": "Distributive law", "back": "$a(b+c)=ab+ac$" },
+    { "id": "mathematik-algebra-regeln-006", "front": "Square of a sum: $(a+b)^2$", "back": "$a^2+2ab+b^2$" },
+    { "id": "mathematik-algebra-regeln-007", "front": "Square of a difference: $(a-b)^2$", "back": "$a^2-2ab+b^2$" },
+    { "id": "mathematik-algebra-regeln-008", "front": "Difference of squares: $(a+b)(a-b)$", "back": "$a^2-b^2$" },
+    { "id": "mathematik-algebra-regeln-009", "front": "Multiplying powers with the same base: $a^m\\cdot a^n$", "back": "$a^{m+n}$" },
+    { "id": "mathematik-algebra-regeln-010", "front": "Dividing powers with the same base: $a^m : a^n$", "back": "$a^{m-n}$" },
+    { "id": "mathematik-algebra-regeln-011", "front": "Power of a power: $(a^m)^n$", "back": "$a^{m\\cdot n}$" },
+    { "id": "mathematik-algebra-regeln-012", "front": "What is $a^0$ (for $a\\neq 0$)?", "back": "1" },
+    { "id": "mathematik-algebra-regeln-013", "front": "What is $a^{-n}$?", "back": "$\\dfrac{1}{a^n}$" },
+    { "id": "mathematik-algebra-regeln-014", "front": "What applies to equivalent transformations of equations?", "back": "Do the same operation on both sides (e.g. add or divide by the same non-zero number)" },
+    { "id": "mathematik-algebra-regeln-015", "front": "What does factoring out mean?", "back": "Pull a common factor out in front of parentheses: $ab+ac=a(b+c)$" }
+  ],
+  "quiz": [
+    { "id": "mathematik-algebra-regeln-q001", "type": "typing", "question": "What is the rule $a(b+c)=ab+ac$ called? (one word: … law)", "answer": "Distributive" },
+    { "id": "mathematik-algebra-regeln-q002", "type": "typing", "question": "What is $a^0$ for $a\\neq 0$?", "answer": "1" },
+    { "id": "mathematik-algebra-regeln-q003", "type": "typing", "question": "What is negative times negative: Positive or Negative?", "answer": "Positive" },
+    { "id": "mathematik-algebra-regeln-q004", "type": "typing", "question": "What is the rule $a+b=b+a$ called? (one word: … law)", "answer": "Commutative" },
+    { "id": "mathematik-algebra-regeln-q005", "type": "choice", "question": "What is $(a+b)^2$?", "options": ["$a^2+b^2$", "$a^2+2ab+b^2$", "$a^2-2ab+b^2$", "$2a+2b$"], "correct": [1] },
+    { "id": "mathematik-algebra-regeln-q006", "type": "choice", "question": "What is $(a+b)(a-b)$?", "options": ["$a^2-b^2$", "$a^2+b^2$", "$a^2+2ab+b^2$", "$a^2-2ab-b^2$"], "correct": [0] },
+    { "id": "mathematik-algebra-regeln-q007", "type": "choice", "question": "What is $a^m\\cdot a^n$?", "options": ["$a^{m+n}$", "$a^{m\\cdot n}$", "$a^{m-n}$", "$(2a)^{m+n}$"], "correct": [0] },
+    { "id": "mathematik-algebra-regeln-q008", "type": "choice", "question": "What is $a^{-n}$?", "options": ["$\\dfrac{1}{a^n}$", "$-a^n$", "0", "$\\dfrac{n}{a}$"], "correct": [0] },
+    { "id": "mathematik-algebra-regeln-q009", "type": "choice", "question": "Which transformations of an equation are allowed?", "options": ["Add the same number to both sides", "Subtract only from the left side", "Divide both sides by the same non-zero number", "Divide both sides by 0"], "correct": [0, 2] },
+    { "id": "mathematik-algebra-regeln-q010", "type": "choice", "question": "Which expressions are equal to $a^6$?", "options": ["$(a^2)^3$", "$a^2\\cdot a^3$", "$a^3\\cdot a^3$", "$a^{12}:a^2$"], "correct": [0, 2] }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "format": "lernapp-v1",
+  "topic": "Digital Electronics",
+  "subtopic": "Fundamentals",
+  "chapter": "Getting Started",
+  "cards": [
+    { "id": "digitaltechnik-grundlagen-einstieg-001", "front": "What is a bit?", "back": "Smallest unit of information: 0 or 1" },
+    { "id": "digitaltechnik-grundlagen-einstieg-002", "front": "How many bits are in a byte?", "back": "8" },
+    { "id": "digitaltechnik-grundlagen-einstieg-003", "front": "How many distinct values can a byte represent?", "back": "$2^8=256$ (0 to 255)" },
+    { "id": "digitaltechnik-grundlagen-einstieg-004", "front": "What is the base of the binary system?", "back": "2" },
+    { "id": "digitaltechnik-grundlagen-einstieg-005", "front": "What is the base of the hexadecimal system?", "back": "16" },
+    { "id": "digitaltechnik-grundlagen-einstieg-006", "front": "Which digits are used in hexadecimal?", "back": "0 to 9 and A to F (A=10 ... F=15)" },
+    { "id": "digitaltechnik-grundlagen-einstieg-007", "front": "What is binary 1010 in decimal?", "back": "10" },
+    { "id": "digitaltechnik-grundlagen-einstieg-008", "front": "When does an AND gate output 1?", "back": "Only when all inputs are 1" },
+    { "id": "digitaltechnik-grundlagen-einstieg-009", "front": "When does an OR gate output 1?", "back": "When at least one input is 1" },
+    { "id": "digitaltechnik-grundlagen-einstieg-010", "front": "What does a NOT gate do?", "back": "It inverts the signal (0 becomes 1, 1 becomes 0)" },
+    { "id": "digitaltechnik-grundlagen-einstieg-011", "front": "What is a NAND gate?", "back": "AND with inverted output: only 0 when all inputs are 1" },
+    { "id": "digitaltechnik-grundlagen-einstieg-012", "front": "When does an XOR gate output 1?", "back": "When the inputs are different" },
+    { "id": "digitaltechnik-grundlagen-einstieg-013", "front": "De Morgan's Law: $\\overline{A\\cdot B}$", "back": "$\\overline{A}+\\overline{B}$" },
+    { "id": "digitaltechnik-grundlagen-einstieg-014", "front": "What does a flip-flop store?", "back": "1 bit" },
+    { "id": "digitaltechnik-grundlagen-einstieg-015", "front": "Which gates make up a half adder?", "back": "Sum = XOR, Carry = AND" }
+  ],
+  "quiz": [
+    { "id": "digitaltechnik-grundlagen-einstieg-q001", "type": "typing", "question": "How many bits are in a byte?", "answer": "8" },
+    { "id": "digitaltechnik-grundlagen-einstieg-q002", "type": "typing", "question": "Which decimal number is hexadecimal F?", "answer": "15" },
+    { "id": "digitaltechnik-grundlagen-einstieg-q003", "type": "typing", "question": "Which decimal number is binary 101?", "answer": "5" },
+    { "id": "digitaltechnik-grundlagen-einstieg-q004", "type": "typing", "question": "Which gate inverts a signal? Uppercase.", "answer": "NOT" },
+    { "id": "digitaltechnik-grundlagen-einstieg-q005", "type": "typing", "question": "Which gate outputs 1 only when the inputs are different? Uppercase.", "answer": "XOR" },
+    { "id": "digitaltechnik-grundlagen-einstieg-q006", "type": "choice", "question": "What is the base of the hexadecimal system?", "options": ["2", "8", "10", "16"], "correct": [3] },
+    { "id": "digitaltechnik-grundlagen-einstieg-q007", "type": "choice", "question": "Which gates output 1 for inputs 1 and 1?", "options": ["AND", "OR", "XOR", "NAND"], "correct": [0, 1] },
+    { "id": "digitaltechnik-grundlagen-einstieg-q008", "type": "choice", "question": "What is $\\overline{A\\cdot B}$ according to De Morgan?", "options": ["$\\overline{A}+\\overline{B}$", "$\\overline{A}\\cdot\\overline{B}$", "$A+B$", "$A\\cdot B$"], "correct": [0] },
+    { "id": "digitaltechnik-grundlagen-einstieg-q009", "type": "choice", "question": "Which gate produces the sum in a half adder?", "options": ["XOR", "AND", "OR", "NOT"], "correct": [0] },
+    { "id": "digitaltechnik-grundlagen-einstieg-q010", "type": "choice", "question": "How much does a single flip-flop store?", "options": ["1 bit", "2 bits", "4 bits", "16 bits"], "correct": [0] }
+  ]
+}

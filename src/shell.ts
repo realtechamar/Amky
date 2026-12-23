@@ -33,6 +33,8 @@ const backButton = find<HTMLButtonElement>("zurueck");
 const deviceLabel = find("geraet-anzeige");
 const searchForm = find<HTMLFormElement>("suche-form");
 const searchInput = find<HTMLInputElement>("globale-suche");
+const mobileSearchBtn = find<HTMLButtonElement>("mobil-suche-knopf");
+const headerEl = find("kopf");
 const fullscreenHeader = find("vollbild-kopf");
 const fullscreenClose = find<HTMLButtonElement>("vollbild-schliessen");
 const fullscreenMetaSlot = find("vollbild-meta");
@@ -69,12 +71,7 @@ export function applyShellTranslations(): void {
   offlineBadge.textContent = t("nav.offline");
   searchInput.placeholder = t("nav.searchPlaceholder");
   searchInput.ariaLabel = t("nav.searchPlaceholder");
-  document.querySelector("#umschalter")?.setAttribute("aria-label", t("nav.themeGroup"));
-  document.querySelector("#sprache-umschalter")?.setAttribute("aria-label", t("nav.langGroup"));
-  const lightBtn = document.querySelector<HTMLButtonElement>("#hell");
-  const darkBtn = document.querySelector<HTMLButtonElement>("#dunkel");
-  if (lightBtn) lightBtn.textContent = t("nav.light");
-  if (darkBtn) darkBtn.textContent = t("nav.dark");
+  mobileSearchBtn.ariaLabel = t("nav.searchPlaceholder");
   const mobileSettings = document.querySelector<HTMLButtonElement>("#mobil-einstellungen");
   if (mobileSettings) mobileSettings.ariaLabel = t("nav.settings");
   const metaDesc = document.querySelector<HTMLMetaElement>('meta[name="description"]');
@@ -139,6 +136,23 @@ export function setupShell(handlers: ShellHandlers): void {
     goBack?.();
   });
 
+  const setSearchOpen = (open: boolean) => {
+    headerEl.classList.toggle("suche-offen", open);
+    mobileSearchBtn.ariaExpanded = String(open);
+    if (open) {
+      searchInput.focus();
+      searchInput.select();
+    }
+  };
+  mobileSearchBtn.addEventListener("click", () => {
+    const next = !headerEl.classList.contains("suche-offen");
+    if (!next && searchInput.value) {
+      clearSearchInput();
+      handlers.search("");
+    }
+    setSearchOpen(next);
+  });
+
   searchForm.addEventListener("submit", (event) => {
     event.preventDefault();
     handlers.search(searchInput.value);
@@ -150,6 +164,7 @@ export function setupShell(handlers: ShellHandlers): void {
     if (event.key === "Escape") {
       event.preventDefault();
       searchInput.blur();
+      setSearchOpen(false);
       if (searchInput.value) {
         clearSearchInput();
         handlers.search("");
@@ -179,6 +194,8 @@ export function focusGlobalSearch(): void {
 
 export function clearSearchInput(): void {
   searchInput.value = "";
+  headerEl.classList.remove("suche-offen");
+  mobileSearchBtn.ariaExpanded = "false";
 }
 
 /** Zeigt den Gerätenamen in der Seitenleiste und blendet während der Ersteinrichtung die Navigation aus. */

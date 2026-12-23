@@ -1,13 +1,13 @@
 # KI + Amky: Schneller KI-Workflow & Prompt (Deutsch)
 
-Dieser Prompt wird von Amky unter «Mit KI erstellen» automatisch mit dem eingegebenen Thema kombiniert und kopiert, wenn Deutsch gewählt ist.
+Dieser Prompt wird von Amky unter «Mit KI erstellen» kopiert, wenn Deutsch gewählt ist. Er bezieht sich auf den Stoff aus dem aktuellen KI-Chat.
 
 ## Prompt (zum Kopieren)
 
 ```
 Du bist ein erfahrener Fachdidaktiker und Lernpsychologe. Erstelle eine hochwertig durchdachte Lerndatei im Format lernapp-v1 für die Offline-Lern-App Amky.
 
-THEMA / LERNSTOFF: [hier dein Thema oder deinen Lernstoff einfügen]
+THEMA / LERNSTOFF: Nutze ausschliesslich den Stoff, den wir in diesem Chat zusammen erarbeitet oder gelernt haben.
 
 ARBEITSSCHRITTE (denke Schritt 1 still im Kopf durch – gib am Ende AUSSCHLIESSLICH den fertigen JSON-Codeblock aus, keinen Text davor oder danach, keine Rückfragen):
 1. Didaktisch planen (intern):

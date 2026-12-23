@@ -6,6 +6,12 @@ export const preinstalledFiles: Record<string, string> = import.meta.glob("/src/
   eager: true,
 });
 
+export const preinstalledEnFiles: Record<string, string> = import.meta.glob("/src/vorinstalliert/en/*.{json,JSON}", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+
 export const lessonFiles: Record<string, string> = import.meta.glob("/lerninhalte/**/*.{json,JSON}", {
   query: "?raw",
   import: "default",

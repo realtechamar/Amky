@@ -21,8 +21,8 @@ export interface Preferences {
   pomodoroPreset: PomodoroPresetId;
   /** Optionaler sanfter Signalton beim Phasenwechsel (Standard aus). */
   pomodoroSound: boolean;
-  /** Optionaler eigener KI-Link (z. B. Custom GPT oder Gemini-Gem, nur http/https). */
-  customAiUrl: string;
+  /** Gespeicherter Name der bevorzugten Vorlesestimme (leer = beste Stimme automatisch). */
+  ttsVoiceName: string;
   /** Tippen: Gross-/Kleinschreibung streng prüfen. */
   typingCaseSensitive: boolean;
   /** Tippen: Reihenfolge der Zeilen mischen. */
@@ -40,7 +40,7 @@ const DEFAULTS: Preferences = {
   activeRecallTyping: false,
   pomodoroPreset: "klassisch",
   pomodoroSound: false,
-  customAiUrl: "",
+  ttsVoiceName: "",
   typingCaseSensitive: true,
   typingShuffle: false,
 };
@@ -75,7 +75,7 @@ export function loadPreferences(): Preferences {
         ? parsed.pomodoroPreset
         : DEFAULTS.pomodoroPreset,
       pomodoroSound: Boolean(parsed.pomodoroSound),
-      customAiUrl: typeof parsed.customAiUrl === "string" ? parsed.customAiUrl.trim() : "",
+      ttsVoiceName: typeof parsed.ttsVoiceName === "string" ? parsed.ttsVoiceName.trim() : "",
       typingCaseSensitive:
         parsed.typingCaseSensitive !== undefined ? Boolean(parsed.typingCaseSensitive) : DEFAULTS.typingCaseSensitive,
       typingShuffle: Boolean(parsed.typingShuffle),

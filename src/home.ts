@@ -1,9 +1,7 @@
-// Startseite (Layout v2): Themenkacheln mit Beherrschungsbalken & «X fällig» sowie «Mit KI lernen».
-// Keine Begrüssung, keine Serie.
-import { aiGuide } from "./ai-guide.ts";
+// Startseite (Layout v2): Themenkacheln mit Beherrschungsbalken & «X fällig».
+// Keine Begrüssung, keine Serie, kein KI-Block (nur unter «+»).
 import { dueCards } from "./cards.ts";
 import { button, element } from "./dom.ts";
-import type { Chapter } from "./format.ts";
 import { t, tPlural } from "./i18n.ts";
 import { foldersIn, isExampleFolder, topicOrigin, type Folder, type Library } from "./library.ts";
 import { lessonIds } from "./lessons.ts";
@@ -14,7 +12,6 @@ import { getFlaggedCards } from "./ranked-store.ts";
 interface Actions {
   openTopic: (folder: Folder) => void;
   openCreate: () => void;
-  importChapter: (chapter: Chapter, json: string) => void;
 }
 
 const VISIBLE_TOPICS = 4;
@@ -48,7 +45,6 @@ export function homeView(library: Library, actions: Actions): Node[] {
     ], "seitentitel"),
     topicGrid(topics, library, actions),
     ...problems(library.problems),
-    aiGuide({ onImportChapter: actions.importChapter, onImportFile: actions.openCreate }),
   ];
 }
 

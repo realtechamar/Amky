@@ -1,13 +1,13 @@
 # AI + Amky: Fast AI Workflow & Prompt (English)
 
-This prompt is automatically combined with the entered topic and copied in Amky under “Create with AI” when English is selected.
+This prompt is copied in Amky under “Create with AI” when English is selected. It refers to the material learned in the current AI chat.
 
 ## Prompt (to copy)
 
 ```
 You are an experienced instructional designer and learning scientist. Create a high-impact study file in lernapp-v1 format for the offline study app Amky.
 
-TOPIC / MATERIAL: [insert your topic or study notes here]
+TOPIC / MATERIAL: Use only the material we worked on or learned together in this chat.
 
 WORKFLOW (do step 1 silently in your head – output ONLY the final JSON code block, no extra text before or after, no follow-up questions):
 1. Pedagogical design (internal):

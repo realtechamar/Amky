@@ -6,6 +6,7 @@ import { audioType, type Chapter } from "./format.ts";
 import { getLanguage, t } from "./i18n.ts";
 import { folderAt, formatPath } from "./library.ts";
 import { isAndroid } from "./platform.ts";
+import { loadPreferences, savePreferences } from "./preferences.ts";
 import { addActivity } from "./progress.ts";
 import { updateProgress } from "./progress-store.ts";
 import { showPage } from "./shell.ts";
@@ -13,6 +14,7 @@ import { withKey, withoutKey } from "./shortcuts.ts";
 import { dayKey, formatTime, Stopwatch } from "./stats.ts";
 import { openTtsPage, readMedia, saveAudio } from "./storage.ts";
 import type { Place } from "./topic.ts";
+import { detectSpeechLang, pickBestVoice, sortVoicesForLang } from "./tts-voice.ts";
 
 const SKIP_SECONDS = 10;
 /** So oft wird die Lernzeit während der Wiedergabe gespeichert. */
@@ -401,6 +403,40 @@ function buildSpeechSection(
     }
   });
 
+  const voiceSelect = element("select", [], "feld tts-stimme");
+  voiceSelect.ariaLabel = t("audio.ttsVoiceAria");
+
+  function populateVoices(): void {
+    if (!canSpeak) return;
+    const saved = loadPreferences().ttsVoiceName;
+    const targetLang = detectSpeechLang(active.script ?? "", getLanguage());
+    const voices = sortVoicesForLang(window.speechSynthesis.getVoices(), targetLang);
+    voiceSelect.replaceChildren();
+    const autoOpt = element("option", t("audio.ttsVoiceAuto"));
+    autoOpt.value = "";
+    autoOpt.selected = !saved;
+    voiceSelect.append(autoOpt);
+    for (const v of voices) {
+      const opt = element("option", `${v.name} (${v.lang})`);
+      opt.value = v.name;
+      opt.selected = v.name === saved;
+      voiceSelect.append(opt);
+    }
+  }
+
+  voiceSelect.addEventListener("change", () => {
+    savePreferences({ ...loadPreferences(), ttsVoiceName: voiceSelect.value });
+    if (speaking) {
+      stop();
+      startSpeaking();
+    }
+  });
+
+  if (canSpeak) {
+    populateVoices();
+    window.speechSynthesis.addEventListener?.("voiceschanged", populateVoices);
+  }
+
   function updateButtons(): void {
     if (!speaking) {
       playBtn.textContent = t("audio.ttsPlay");
@@ -419,13 +455,11 @@ function buildSpeechSection(
     onBeforeSpeak();
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(active.script);
-    const langPrefix = getLanguage() === "en" ? "en" : "de";
-    utterance.lang = getLanguage() === "en" ? "en-US" : "de-CH";
+    const targetLang = detectSpeechLang(active.script, getLanguage());
+    utterance.lang = targetLang;
     utterance.rate = rate;
     const voices = window.speechSynthesis.getVoices();
-    const preferredVoice =
-      voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix)) ??
-      voices.find((v) => v.lang.toLowerCase().startsWith("de"));
+    const preferredVoice = pickBestVoice(voices, targetLang, loadPreferences().ttsVoiceName);
     if (preferredVoice) utterance.voice = preferredVoice;
     utterance.onend = () => {
       speaking = false;
@@ -476,6 +510,7 @@ function buildSpeechSection(
       stop();
       active = chapters[Number(picker.value)] ?? chapters[0];
       scriptTextEl.textContent = active.script ?? "";
+      populateVoices();
     });
     chapterControls.push(element("label", [t("audio.ttsChapterLabel"), picker]));
   }
@@ -493,6 +528,7 @@ function buildSpeechSection(
         playBtn,
         stopBtn,
         element("label", [t("audio.ttsSpeed"), rateSelect], "tts-tempo-label"),
+        element("label", [t("audio.ttsVoice"), voiceSelect], "tts-stimme-label"),
         studioBtn,
       ], "knoepfe tts-leiste"),
       status,

@@ -213,6 +213,7 @@ body {
 }
 
 #mobil-marke,
+#mobil-suche-knopf,
 #mobil-einstellungen {
   display: none;
 }
@@ -397,6 +398,7 @@ body.einrichtung #rahmen {
 body.einrichtung #seitenleiste,
 body.einrichtung #mobil-tabs,
 body.einrichtung #suche-form,
+body.einrichtung #mobil-suche-knopf,
 body.einrichtung #mobil-einstellungen {
   display: none !important;
 }
@@ -770,12 +772,18 @@ label {
 @media (max-width: 759px) {
   .start-kacheln {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem;
+    gap: 0.65rem;
+    margin: 0.65rem 0 1rem;
   }
 
   .start-kachel {
-    min-height: 8.5rem;
-    padding: 0.95rem;
+    min-height: 6.75rem;
+    padding: 0.8rem 0.85rem;
+    gap: 0.3rem;
+  }
+
+  .start-kachel .kachel-name {
+    font-size: 1rem;
   }
 
   .ki-raster {
@@ -1397,38 +1405,52 @@ pre code {
   }
 
   #kopf {
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+    padding: max(0.45rem, env(safe-area-inset-top)) 0.75rem 0.45rem;
+  }
+
+  #kopf.suche-offen {
     flex-wrap: wrap;
-    gap: 0.5rem 0.65rem;
-    padding: max(0.75rem, env(safe-area-inset-top)) 1rem 0.75rem;
   }
 
   #mobil-marke {
     display: flex;
-    min-height: 0;
+    min-height: 44px;
     align-items: center;
-    gap: 0.45rem;
+    gap: 0.4rem;
+    margin-right: auto;
     padding: 0;
     border: none;
     background: none;
     color: var(--logo);
-    font-size: 1.45rem;
+    font-size: 1.25rem;
     font-weight: 700;
     line-height: 1.1;
     letter-spacing: -0.4px;
-  }
-
-  #mobil-marke svg {
-    width: 44px;
-    height: 44px;
     flex: none;
   }
 
-  #mobil-einstellungen {
+  #mobil-marke svg {
+    width: 34px;
+    height: 34px;
+    flex: none;
+  }
+
+  .kopf-rechts {
+    gap: 0.35rem;
+    margin-left: 0;
+  }
+
+  #mobil-suche-knopf,
+  #mobil-einstellungen,
+  .kopf-icon-knopf {
     display: grid;
     place-items: center;
-    width: 2.35rem;
-    height: 2.35rem;
-    min-height: 2.35rem;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
     padding: 0;
     border-radius: 50%;
     background: var(--karte);
@@ -1436,33 +1458,49 @@ pre code {
   }
 
   .suche-box {
+    display: none;
     order: 3;
     flex: 1 0 100%;
     max-width: none;
-    margin: 0;
+    margin: 0.15rem 0 0;
+    min-height: 44px;
+  }
+
+  #kopf.suche-offen .suche-box {
+    display: flex;
   }
 
   .suche-taste {
     display: none;
   }
 
-  #umschalter button,
-  #sprache-umschalter button {
-    min-height: 2rem;
-    padding: 0 0.55rem;
-    font-size: 0.8125rem;
+  .kopf-timer-knopf:not(.laufend):not(.pause) .kopf-timer-text {
+    display: none;
   }
 
-  #sprache-umschalter button {
-    padding: 0 0.45rem;
+  .kopf-timer-knopf {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    padding: 0 0.55rem;
+  }
+
+  .kopf-timer-knopf:not(.laufend):not(.pause) {
+    width: 44px;
+    height: 44px;
+    padding: 0;
   }
 
   #ansicht {
-    padding: 1.15rem 1rem calc(5.75rem + env(safe-area-inset-bottom));
+    padding: 0.85rem 0.85rem calc(5.75rem + env(safe-area-inset-bottom));
+  }
+
+  .seitentitel {
+    margin-bottom: 0.85rem;
   }
 
   #timer {
-    padding: 0 1rem;
+    padding: 0 0.85rem;
   }
 
   #mobil-tabs {
@@ -1540,7 +1578,17 @@ pre code {
 
   .kachel {
     min-height: 0;
-    padding: 1rem 1.15rem;
+    padding: 0.85rem 0.95rem;
+  }
+
+  .filter-knopf,
+  .stift-knopf {
+    min-height: 44px;
+  }
+
+  .stift-knopf {
+    width: 44px;
+    height: 44px;
   }
 
   .audio .umrandet {
@@ -3342,6 +3390,10 @@ kbd {
   max-width: 46rem;
 }
 
+.einstellungen-spalte > .bereich {
+  flex: none;
+}
+
 .einstellungen-spalte > .bereich > h2 {
   margin-bottom: 0.85rem;
 }
@@ -3377,4 +3429,94 @@ kbd {
 
 .einstellungen-erweitert-inhalt {
   margin-top: 1rem;
+}
+
+/* Schmale Hinweiszeilen auf dem Startbildschirm (unter den Themen) */
+.hinweis-schmal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.85rem;
+  margin-bottom: 0.65rem;
+  padding: 0.65rem 0.95rem;
+}
+
+.hinweis-schmal p,
+.hinweis-schmal .warmup-text {
+  margin: 0;
+  flex: 1 1 14rem;
+  min-width: 0;
+  font-size: 0.875rem;
+}
+
+.hinweis-schmal .knoepfe,
+.hinweis-schmal .warmup-aktionen {
+  margin: 0;
+  gap: 0.4rem;
+}
+
+.hinweis-schmal button {
+  min-height: 44px;
+  padding: 0.35rem 0.85rem;
+  font-size: 0.875rem;
+}
+
+/* Sprache & Erscheinungsbild (Einstellungen + Ersteinrichtung) */
+.einstellung-zeile,
+.einrichtung-optionen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.einrichtung-optionen {
+  margin: 0.85rem 0 1rem;
+}
+
+.umschalter-zeile {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border: 1px solid var(--linie);
+  border-radius: 999px;
+  background: var(--grund);
+}
+
+.umschalter-zeile button {
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--leise);
+  font-size: 0.875rem;
+}
+
+.umschalter-zeile button[aria-pressed="true"] {
+  background: var(--akzent);
+  color: var(--auf-akzent);
+}
+
+.ki-schritt-titel {
+  margin: 0;
+  font-weight: 700;
+}
+
+.tts-stimme-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.875rem;
+  color: var(--leise);
+}
+
+.tts-stimme {
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+  min-height: 44px;
+  padding: 0.25rem 0.65rem;
 }

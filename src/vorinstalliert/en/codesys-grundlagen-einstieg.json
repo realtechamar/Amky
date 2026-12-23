@@ -1,0 +1,35 @@
+{
+  "format": "lernapp-v1",
+  "topic": "CODESYS",
+  "subtopic": "Fundamentals",
+  "chapter": "Getting Started",
+  "cards": [
+    { "id": "codesys-grundlagen-einstieg-001", "front": "What is CODESYS?", "back": "Development environment for programming PLCs according to IEC 61131-3" },
+    { "id": "codesys-grundlagen-einstieg-002", "front": "What does PLC stand for?", "back": "Programmable Logic Controller (German: SPS)" },
+    { "id": "codesys-grundlagen-einstieg-003", "front": "How does a PLC work?", "back": "Cyclically: read inputs, execute program, write outputs" },
+    { "id": "codesys-grundlagen-einstieg-004", "front": "Which languages belong to IEC 61131-3?", "back": "ST, FBD, LD, IL, SFC" },
+    { "id": "codesys-grundlagen-einstieg-005", "front": "What is ST?", "back": "Structured Text: text-based language, similar to Pascal" },
+    { "id": "codesys-grundlagen-einstieg-006", "front": "What is FBD?", "back": "Function Block Diagram: graphical, blocks with inputs and outputs are connected" },
+    { "id": "codesys-grundlagen-einstieg-007", "front": "What is LD?", "back": "Ladder Diagram: graphical, with contacts and coils like a circuit diagram" },
+    { "id": "codesys-grundlagen-einstieg-008", "front": "What is a POU?", "back": "Program Organization Unit: program, function block, or function" },
+    { "id": "codesys-grundlagen-einstieg-009", "front": "What is the main program called in a new CODESYS project?", "back": "PLC_PRG" },
+    { "id": "codesys-grundlagen-einstieg-010", "front": "How does the variable declaration section start and end in ST?", "back": "`VAR` and `END_VAR`" },
+    { "id": "codesys-grundlagen-einstieg-011", "front": "What is the BOOL data type?", "back": "Boolean value: `TRUE` or `FALSE`" },
+    { "id": "codesys-grundlagen-einstieg-012", "front": "What is the INT data type?", "back": "16-bit integer (-32768 to 32767)" },
+    { "id": "codesys-grundlagen-einstieg-013", "front": "How do you write an assignment in ST?", "back": "`:=`" },
+    { "id": "codesys-grundlagen-einstieg-014", "front": "What do `%IX0.0` and `%QX0.0` stand for?", "back": "Input (I) and output (Q), byte 0, bit 0" },
+    { "id": "codesys-grundlagen-einstieg-015", "front": "What does the TON block do?", "back": "On-delay timer: output Q becomes TRUE after time PT" }
+  ],
+  "quiz": [
+    { "id": "codesys-grundlagen-einstieg-q001", "type": "typing", "question": "What is the assignment operator in ST?", "answer": ":=" },
+    { "id": "codesys-grundlagen-einstieg-q002", "type": "typing", "question": "What is the data type for true/false (TRUE/FALSE)? Uppercase.", "answer": "BOOL" },
+    { "id": "codesys-grundlagen-einstieg-q003", "type": "typing", "question": "What is the standard block for an on-delay timer? Uppercase.", "answer": "TON" },
+    { "id": "codesys-grundlagen-einstieg-q004", "type": "typing", "question": "What is the main program called in a new project?", "answer": "PLC_PRG" },
+    { "id": "codesys-grundlagen-einstieg-q005", "type": "typing", "question": "What ends an IF statement in ST? Uppercase.", "answer": "END_IF" },
+    { "id": "codesys-grundlagen-einstieg-q006", "type": "choice", "question": "Which languages belong to IEC 61131-3?", "options": ["ST", "Python", "LD", "Java"], "correct": [0, 2] },
+    { "id": "codesys-grundlagen-einstieg-q007", "type": "choice", "question": "What does a PLC do first in each cycle?", "options": ["Read inputs", "Write outputs", "Execute program", "Restart"], "correct": [0] },
+    { "id": "codesys-grundlagen-einstieg-q008", "type": "choice", "question": "What starts a variable section in ST?", "options": ["VAR", "BEGIN", "DEFINE", "DIM"], "correct": [0] },
+    { "id": "codesys-grundlagen-einstieg-q009", "type": "choice", "question": "Which operator means \"not equal\" in ST?", "options": ["<>", "!=", "=/=", "><"], "correct": [0] },
+    { "id": "codesys-grundlagen-einstieg-q010", "type": "choice", "question": "What can a function block do that a function cannot?", "options": ["Store values (has memory)", "Return a value", "Have variables", "Be called"], "correct": [0] }
+  ]
+}
