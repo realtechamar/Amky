@@ -59,6 +59,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - name: Alte Bundles aus Cache entfernen
+        shell: pwsh
+        run: Remove-Item -Recurse -Force "src-tauri/target/release/bundle" -ErrorAction SilentlyContinue
       - run: npm run tauri build -- --bundles nsis
       - name: Windows-Setup bereitstellen
         shell: pwsh
@@ -97,13 +100,15 @@ jobs:
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
           NO_STRIP: "true"
-        run: npm run tauri build -- --bundles deb,appimage
+        run: |
+          rm -rf src-tauri/target/release/bundle
+          npm run tauri build -- --bundles deb,appimage
       - name: Linux-Pakete bereitstellen
         run: |
           set -euo pipefail
           mkdir -p release-linux linux-binary
-          deb=$(find src-tauri/target/release/bundle/deb -name "*.deb" | head -n 1)
-          appimage=$(find src-tauri/target/release/bundle/appimage -name "*.AppImage" | head -n 1)
+          deb=$(find src-tauri/target/release/bundle/deb -maxdepth 1 -name "Amky_*.deb" | head -n 1)
+          appimage=$(find src-tauri/target/release/bundle/appimage -maxdepth 1 -name "Amky_*.AppImage" | head -n 1)
           test -n "$deb"
           test -n "$appimage"
           test -x src-tauri/target/release/amky
