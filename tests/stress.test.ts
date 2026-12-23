@@ -112,7 +112,7 @@ test("Launch-Test 3: Stresstest mit 2000 Karten läuft flüssig und fehlerfrei",
   const warm = yesterdayCards(allCards, progress, now, 5);
   assert.equal(warm.length, 5);
 
-  const zip = buildExportZip(lib.chapters, new Map(), false);
+  const zip = buildExportZip(lib.chapters);
   const extracted = extractImportZip(zip);
   assert.equal(extracted.chapters.length, 80);
 

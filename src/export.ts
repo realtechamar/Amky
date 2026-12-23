@@ -1,4 +1,4 @@
-// Export (lernapp-v1-ZIP & Anki-CSV) sowie Entpacken importierter ZIP-Dateien
+// Export (lernapp-v1-ZIP inkl. FSRS-Fortschritt & Anki-CSV) sowie Entpacken importierter ZIP-Dateien
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import type { Chapter } from "./format.ts";
 import { t } from "./i18n.ts";
@@ -11,6 +11,7 @@ import {
   inspectZipSafety,
   type ZipLimitOverrides,
 } from "./limits.ts";
+import { formatProgress, hasProgressData, parseProgress, type Progress } from "./progress.ts";
 
 const LAST_EXPORT_KEY = "amky-letzter-export";
 const EXPORT_REMINDER_DAYS = 7;
@@ -41,10 +42,11 @@ export function exportAnkiCsv(chapters: readonly Chapter[]): string {
   return rows.join("\n");
 }
 
-/** Packt Kapitel als `lernapp-v1`-JSONs (und optional Medien) in ein wiederimportierbares ZIP. */
+/** Packt Kapitel als `lernapp-v1`-JSONs (optional mit Medien und FSRS-Fortschritt) in ein wiederimportierbares ZIP. */
 export function buildExportZip(
   chapters: readonly Chapter[],
   media: Readonly<Record<string, Uint8Array>> = {},
+  progress?: Progress | null,
 ): Uint8Array {
   const entries: Record<string, Uint8Array> = {};
   const usedPaths = new Set<string>();
@@ -67,12 +69,17 @@ export function buildExportZip(
     }
   }
 
+  if (progress && hasProgressData(progress)) {
+    entries["fortschritt/export.json"] = strToU8(formatProgress(progress));
+  }
+
   return zipSync(entries, { level: 6 });
 }
 
 export interface ExtractedImport {
   chapters: { name: string; json: string }[];
   media: { name: string; path: string; bytes: Uint8Array }[];
+  progress: { name: string; json: string }[];
 }
 
 function isSafeZipPath(path: string): boolean {
@@ -110,6 +117,7 @@ export function extractImportZip(
 
   const chapters: ExtractedImport["chapters"] = [];
   const media: ExtractedImport["media"] = [];
+  const progress: ExtractedImport["progress"] = [];
   let actualUncompressed = 0;
 
   for (const [rawPath, data] of Object.entries(raw)) {
@@ -128,7 +136,12 @@ export function extractImportZip(
     if (/\.json$/i.test(name)) {
       const err = checkChapterJsonLimit(name, data.byteLength);
       if (err) throw new Error(err);
-      chapters.push({ name, json: strFromU8(data) });
+      const json = strFromU8(data);
+      if (parts[0].toLowerCase() === "fortschritt" || parseProgress(json) !== null) {
+        progress.push({ name, json });
+      } else {
+        chapters.push({ name, json });
+      }
     } else if (MEDIA_EXT_RE.test(name)) {
       const err = /\.(mp3|wav)$/i.test(name)
         ? checkAudioFileLimit(name, data.byteLength)
@@ -138,7 +151,7 @@ export function extractImportZip(
     }
   }
 
-  return { chapters, media };
+  return { chapters, media, progress };
 }
 
 /** Sicherer datierter Dateiname, z. B. `amky-bash-2026-12-13.zip`. */

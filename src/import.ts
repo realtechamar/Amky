@@ -6,7 +6,7 @@ import { extractImportZip } from "./export.ts";
 import { createFolderPicker } from "./folder-picker.ts";
 import { parseChapter, type Chapter } from "./format.ts";
 import { t, tPlural } from "./i18n.ts";
-import { buildLibrary, findIdClash, formatPath, mediaPathsFor, titles } from "./library.ts";
+import { buildLibrary, formatPath, mediaPathsFor, resolveIdCollisions, titles } from "./library.ts";
 import {
   checkAudioFileLimit,
   checkChapterJsonLimit,
@@ -14,6 +14,8 @@ import {
   checkZipFileLimit,
 } from "./limits.ts";
 import { isAndroid } from "./platform.ts";
+import { parseProgress, remapProgressIds, type Progress } from "./progress.ts";
+import { importProgressIntoStore } from "./progress-store.ts";
 import { showPage } from "./shell.ts";
 import { listChapters, loadChapter, saveChapter, saveMedia } from "./storage.ts";
 import type { Place } from "./topic.ts";
@@ -74,30 +76,49 @@ export function createImportPanel(
     return { node, saved };
   }
 
-  async function save(chapter: Chapter, json: string, replace: boolean): Promise<Report> {
+  async function save(
+    chapter: Chapter,
+    json: string,
+    replace: boolean,
+    extra: HTMLElement[] = [],
+  ): Promise<Report> {
     try {
       const path = await saveChapter(chapter, json, replace);
-      return chapterReport(chapter, true, savedPathLine(path));
+      return chapterReport(chapter, true, savedPathLine(path), ...extra);
     } catch (error) {
       return failure(t("import.saveFailed"), [String(error)]);
     }
   }
 
-  async function importChapter({ file, chapter, json }: Incoming): Promise<Report> {
-    const saved = await loadChapter(chapter);
+  async function importChapter(
+    { chapter: rawChapter, json: rawJson }: Incoming,
+    combinedIdMap?: Map<string, string>,
+  ): Promise<Report> {
+    const saved = await loadChapter(rawChapter);
     const existing = saved === null ? null : parseChapter(saved);
 
-    // Das Kapitel, das ersetzt würde, darf dieselben ids haben, jedes andere nicht.
-    const replaced = [chapter, ...(existing?.ok ? [existing.chapter] : [])].map((c) =>
+    // Das Kapitel, das ersetzt würde, darf dieselben ids haben; bei Kollisionen mit
+    // *anderen* Kapiteln vergibt Amky automatisch neue IDs, damit kein Import scheitert
+    // und der bestehende Fortschritt der anderen Kapitel erhalten bleibt.
+    const replaced = [rawChapter, ...(existing?.ok ? [existing.chapter] : [])].map((c) =>
       JSON.stringify(titles(c)),
     );
     const others = buildLibrary(await listChapters()).chapters.filter(
       (other) => !replaced.includes(JSON.stringify(titles(other))),
     );
-    const clash = findIdClash(chapter, others);
-    if (clash) return failure(t("import.cannotImport", { name: file.name }), [clash]);
+    const resolved = resolveIdCollisions(rawChapter, others);
+    const chapter = resolved.chapter;
+    const json = resolved.renamedCount > 0 ? JSON.stringify(chapter, null, 2) : rawJson;
+    if (combinedIdMap) {
+      for (const [oldId, newId] of resolved.idMap.entries()) {
+        combinedIdMap.set(oldId, newId);
+      }
+    }
+    const extraNotes: HTMLElement[] = resolved.renamedCount > 0
+      ? [element("p", tPlural(resolved.renamedCount, "import.idsRenamed.one", "import.idsRenamed.many"), "hinweis")]
+      : [];
 
-    if (existing === null) return save(chapter, json, false);
+    if (existing === null) return save(chapter, json, false, extraNotes);
 
     // Ist die gespeicherte Datei beschädigt, entscheidet immer der Nutzer.
     const decision: ConflictDecision = existing.ok
@@ -105,15 +126,16 @@ export function createImportPanel(
       : "ask";
     const kept = () =>
       chapterReport(chapter, false, element("p", t("import.keptUnchanged")));
-    if (decision === "replace") return save(chapter, json, true);
+    if (decision === "replace") return save(chapter, json, true, extraNotes);
     if (decision === "keep") return kept();
 
     const question = chapterReport(
       chapter,
       false,
       element("p", t("import.conflictAsk")),
+      ...extraNotes,
       element("div", [
-        button(t("import.replace"), async () => answer(await save(chapter, json, true))),
+        button(t("import.replace"), async () => answer(await save(chapter, json, true, extraNotes))),
         button(t("import.keep"), () => void answer(kept())),
       ], "knoepfe"),
     );
@@ -153,10 +175,12 @@ export function createImportPanel(
   async function importAll(
     incoming: Incoming[],
     media: File[],
+    progressEntries: Progress[],
     failed: Report[],
     onProgress: (text: string) => void,
   ): Promise<void> {
     const results = [...failed];
+    const combinedIdMap = new Map<string, string>();
     const run = async (file: File, action: () => Promise<Report>) => {
       onProgress(t("import.importing", { name: file.name })); // Grosse Audios brauchen einige Sekunden.
       try {
@@ -166,14 +190,51 @@ export function createImportPanel(
       }
     };
     // Lerndateien zuerst: Erst sie sagen, wohin Audios und Bilder gehören.
-    for (const entry of incoming) await run(entry.file, () => importChapter(entry));
+    for (const entry of incoming) await run(entry.file, () => importChapter(entry, combinedIdMap));
     for (const file of media) await run(file, () => importMedia(file));
+
+    if (progressEntries.length > 0) {
+      onProgress(t("import.importing", { name: t("import.progressHeading") }));
+      try {
+        const remapped = progressEntries.map((entry) => remapProgressIds(entry, combinedIdMap));
+        const { updatedCards, keptNewerCards } = await importProgressIntoStore(remapped);
+        const lines: HTMLElement[] = [
+          element(
+            "p",
+            updatedCards > 0
+              ? tPlural(updatedCards, "import.progressMerged.one", "import.progressMerged.many")
+              : t("import.progressUnchanged"),
+          ),
+        ];
+        if (keptNewerCards > 0) {
+          lines.push(
+            element(
+              "p",
+              tPlural(keptNewerCards, "import.progressKeptNewer.one", "import.progressKeptNewer.many"),
+              "hinweis",
+            ),
+          );
+        }
+        results.push({
+          node: element("div", [element("h3", t("import.progressHeading")), ...lines]),
+          saved: true,
+        });
+      } catch (error) {
+        results.push(failure(t("import.progressHeading"), [String(error)]));
+      }
+    }
+
     reports = results.map(({ node }) => node);
     await show(results.some(({ saved }) => saved));
   }
 
   /** „Wohin?“: pro Lerndatei Thema und Unterthema, vorausgewählt ist, was in der Datei steht */
-  function askPlace(incoming: Incoming[], media: File[], failed: Report[]): void {
+  function askPlace(
+    incoming: Incoming[],
+    media: File[],
+    progressEntries: Progress[],
+    failed: Report[],
+  ): void {
     const { chapters, materials } = place.library();
     const status = element("div");
     status.role = "status";
@@ -209,12 +270,12 @@ export function createImportPanel(
       for (const control of form.querySelectorAll<HTMLButtonElement>("button, select, input")) {
         control.disabled = true;
       }
-      void importAll(placed, media, failed, (text) => status.replaceChildren(element("p", text)));
+      void importAll(placed, media, progressEntries, failed, (text) => status.replaceChildren(element("p", text)));
     });
     showPage([
       pageTitle(t("common.import"), t("import.whereTitle"), t("import.whereHint")),
       form,
-    ], showPanel, undefined, { nav: "erstellen", rerender: () => askPlace(incoming, media, failed) });
+    ], showPanel, undefined, { nav: "erstellen", rerender: () => askPlace(incoming, media, progressEntries, failed) });
   }
 
   input.addEventListener("change", async () => {
@@ -224,6 +285,7 @@ export function createImportPanel(
     const rawMedia = files.filter((file) => MEDIA.test(file.name));
     const media: File[] = [];
     const incoming: Incoming[] = [];
+    const progressEntries: Progress[] = [];
     const failed: Report[] = [];
 
     for (const file of rawMedia) {
@@ -243,7 +305,11 @@ export function createImportPanel(
         }
         try {
           const extracted = extractImportZip(new Uint8Array(await file.arrayBuffer()));
-          if (extracted.chapters.length === 0 && extracted.media.length === 0) {
+          if (
+            extracted.chapters.length === 0 &&
+            extracted.media.length === 0 &&
+            extracted.progress.length === 0
+          ) {
             failed.push(failure(t("import.zipEmpty", { name: file.name }), []));
             continue;
           }
@@ -254,6 +320,14 @@ export function createImportPanel(
               incoming.push({ file: virtualFile, chapter: result.chapter, json: entry.json });
             } else {
               failed.push(failure(t("import.invalidInZip", { entry: entry.name, zip: file.name }), result.errors));
+            }
+          }
+          for (const entry of extracted.progress) {
+            const parsed = parseProgress(entry.json);
+            if (parsed) {
+              progressEntries.push(parsed);
+            } else {
+              failed.push(failure(t("import.progressInvalid", { entry: entry.name, zip: file.name }), []));
             }
           }
           for (const item of extracted.media) {
@@ -272,6 +346,11 @@ export function createImportPanel(
       }
       try {
         const json = await file.text();
+        const parsedProgress = parseProgress(json);
+        if (parsedProgress) {
+          progressEntries.push(parsedProgress);
+          continue;
+        }
         const result = parseChapter(json);
         if (result.ok) incoming.push({ file, chapter: result.chapter, json });
         else failed.push(failure(t("import.invalidFile", { name: file.name }), result.errors));
@@ -279,8 +358,8 @@ export function createImportPanel(
         failed.push(failure(t("import.failedTitle", { name: file.name }), [String(error)]));
       }
     }
-    if (incoming.length > 0) askPlace(incoming, media, failed);
-    else await importAll([], media, failed, (text) => output.replaceChildren(element("p", text)));
+    if (incoming.length > 0) askPlace(incoming, media, progressEntries, failed);
+    else await importAll([], media, progressEntries, failed, (text) => output.replaceChildren(element("p", text)));
   });
 
   const heading = element("h2", t("editor.ownTopics"));
@@ -305,7 +384,7 @@ export function createImportPanel(
     },
     importParsedChapter: (chapter: Chapter, json: string, sourceName = "KI-Antwort.json") => {
       const virtualFile = new File([json], sourceName, { type: "application/json" });
-      askPlace([{ file: virtualFile, chapter, json }], [], []);
+      askPlace([{ file: virtualFile, chapter, json }], [], [], []);
     },
   };
 }

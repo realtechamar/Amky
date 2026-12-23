@@ -1,4 +1,5 @@
 // Lernfortschritt: Jedes Gerät schreibt nur seine eigene Datei, gelesen werden alle.
+import type { Chapter } from "./format.ts";
 import { dayKey } from "./stats.ts";
 
 /** Welche Seite zuerst gezeigt wird. Jede Richtung hat ihren eigenen Wiederholungsplan. */
@@ -203,4 +204,195 @@ export function setSchedule(
   schedule: Schedule,
 ): void {
   cards[id] = { ...cards[id], [direction]: schedule };
+}
+
+/** true, wenn der Fortschritt mindestens eine Karte, einen Lerntag oder ein Zurücksetzen enthält. */
+export function hasProgressData(progress: Progress): boolean {
+  return (
+    Object.keys(progress.cards).length > 0 ||
+    Object.keys(progress.days).length > 0 ||
+    Object.keys(progress.resets.cards).length > 0 ||
+    progress.resets.all !== undefined
+  );
+}
+
+/** Filtert einen Fortschritt auf die Karten-IDs der exportierten Kapitel (optional inkl. Tagesstatistik). */
+export function filterProgressForChapters(
+  progress: Progress,
+  chapters: readonly Chapter[],
+  includeDays = true,
+): Progress {
+  const allowedIds = new Set(chapters.flatMap((chapter) => chapter.cards.map((card) => card.id)));
+  const cards: CardProgress = {};
+  for (const [id, entry] of Object.entries(progress.cards)) {
+    if (allowedIds.has(id)) cards[id] = { ...entry };
+  }
+  const resetCardsMap: Record<string, string> = {};
+  for (const [id, time] of Object.entries(progress.resets.cards)) {
+    if (allowedIds.has(id)) resetCardsMap[id] = time;
+  }
+  const days: Days = {};
+  if (includeDays) {
+    for (const [date, day] of Object.entries(progress.days)) {
+      const copy: Day = {};
+      for (const method of METHODS) {
+        const act = day[method];
+        if (act) copy[method] = { ...act };
+      }
+      if (Object.keys(copy).length > 0) days[date] = copy;
+    }
+  }
+  return {
+    cards,
+    days,
+    resets: {
+      ...(includeDays && progress.resets.all !== undefined ? { all: progress.resets.all } : {}),
+      cards: resetCardsMap,
+    },
+  };
+}
+
+/** Überträgt Karten-IDs im Fortschritt nach einer automatischen ID-Umbenennung beim Import. */
+export function remapProgressIds(
+  progress: Progress,
+  idMap: ReadonlyMap<string, string>,
+): Progress {
+  if (idMap.size === 0) return progress;
+  const cards: CardProgress = {};
+  for (const [id, entry] of Object.entries(progress.cards)) {
+    cards[idMap.get(id) ?? id] = { ...entry };
+  }
+  const resetCardsMap: Record<string, string> = {};
+  for (const [id, time] of Object.entries(progress.resets.cards)) {
+    resetCardsMap[idMap.get(id) ?? id] = time;
+  }
+  return {
+    cards,
+    days: progress.days,
+    resets: { ...progress.resets, cards: resetCardsMap },
+  };
+}
+
+export interface ProgressMergeResult {
+  merged: Progress;
+  /** Anzahl Karten-Richtungen, die neu übernommen oder aktualisiert wurden. */
+  updatedCards: number;
+  /** Anzahl Karten-Richtungen, bei denen lokal bereits ein neuerer Stand vorlag. */
+  keptNewerCards: number;
+}
+
+/**
+ * Führt importierten Fortschritt (z. B. aus einem Amky-ZIP) zerstörungsfrei in den eigenen
+ * Stand ein: pro Karte/Richtung gilt immer das neuere `lastReviewAt`, neuere Stände (auch aus
+ * `otherDeviceCards`) werden nie überschrieben, und Tagesstatistiken bleiben idempotent.
+ */
+export function mergeImportedProgress(
+  own: Progress,
+  importedList: readonly Progress[],
+  otherDeviceCards: CardProgress = {},
+): ProgressMergeResult {
+  if (importedList.length === 0) {
+    return { merged: own, updatedCards: 0, keptNewerCards: 0 };
+  }
+
+  // Karten-Resets aus eigenem Stand und Importen kombinieren (jeweils neuester Zeitstempel).
+  // Ein fremdes resets.all löscht nur veraltete Einträge innerhalb der jeweiligen Import-Datei,
+  // nicht jedoch neuere lokale Daten auf diesem Gerät.
+  const combinedCardResets: Record<string, string> = { ...own.resets.cards };
+  for (const imp of importedList) {
+    for (const [id, time] of Object.entries(imp.resets.cards)) {
+      if (isAfter(time, combinedCardResets[id])) combinedCardResets[id] = time;
+    }
+  }
+  const ownEffectiveResets: Resets = {
+    ...(own.resets.all !== undefined ? { all: own.resets.all } : {}),
+    cards: combinedCardResets,
+  };
+
+  const cleanedOwn = applyResets(own, ownEffectiveResets);
+  const cards: CardProgress = {};
+  for (const [id, entry] of Object.entries(cleanedOwn.cards)) {
+    cards[id] = { ...entry };
+  }
+  const days: Days = {};
+  for (const [date, day] of Object.entries(cleanedOwn.days)) {
+    const copy: Day = {};
+    for (const method of METHODS) {
+      const act = day[method];
+      if (act) copy[method] = { ...act };
+    }
+    if (Object.keys(copy).length > 0) days[date] = copy;
+  }
+
+  let updatedCards = 0;
+  let keptNewerCards = 0;
+
+  for (const rawImp of importedList) {
+    // Erst eigene Resets der Import-Datei, dann lokale Resets anwenden.
+    const impResets: Resets = {
+      ...(rawImp.resets.all !== undefined && isAfter(rawImp.resets.all, own.resets.all)
+        ? { all: rawImp.resets.all }
+        : own.resets.all !== undefined
+          ? { all: own.resets.all }
+          : {}),
+      cards: combinedCardResets,
+    };
+    const cleanedImp = applyResets(rawImp, impResets);
+
+    for (const [id, entry] of Object.entries(cleanedImp.cards)) {
+      for (const direction of DIRECTIONS) {
+        const incoming = entry[direction];
+        if (!incoming) continue;
+        const ownExisting = cards[id]?.[direction];
+        const otherExisting = otherDeviceCards[id]?.[direction];
+        const latestKnown =
+          ownExisting && otherExisting
+            ? Date.parse(ownExisting.lastReviewAt) >= Date.parse(otherExisting.lastReviewAt)
+              ? ownExisting
+              : otherExisting
+            : (ownExisting ?? otherExisting);
+
+        if (!latestKnown) {
+          setSchedule(cards, id, direction, incoming);
+          updatedCards++;
+        } else {
+          const incomingTime = Date.parse(incoming.lastReviewAt);
+          const knownTime = Date.parse(latestKnown.lastReviewAt);
+          if (incomingTime > knownTime) {
+            setSchedule(cards, id, direction, incoming);
+            updatedCards++;
+          } else if (knownTime > incomingTime) {
+            keptNewerCards++;
+          }
+        }
+      }
+    }
+
+    // Tagesstatistik idempotent übernehmen (Maximum je Tag/Methode verhindert Verdopplung).
+    for (const [date, day] of Object.entries(cleanedImp.days)) {
+      for (const method of METHODS) {
+        const incoming = day[method];
+        if (!incoming) continue;
+        const before = days[date]?.[method];
+        if (!before) {
+          days[date] = { ...days[date], [method]: { ...incoming } };
+        } else {
+          days[date] = {
+            ...days[date],
+            [method]: {
+              correct: Math.max(before.correct, incoming.correct),
+              total: Math.max(before.total, incoming.total),
+              seconds: Math.max(before.seconds, incoming.seconds),
+            },
+          };
+        }
+      }
+    }
+  }
+
+  return {
+    merged: { cards, days, resets: ownEffectiveResets },
+    updatedCards,
+    keptNewerCards,
+  };
 }

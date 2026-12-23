@@ -5,6 +5,8 @@ import { buildExportZip, exportAnkiCsv, exportFilename, markExportDone } from ".
 import type { Chapter } from "./format.ts";
 import { t, tPlural } from "./i18n.ts";
 import { mediaPaths } from "./library.ts";
+import { filterProgressForChapters, type Progress } from "./progress.ts";
+import { readProgress } from "./progress-store.ts";
 import { showPage } from "./shell.ts";
 import { readMedia, saveExportFile } from "./storage.ts";
 
@@ -39,7 +41,14 @@ export function showExport(chapters: Chapter[], scopeLabel: string, back: () => 
           missing.push(path);
         }
       }
-      const zip = buildExportZip(chapters, media);
+      let exportedProgress: Progress | null = null;
+      try {
+        const { progress } = await readProgress();
+        exportedProgress = filterProgressForChapters(progress, chapters, true);
+      } catch {
+        // Fortschritt unlesbar → Kapitel und Medien trotzdem exportieren.
+      }
+      const zip = buildExportZip(chapters, media, exportedProgress);
       const fileName = exportFilename(scopeLabel, "zip");
       const saved = await saveExportFile(fileName, zip, "application/zip");
       markExportDone();

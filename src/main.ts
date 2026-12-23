@@ -143,8 +143,7 @@ function warmupHint(): HTMLElement[] {
 }
 
 function showCreateHub(): void {
-  importer = createImportPanel(place, () => showCreate(place, (chapter) =>
-    showFolder(place, [chapter.topic, chapter.subtopic]), showCreateHub), showCreateHub);
+  importer.clear();
   const allChapters = library.chapters;
   const exportBtn = button(
     t("createHub.exportAllBtn", { count: tPlural(allChapters.length, "unit.chapter.one", "unit.chapter.many") }),

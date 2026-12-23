@@ -4,6 +4,7 @@ import {
   applyResets,
   emptyProgress,
   formatProgress,
+  mergeImportedProgress,
   mergeProgress,
   mergeResets,
   parseProgress,
@@ -72,4 +73,30 @@ export async function readProgress(): Promise<{ progress: Progress; warnings: st
   await queue;
   const { own, others, warnings } = await load();
   return { progress: mergeProgress([own, ...others]), warnings };
+}
+
+export interface ProgressImportSummary {
+  updatedCards: number;
+  keptNewerCards: number;
+}
+
+/**
+ * Führt importierten Lernfortschritt (z. B. aus einem Amky-ZIP) in die eigene Datei ein,
+ * ohne neuere Stände (eigenes Gerät oder synchronisierte Geräte) zu überschreiben.
+ */
+export function importProgressIntoStore(
+  importedList: readonly Progress[],
+): Promise<ProgressImportSummary> {
+  return afterUpdates(async () => {
+    const { own, others } = await load();
+    const currentOwn = applyResets(own, mergeResets([own, ...others]));
+    const otherCards = others.length > 0 ? mergeProgress(others).cards : {};
+    const { merged, updatedCards, keptNewerCards } = mergeImportedProgress(
+      currentOwn,
+      importedList,
+      otherCards,
+    );
+    await saveProgress(formatProgress(merged));
+    return { updatedCards, keptNewerCards };
+  });
 }

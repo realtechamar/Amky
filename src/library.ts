@@ -110,6 +110,62 @@ export function findIdClash(chapter: Chapter, others: Chapter[]): string | null 
   return null;
 }
 
+export interface IdResolution {
+  chapter: Chapter;
+  /** Anzahl neu vergebener IDs (0 = keine Kollision mit anderen Kapiteln). */
+  renamedCount: number;
+  /** Zuordnung alte ID → neue ID (z. B. für mitimportierten Fortschritt). */
+  idMap: Map<string, string>;
+}
+
+/**
+ * Vergibt für Karten- und Quiz-IDs, die bereits in einem *anderen* Kapitel vorkommen,
+ * automatisch eindeutige neue IDs. Bestehende Kapitel und deren Fortschritt bleiben unberührt.
+ */
+export function resolveIdCollisions(
+  chapter: Chapter,
+  others: readonly Chapter[],
+): IdResolution {
+  const usedByOthers = new Set(others.flatMap(allIds));
+  const idMap = new Map<string, string>();
+  const hasClash = allIds(chapter).some((id) => usedByOthers.has(id));
+  if (!hasClash) {
+    return { chapter, renamedCount: 0, idMap };
+  }
+
+  const taken = new Set<string>([...usedByOthers, ...allIds(chapter)]);
+  const allocate = (originalId: string): string => {
+    const base = originalId.slice(0, 100);
+    let suffix = 2;
+    let candidate = `${base}-${suffix}`;
+    while (taken.has(candidate)) {
+      suffix++;
+      candidate = `${base}-${suffix}`;
+    }
+    taken.add(candidate);
+    idMap.set(originalId, candidate);
+    return candidate;
+  };
+
+  let renamedCount = 0;
+  const cards = chapter.cards.map((card) => {
+    if (!usedByOthers.has(card.id)) return card;
+    renamedCount++;
+    return { ...card, id: allocate(card.id) };
+  });
+  const quiz = chapter.quiz.map((q) => {
+    if (!usedByOthers.has(q.id)) return q;
+    renamedCount++;
+    return { ...q, id: allocate(q.id) };
+  });
+
+  return {
+    chapter: { ...chapter, cards, quiz },
+    renamedCount,
+    idMap,
+  };
+}
+
 /** Alle Pfade zu Bildern und Audios, die in den Kapiteln vorkommen */
 export function mediaPaths(chapters: Chapter[]): Set<string> {
   const paths = new Set<string>();

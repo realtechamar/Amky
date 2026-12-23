@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Chapter } from "../src/format.ts";
-import { buildLibrary, chaptersIn, countContent, findIdClash, folderAt, foldersIn, isExampleFolder, mediaPathsFor, topicOrigin, type StoredFile } from "../src/library.ts";
+import { buildLibrary, chaptersIn, countContent, findIdClash, folderAt, foldersIn, isExampleFolder, mediaPathsFor, resolveIdCollisions, topicOrigin, type StoredFile } from "../src/library.ts";
 
 function chapter(topic: string, subtopic: string, name: string): Chapter {
   return {
@@ -98,4 +98,44 @@ test("Audios und Bilder finden ihren Platz über den Dateinamen", () => {
   assert.deepEqual(mediaPathsFor("U\u0308bung.mp3", chapters), ["audio/a/Übung.mp3"]);
   assert.equal(mediaPathsFor("x.png", chapters).length, 2);
   assert.deepEqual(mediaPathsFor("code.png", chapters), []);
+});
+
+test("resolveIdCollisions vergibt bei KI-ID-Kollisionen mit anderen Kapiteln neue IDs und lässt bestehende Kapitel unangetastet", () => {
+  const existing: Chapter = {
+    format: "lernapp-v1",
+    topic: "Netzwerke",
+    subtopic: "Basis",
+    chapter: "TCP",
+    cards: [{ id: "net-001", front: "TCP?", back: "Verbindungsorientiert" }],
+    quiz: [{ id: "net-q001", type: "typing", question: "Port HTTP?", answer: "80" }],
+  };
+  const incoming: Chapter = {
+    format: "lernapp-v1",
+    topic: "Netzwerke",
+    subtopic: "Basis",
+    chapter: "UDP",
+    cards: [
+      { id: "net-001", front: "UDP?", back: "Verbindungslos" },
+      { id: "net-002", front: "Eindeutig?", back: "Ja" },
+    ],
+    quiz: [{ id: "net-q001", type: "typing", question: "Port DNS?", answer: "53" }],
+  };
+
+  const resolved = resolveIdCollisions(incoming, [existing]);
+  assert.equal(resolved.renamedCount, 2);
+  assert.equal(findIdClash(resolved.chapter, [existing]), null);
+  // Bestehendes Kapitel und dessen IDs bleiben vollständig unverändert
+  assert.equal(existing.cards[0].id, "net-001");
+  assert.equal(existing.quiz[0].id, "net-q001");
+  // Nicht kollidierende ID bleibt gleich
+  assert.equal(resolved.chapter.cards[1].id, "net-002");
+  // Kollidierende IDs bekamen eindeutige neue IDs und stehen in idMap
+  assert.notEqual(resolved.chapter.cards[0].id, "net-001");
+  assert.equal(resolved.idMap.get("net-001"), resolved.chapter.cards[0].id);
+  assert.equal(resolved.idMap.get("net-q001"), resolved.chapter.quiz[0].id);
+
+  // Ohne Kollision wird exakt dasselbe Objekt unverändert zurückgegeben
+  const clean = resolveIdCollisions(resolved.chapter, [existing]);
+  assert.equal(clean.renamedCount, 0);
+  assert.equal(clean.chapter, resolved.chapter);
 });

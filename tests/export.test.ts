@@ -10,6 +10,14 @@ import {
   formatLastExport,
   isExportReminderDue,
 } from "../src/export.ts";
+import {
+  emptyProgress,
+  filterProgressForChapters,
+  mergeImportedProgress,
+  parseProgress,
+  remapProgressIds,
+  type Progress,
+} from "../src/progress.ts";
 
 const sampleChapters: Chapter[] = [
   {
@@ -86,4 +94,84 @@ test("isExportReminderDue meldet nach mehr als 7 Tagen ohne Export", () => {
   assert.equal(isExportReminderDue("2026-12-12T11:59:00.000Z", now), true);
   assert.equal(formatLastExport(null), "Noch nie exportiert");
   assert.equal(formatLastExport("2026-12-13T15:30:00.000Z").includes("13.12.2026"), true);
+});
+
+test("Export -> Import ZIP Roundtrip überträgt FSRS-Lernfortschritt von Gerät A nach Gerät B ohne neuere Stände zu überschreiben", () => {
+  const progressA: Progress = {
+    cards: {
+      "bash-001": {
+        front: { dueAt: "2026-12-28T10:00:00.000Z", lastReviewAt: "2026-12-23T10:00:00.000Z", reps: 3 },
+      },
+      "bash-002": {
+        front: { dueAt: "2026-12-25T10:00:00.000Z", lastReviewAt: "2026-12-22T10:00:00.000Z", reps: 1 },
+      },
+      "fremde-karte": {
+        front: { dueAt: "2026-12-29T10:00:00.000Z", lastReviewAt: "2026-12-23T09:00:00.000Z", reps: 2 },
+      },
+    },
+    days: {
+      "2026-12-23": { cards: { correct: 4, total: 5, seconds: 60 } },
+    },
+    resets: { cards: {} },
+  };
+
+  // Teil-Export filtert fremde Karten heraus
+  const filtered = filterProgressForChapters(progressA, sampleChapters, true);
+  assert.equal(filtered.cards["fremde-karte"], undefined);
+  assert.ok(filtered.cards["bash-001"]);
+  assert.ok(filtered.cards["bash-002"]);
+
+  const zip = buildExportZip(sampleChapters, {}, filtered);
+  const extracted = extractImportZip(zip);
+  assert.equal(extracted.chapters.length, 1);
+  assert.equal(extracted.progress.length, 1);
+
+  const importedProgress = parseProgress(extracted.progress[0].json);
+  assert.ok(importedProgress);
+
+  // Gerät B ist frisch (leer): nach Import hat B exakt den Lernstand von A
+  const onFreshB = mergeImportedProgress(emptyProgress(), [importedProgress]);
+  assert.equal(onFreshB.updatedCards, 2);
+  assert.equal(onFreshB.keptNewerCards, 0);
+  assert.deepEqual(onFreshB.merged.cards["bash-001"], progressA.cards["bash-001"]);
+  assert.deepEqual(onFreshB.merged.cards["bash-002"], progressA.cards["bash-002"]);
+  assert.deepEqual(onFreshB.merged.days, progressA.days);
+
+  // Erneuter Import derselben Datei ist idempotent (Tage verdoppeln sich nicht!)
+  const reimported = mergeImportedProgress(onFreshB.merged, [importedProgress]);
+  assert.equal(reimported.updatedCards, 0);
+  assert.deepEqual(reimported.merged.days, progressA.days);
+
+  // Gerät B hat bash-002 bereits NEUER gelernt: der neuere Stand bleibt erhalten!
+  const newerOnB: Progress = {
+    cards: {
+      "bash-002": {
+        front: { dueAt: "2027-01-10T10:00:00.000Z", lastReviewAt: "2026-12-24T12:00:00.000Z", reps: 5 },
+      },
+    },
+    days: {
+      "2026-12-23": { cards: { correct: 1, total: 2, seconds: 20 } },
+    },
+    resets: { cards: {} },
+  };
+  const mergedB = mergeImportedProgress(newerOnB, [importedProgress]);
+  assert.equal(mergedB.updatedCards, 1); // nur bash-001 wurde übernommen
+  assert.equal(mergedB.keptNewerCards, 1); // neueres bash-002 von B wurde behalten
+  assert.deepEqual(mergedB.merged.cards["bash-001"], progressA.cards["bash-001"]);
+  assert.deepEqual(mergedB.merged.cards["bash-002"], newerOnB.cards["bash-002"]);
+  assert.equal(mergedB.merged.days["2026-12-23"]?.cards?.correct, 4);
+});
+
+test("remapProgressIds überträgt umbenannte Karten-IDs sauber auf den importierten Fortschritt", () => {
+  const prog: Progress = {
+    cards: {
+      "net-001": { front: { dueAt: "2026-12-28T10:00:00.000Z", lastReviewAt: "2026-12-23T10:00:00.000Z" } },
+    },
+    days: {},
+    resets: { cards: { "net-001": "2026-12-20T10:00:00.000Z" } },
+  };
+  const remapped = remapProgressIds(prog, new Map([["net-001", "net-001-2"]]));
+  assert.equal(remapped.cards["net-001"], undefined);
+  assert.ok(remapped.cards["net-001-2"]);
+  assert.equal(remapped.resets.cards["net-001-2"], "2026-12-20T10:00:00.000Z");
 });
